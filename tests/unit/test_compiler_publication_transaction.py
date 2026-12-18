@@ -29,6 +29,25 @@ def _candidate(transaction: publication.CompilationPublication) -> None:
     (transaction.candidate / "new.bin").write_bytes(b"accepted candidate bytes")
 
 
+def test_staged_cpu_library_fits_publication_lock_path_budget(tmp_path: Path) -> None:
+    """Both private copies of the DLL must fit wherever the writer lock fits."""
+    target = tmp_path / "model.aeg"
+    library = Path("generated_kernels/cpu_generic/native_cpu.dll")
+    (target / library).parent.mkdir(parents=True)
+    (target / library).write_bytes(b"old")
+    with publication.compilation_publication(target, overwrite=True) as transaction:
+        (lock,) = tmp_path.glob(".aether-publication-*.lock")
+        for private in (transaction.candidate, transaction.previous):
+            assert len(str(private / library)) <= len(str(lock))
+        staged = transaction.candidate / library
+        staged.parent.mkdir(parents=True)
+        staged.write_bytes(b"new")
+        transaction.publish()
+        assert (transaction.previous / library).read_bytes() == b"old"
+        assert (target / library).read_bytes() == b"new"
+    assert not list(tmp_path.glob(".aether-compile-*"))
+
+
 def test_accepted_overwrite_moves_complete_directory_and_removes_backup(tmp_path: Path) -> None:
     """The old artifact exists throughout candidate construction and acceptance."""
     target = _old(tmp_path)

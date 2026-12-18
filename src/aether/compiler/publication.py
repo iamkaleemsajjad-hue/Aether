@@ -102,8 +102,10 @@ class CompilationPublication:
 
     def create_stage(self) -> None:
         """Create an exclusive sibling directory with bounded collision retries."""
+        # Keep both staged native_cpu.dll paths within the length of the
+        # publication lock on Windows. Encode all 16 random bytes in 22 chars.
         for _ in range(8):
-            root = self.destination.parent / f".aether-compile-{secrets.token_hex(16)}"
+            root = self.destination.parent / f".aether-compile-{secrets.token_urlsafe(16)}"
             try:
                 root.mkdir(mode=0o700)
             except FileExistsError:
@@ -117,14 +119,14 @@ class CompilationPublication:
         """Return the unpublished candidate path."""
         if self._root is None:
             raise RuntimeError("Compiler stage has not been created")
-        return self._root / "candidate.aeg"
+        return self._root / "c.aeg"
 
     @property
     def previous(self) -> Path:
         """Return the rollback location, never a recursive-delete target on failure."""
         if self._root is None:
             raise RuntimeError("Compiler stage has not been created")
-        return self._root / "previous.aeg"
+        return self._root / "p.aeg"
 
     def publish(self) -> None:
         """Promote accepted bytes; restore the previous directory if promotion fails."""

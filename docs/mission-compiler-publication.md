@@ -3,8 +3,8 @@
 The compiler builds and checks a private sibling candidate before replacing
 the public AEG directory. Packaging failure, rejected evaluation and evaluator
 exceptions preserve existing artifact bytes. Failed first compilation leaves
-no public artifact. Mandatory original-source-FP32 Hugging Face admission remains
-unfinished; this change supplies its publication boundary.
+no public artifact. The compiler now runs the required Hugging Face reference
+checks before publishing the candidate in its default mode.
 
 Read scope covered the complete compiler/configuration, evaluation pipeline,
 artifact-admission policy, directory publication helper, compiler/discovery
@@ -51,7 +51,10 @@ recovery path and both rename errors; cleanup retains the previous bytes.
 
 Overwrite uses **two renames with rollback, not a crash-atomic exchange or a
 reader lock**. Readers can briefly observe a missing destination. Process/machine
-failure in that interval can require recovery from private previous.aeg.
+failure in that interval can require recovery from the private `p.aeg` directory
+(`previous.aeg` in older builds). The candidate uses `c.aeg`. These short names
+and a 22-character random suffix keep the staged CPU DLL paths within the
+length of the writer lock path on Windows. The public artifact name is unchanged.
 Crash-recovery automation and fsync durability are not claimed. Programs mutating
 the destination without its writer protocol are outside cooperating exclusion.
 A new artifact needs one rename. A real Windows member handle that denies
