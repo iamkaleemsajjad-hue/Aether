@@ -1741,6 +1741,10 @@ class NativeCPUKernels:
         slower than the host BLAS for large language-model projections.  The
         native implementation remains available through ``force_native``.
 
+        Matmul already allocates its result. Reuse that FP32 allocation instead
+        of copying it after every projection; output remains independent of
+        both operands. https://numpy.org/doc/1.26/reference/generated/numpy.matmul.html
+
         Args:
             a: Left matrix, shape ``(M, K)``.
             b: Right matrix, shape ``(K, N)``.
@@ -1772,9 +1776,9 @@ class NativeCPUKernels:
         # generation remains responsive across hosts; retain the native
         # implementation as an explicit API through ``sgemv``.
         if lhs.shape[0] == 1:
-            return (lhs @ rhs).astype(np.float32)
+            return (lhs @ rhs).astype(np.float32, copy=False)
         if not force_native or not self.ensure_compiled():
-            return (lhs @ rhs).astype(np.float32)
+            return (lhs @ rhs).astype(np.float32, copy=False)
         lhs_c = np.ascontiguousarray(lhs)
         rhs_c = np.ascontiguousarray(rhs)
         m, k = lhs_c.shape

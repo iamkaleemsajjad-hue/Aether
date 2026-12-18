@@ -426,6 +426,10 @@ def main() -> int:
         "compile_quality_policy": "Both compilers require original-HF admission",
         "load_artifact_policy": "All timed readers load the identical current certified artifact",
         "load_sampling": "Two warmup processes, then alternating role order for each sample",
+        "inference_sampling": (
+            "Every measured load process runs two generation warmups and seven timings per probe; "
+            "compare independent process medians, not pooled within-process repetitions"
+        ),
         "source_revisions": {
             role: subprocess.check_output(
                 ["git", "-C", str(source), "rev-parse", "HEAD"], text=True
@@ -564,7 +568,7 @@ def main() -> int:
                         "artifact": str(case / "current.aeg"),
                         "action": "numerics",
                         "operation": "load",
-                        "exercise": sample == 2,
+                        "exercise": sample >= 2,
                     },
                     destination,
                 )
@@ -572,8 +576,9 @@ def main() -> int:
                 if observed["loaded_manifest_sha256"] != manifest:
                     raise RuntimeError("Timed reader loaded a different artifact")
                 row[role]["loads"].append(observed)
-                if sample == 2:
-                    jobs[role] = (destination, observed)
+                if sample >= 2:
+                    key = role if sample == 2 else f"{role}-load-{sample}"
+                    jobs[key] = (destination, observed)
                 write_json(work / "report.json", report)
         for backend in ("torch_cpu", "onnx_cpu"):
             destination = case / backend

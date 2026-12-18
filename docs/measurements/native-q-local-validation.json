@@ -1,0 +1,92 @@
+{
+  "baseline_revision": "7d5f793aec5f47ad68ceb5e512a4e72737617111",
+  "working_source_sha256": {
+    "src/aether/runtime/cpu_engine.py": "e34caf8134e5ca07ae016f60dcb16874738ef9bb599d178feb8afe7a4877d5e7",
+    "src/aether/kernels/native_cpu.py": "b33ce989ca079098610ba13169bb91577e706fb360658c3534417bb62bfd144c"
+  },
+  "baseline_source_sha256": {
+    "src/aether/runtime/cpu_engine.py": "d35f415e9c7c175e7e213e72859c2209f22c669fa0a902bcffb8b35e1a9c4d64",
+    "src/aether/kernels/native_cpu.py": "e398fc7dcc9fae8782c9f7e5f897143fa6e0df558a0b3184009f7ea37272f03c"
+  },
+  "diagnostics": {
+    "cpu_engine": {
+      "ruff": {
+        "before": 69,
+        "after": 69,
+        "new_code_message_findings": 0
+      },
+      "mypy": {
+        "before": 120,
+        "after": 120,
+        "new_code_message_findings": 0
+      }
+    },
+    "native_cpu": {
+      "ruff": {
+        "before": 20,
+        "after": 20,
+        "new_code_message_findings": 0
+      },
+      "mypy": {
+        "before": 40,
+        "after": 40,
+        "new_code_message_findings": 0
+      }
+    }
+  },
+  "native_q_before": {
+    "passed_numpy_controls": 2,
+    "failed_actual_native_cases": 2,
+    "max_absolute_logit_error_observed": 1.4958138
+  },
+  "native_q_after": {
+    "passed": 4,
+    "failed": 0
+  },
+  "sgemm_before": {
+    "passed_ownership_controls": 5,
+    "failed_allocation_cases": 2,
+    "output_payload_bytes": 262144,
+    "observed_traced_peak_bytes": 524512
+  },
+  "sgemm_after": {
+    "passed": 7,
+    "failed": 0,
+    "traced_peak_bound_bytes": 327680
+  },
+  "focused": {
+    "tests": 307,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 2,
+    "passed": 305,
+    "seconds": 106.045,
+    "failed_cases": []
+  },
+  "initial_q_only_full": {
+    "tests": 5615,
+    "failures": 2,
+    "errors": 0,
+    "skipped": 42,
+    "passed": 5571,
+    "seconds": 421.731,
+    "failed_cases": [
+      "tests.unit.test_mcp_transport_contracts::test_real_http_mcp_cli_handshake_session_and_tool[False]",
+      "tests.unit.test_mcp_transport_contracts::test_real_http_mcp_cli_handshake_session_and_tool[True]"
+    ]
+  },
+  "initial_q_only_coverage": {
+    "lines-covered": 45259,
+    "lines-valid": 57438,
+    "branches-covered": 10879,
+    "branches-valid": 17326,
+    "line_percent": 78.79626727950138
+  },
+  "initial_q_only_source_note": "CPU source has Q fix; native_cpu.py still equals baseline. SGEMM allocation tests were added after collection.",
+  "combined_kernel_checks": {
+    "passed": 70,
+    "failed": 0
+  },
+  "combined_full_status": "pending",
+  "hosted_status": "pending"
+}

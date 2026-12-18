@@ -1,0 +1,695 @@
+{
+  "scope": "Isolated Q projection plus the normalization required for K/V",
+  "cpu": "Intel64 Family 6 Model 186 Stepping 3, GenuineIntel",
+  "platform": "Windows-10-10.0.26200-SP0",
+  "python": "3.10.11",
+  "numpy": "1.26.4",
+  "threads": 1,
+  "native_build": {
+    "schema_version": 1,
+    "build_recipe": 2,
+    "platform": "windows",
+    "machine": "x86_64",
+    "pointer_bits": 64,
+    "isa_policy": "host_native",
+    "host_cpu_signature": "fdd7defd2f776ee24377001c0c0247732f7e32f115657d5b87bd6f5478c42ee8",
+    "required_cpu_features": [
+      "avx",
+      "avx2",
+      "f16c",
+      "fma3",
+      "mmx",
+      "popcnt",
+      "sse",
+      "sse2",
+      "sse3",
+      "sse41",
+      "sse42",
+      "ssse3"
+    ],
+    "source_sha256": "9fcf607abd461fa8e3db01ab419ac0ade6d03d7749262ef8211d1ddbaffdbad1",
+    "compiler": {
+      "name": "g++",
+      "executable": "g++.exe",
+      "flags": [
+        "-O3",
+        "-march=native",
+        "-funroll-loops",
+        "-fPIC",
+        "-std=c++17",
+        "-fopenmp",
+        "-mno-avx512f"
+      ],
+      "is_msvc": false,
+      "link_flags": [
+        "-Wl,--disable-auto-image-base",
+        "-Wl,--no-insert-timestamp"
+      ],
+      "linker_policy": "gnu-pe-deterministic-v1",
+      "size_bytes": 2414606,
+      "modified_ns": 1781072986000000000
+    },
+    "environment_sha256": "305704d1ad4993347b49bc1f5797114a5f2cd98fdd66c61ce64a358f76f679bc"
+  },
+  "warmups_per_mode": 7,
+  "paired_timing_samples_per_mode": 51,
+  "traced_allocation_samples_per_mode": 11,
+  "cases": [
+    {
+      "width": 64,
+      "projection_bytes": 16384,
+      "modes": {
+        "fused_then_norm": {
+          "nanoseconds": [
+            37500,
+            36200,
+            38200,
+            35700,
+            36700,
+            44600,
+            36800,
+            37800,
+            35000,
+            31500,
+            35500,
+            38800,
+            32600,
+            32700,
+            34500,
+            34800,
+            40300,
+            31100,
+            35100,
+            34700,
+            46500,
+            34600,
+            35600,
+            34100,
+            32000,
+            31400,
+            34900,
+            40200,
+            103100,
+            51300,
+            66200,
+            64800,
+            58600,
+            55100,
+            54500,
+            51800,
+            33500,
+            42300,
+            31500,
+            30700,
+            35900,
+            33000,
+            63000,
+            36200,
+            36500,
+            32500,
+            31300,
+            31600,
+            31200,
+            30900,
+            34800
+          ],
+          "median_nanoseconds": 35600,
+          "traced_allocations": [
+            {
+              "current_bytes": 2240,
+              "peak_bytes": 3264
+            },
+            {
+              "current_bytes": 2672,
+              "peak_bytes": 3696
+            },
+            {
+              "current_bytes": 2672,
+              "peak_bytes": 3696
+            },
+            {
+              "current_bytes": 2616,
+              "peak_bytes": 3640
+            },
+            {
+              "current_bytes": 2504,
+              "peak_bytes": 3528
+            },
+            {
+              "current_bytes": 2448,
+              "peak_bytes": 3472
+            },
+            {
+              "current_bytes": 2448,
+              "peak_bytes": 3472
+            },
+            {
+              "current_bytes": 2448,
+              "peak_bytes": 3472
+            },
+            {
+              "current_bytes": 2448,
+              "peak_bytes": 3472
+            },
+            {
+              "current_bytes": 2448,
+              "peak_bytes": 3472
+            },
+            {
+              "current_bytes": 3624,
+              "peak_bytes": 4648
+            }
+          ],
+          "max_query_error_vs_float64": 4.300738420948136e-08
+        },
+        "reuse_norm": {
+          "nanoseconds": [
+            19100,
+            24100,
+            26400,
+            22800,
+            22000,
+            20400,
+            18900,
+            26700,
+            19400,
+            20200,
+            24500,
+            20500,
+            18800,
+            20800,
+            19600,
+            19500,
+            20900,
+            17300,
+            17900,
+            21100,
+            19400,
+            18900,
+            19500,
+            22700,
+            17300,
+            16900,
+            18700,
+            18600,
+            242800,
+            42100,
+            26600,
+            37400,
+            37700,
+            30000,
+            46300,
+            35200,
+            20200,
+            18100,
+            18300,
+            22500,
+            20000,
+            19100,
+            91100,
+            24500,
+            21800,
+            18900,
+            17800,
+            18700,
+            17900,
+            23300,
+            21500
+          ],
+          "median_nanoseconds": 20400,
+          "traced_allocations": [
+            {
+              "current_bytes": 2088,
+              "peak_bytes": 2760
+            },
+            {
+              "current_bytes": 1976,
+              "peak_bytes": 2648
+            },
+            {
+              "current_bytes": 1976,
+              "peak_bytes": 2648
+            },
+            {
+              "current_bytes": 1976,
+              "peak_bytes": 2648
+            },
+            {
+              "current_bytes": 1976,
+              "peak_bytes": 2648
+            },
+            {
+              "current_bytes": 1976,
+              "peak_bytes": 2648
+            },
+            {
+              "current_bytes": 1976,
+              "peak_bytes": 2648
+            },
+            {
+              "current_bytes": 1976,
+              "peak_bytes": 2648
+            },
+            {
+              "current_bytes": 1976,
+              "peak_bytes": 2648
+            },
+            {
+              "current_bytes": 1976,
+              "peak_bytes": 2648
+            },
+            {
+              "current_bytes": 1976,
+              "peak_bytes": 2648
+            }
+          ],
+          "max_query_error_vs_float64": 9.057039929150079e-08
+        }
+      }
+    },
+    {
+      "width": 512,
+      "projection_bytes": 1048576,
+      "modes": {
+        "fused_then_norm": {
+          "nanoseconds": [
+            152300,
+            151300,
+            164400,
+            151000,
+            185200,
+            203600,
+            154600,
+            155500,
+            164900,
+            155300,
+            151900,
+            147600,
+            150800,
+            166800,
+            150900,
+            142600,
+            149700,
+            145200,
+            149800,
+            150900,
+            141400,
+            137900,
+            149200,
+            141600,
+            149500,
+            143600,
+            150400,
+            146300,
+            154000,
+            149400,
+            141400,
+            138300,
+            149800,
+            148100,
+            151200,
+            158600,
+            139200,
+            144300,
+            151500,
+            150600,
+            153000,
+            145600,
+            147300,
+            137600,
+            140500,
+            137700,
+            167400,
+            150200,
+            154800,
+            149800,
+            147400
+          ],
+          "median_nanoseconds": 149800,
+          "traced_allocations": [
+            {
+              "current_bytes": 5520,
+              "peak_bytes": 6572
+            },
+            {
+              "current_bytes": 5520,
+              "peak_bytes": 6572
+            },
+            {
+              "current_bytes": 5520,
+              "peak_bytes": 6572
+            },
+            {
+              "current_bytes": 6080,
+              "peak_bytes": 7132
+            },
+            {
+              "current_bytes": 6144,
+              "peak_bytes": 7196
+            },
+            {
+              "current_bytes": 5920,
+              "peak_bytes": 6972
+            },
+            {
+              "current_bytes": 5920,
+              "peak_bytes": 6972
+            },
+            {
+              "current_bytes": 5920,
+              "peak_bytes": 6972
+            },
+            {
+              "current_bytes": 5920,
+              "peak_bytes": 6972
+            },
+            {
+              "current_bytes": 6032,
+              "peak_bytes": 7084
+            },
+            {
+              "current_bytes": 7376,
+              "peak_bytes": 8428
+            }
+          ],
+          "max_query_error_vs_float64": 1.1689354950661368e-07
+        },
+        "reuse_norm": {
+          "nanoseconds": [
+            68100,
+            68600,
+            97400,
+            66300,
+            73800,
+            86700,
+            85100,
+            67600,
+            85000,
+            74800,
+            68100,
+            61300,
+            63000,
+            96300,
+            77100,
+            65300,
+            68600,
+            65800,
+            70700,
+            65500,
+            66200,
+            61100,
+            66400,
+            66000,
+            66900,
+            60800,
+            63100,
+            62300,
+            73400,
+            66000,
+            62700,
+            60900,
+            66600,
+            61600,
+            63100,
+            67500,
+            61800,
+            64400,
+            66100,
+            69100,
+            69900,
+            63900,
+            67200,
+            72500,
+            66900,
+            86500,
+            74600,
+            72800,
+            70400,
+            65800,
+            62300
+          ],
+          "median_nanoseconds": 66900,
+          "traced_allocations": [
+            {
+              "current_bytes": 5672,
+              "peak_bytes": 6192
+            },
+            {
+              "current_bytes": 5672,
+              "peak_bytes": 6192
+            },
+            {
+              "current_bytes": 5672,
+              "peak_bytes": 6192
+            },
+            {
+              "current_bytes": 5560,
+              "peak_bytes": 6080
+            },
+            {
+              "current_bytes": 5560,
+              "peak_bytes": 6080
+            },
+            {
+              "current_bytes": 5560,
+              "peak_bytes": 6080
+            },
+            {
+              "current_bytes": 5560,
+              "peak_bytes": 6080
+            },
+            {
+              "current_bytes": 5560,
+              "peak_bytes": 6080
+            },
+            {
+              "current_bytes": 5560,
+              "peak_bytes": 6080
+            },
+            {
+              "current_bytes": 5560,
+              "peak_bytes": 6080
+            },
+            {
+              "current_bytes": 5560,
+              "peak_bytes": 6080
+            }
+          ],
+          "max_query_error_vs_float64": 7.84346738225139e-07
+        }
+      }
+    },
+    {
+      "width": 1024,
+      "projection_bytes": 4194304,
+      "modes": {
+        "fused_then_norm": {
+          "nanoseconds": [
+            567700,
+            511400,
+            530400,
+            526000,
+            527900,
+            485900,
+            1134400,
+            714600,
+            530100,
+            532300,
+            617200,
+            581700,
+            523800,
+            583700,
+            589200,
+            564800,
+            685500,
+            595900,
+            693800,
+            570300,
+            594800,
+            651400,
+            553400,
+            572900,
+            522600,
+            525500,
+            535000,
+            503600,
+            539500,
+            571000,
+            510200,
+            523000,
+            513300,
+            540000,
+            566800,
+            684300,
+            653400,
+            691200,
+            571900,
+            571100,
+            576400,
+            527800,
+            503400,
+            492800,
+            496900,
+            518900,
+            534100,
+            515900,
+            485800,
+            509600,
+            624700
+          ],
+          "median_nanoseconds": 540000,
+          "traced_allocations": [
+            {
+              "current_bytes": 9840,
+              "peak_bytes": 10892
+            },
+            {
+              "current_bytes": 9840,
+              "peak_bytes": 10892
+            },
+            {
+              "current_bytes": 9840,
+              "peak_bytes": 10892
+            },
+            {
+              "current_bytes": 9616,
+              "peak_bytes": 10668
+            },
+            {
+              "current_bytes": 9504,
+              "peak_bytes": 10556
+            },
+            {
+              "current_bytes": 9504,
+              "peak_bytes": 10556
+            },
+            {
+              "current_bytes": 9504,
+              "peak_bytes": 10556
+            },
+            {
+              "current_bytes": 9888,
+              "peak_bytes": 10940
+            },
+            {
+              "current_bytes": 10016,
+              "peak_bytes": 11068
+            },
+            {
+              "current_bytes": 10016,
+              "peak_bytes": 11068
+            },
+            {
+              "current_bytes": 11192,
+              "peak_bytes": 12244
+            }
+          ],
+          "max_query_error_vs_float64": 2.9484083352571133e-07
+        },
+        "reuse_norm": {
+          "nanoseconds": [
+            278800,
+            216500,
+            213700,
+            201000,
+            208000,
+            212600,
+            198500,
+            300100,
+            225300,
+            238300,
+            219000,
+            275500,
+            235500,
+            343100,
+            246600,
+            241300,
+            227500,
+            245500,
+            281400,
+            277400,
+            328500,
+            265300,
+            247000,
+            225900,
+            220600,
+            227400,
+            244100,
+            228600,
+            216300,
+            256000,
+            229500,
+            226100,
+            224100,
+            207900,
+            215000,
+            291000,
+            246100,
+            266800,
+            221600,
+            219000,
+            210800,
+            226300,
+            234500,
+            213400,
+            209100,
+            214300,
+            238000,
+            239900,
+            216900,
+            228100,
+            298300
+          ],
+          "median_nanoseconds": 228100,
+          "traced_allocations": [
+            {
+              "current_bytes": 9656,
+              "peak_bytes": 10176
+            },
+            {
+              "current_bytes": 9656,
+              "peak_bytes": 10176
+            },
+            {
+              "current_bytes": 9656,
+              "peak_bytes": 10176
+            },
+            {
+              "current_bytes": 9656,
+              "peak_bytes": 10176
+            },
+            {
+              "current_bytes": 9656,
+              "peak_bytes": 10176
+            },
+            {
+              "current_bytes": 9656,
+              "peak_bytes": 10176
+            },
+            {
+              "current_bytes": 9656,
+              "peak_bytes": 10176
+            },
+            {
+              "current_bytes": 9656,
+              "peak_bytes": 10176
+            },
+            {
+              "current_bytes": 9656,
+              "peak_bytes": 10176
+            },
+            {
+              "current_bytes": 9656,
+              "peak_bytes": 10176
+            },
+            {
+              "current_bytes": 9656,
+              "peak_bytes": 10176
+            }
+          ],
+          "max_query_error_vs_float64": 1.327800381645261e-06
+        }
+      }
+    }
+  ]
+}
