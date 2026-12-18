@@ -6,9 +6,9 @@ on:
   workflow_dispatch:
     inputs:
       models:
-        description: "Comma-separated list of models to benchmark"
+        description: "Model IDs to try on both hosts. Leave blank for host-specific defaults."
         required: false
-        default: "Qwen/Qwen3-0.6B"
+        default: ""
 
 jobs:
   benchmark:
@@ -17,7 +17,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        include:
+          - os: ubuntu-latest
+            model: Qwen/Qwen3-0.6B
+          # The hosted Mac lacks RAM for the Qwen reference worker.
+          - os: macos-latest
+            model: HuggingFaceTB/SmolLM2-135M-Instruct
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -36,7 +41,7 @@ jobs:
         run: |
           python -m benchmarks.bench_suite --smoke --models "$MODELS" --output benchmark-results.json
         env:
-          MODELS: ${{ github.event.inputs.models || 'Qwen/Qwen3-0.6B' }}
+          MODELS: ${{ inputs.models || matrix.model }}
           AETHER_CACHE_DIR: ${{ runner.temp }}/aether-cache
 
       - name: Upload benchmark results
