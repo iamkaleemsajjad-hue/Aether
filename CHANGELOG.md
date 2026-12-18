@@ -16,6 +16,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Keep framework-free tokenization on the compatible `tokenizers` 0.x API.
+  Validate Hub ZIP and AEG TAR entries before writing payloads and reject
+  links, device files and nonportable paths. CI now blocks dependency audit
+  failures and high-severity Bandit findings.
+
 - Enforce learned position limits before single-device and sharded Torch
   lookups. Reject an oversized hybrid chunk before modifying its cache and
   leave room for decode during placement and calibration.

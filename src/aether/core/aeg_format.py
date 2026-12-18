@@ -43,19 +43,13 @@ def _has_portable_target(target_id: str) -> bool:
 
 
 def _safe_extract_tar(archive: tarfile.TarFile, destination: Path) -> None:
-    """Extract an AEG archive without path traversal or link escapes."""
-    root = destination.resolve()
-    for member in archive.getmembers():
-        if member.issym() or member.islnk():
-            raise AEGFormatError(f"link archive members are not permitted: {member.name!r}")
-        candidate = (root / member.name.replace("\\", "/")).resolve()
-        try:
-            inside = candidate == root or candidate.is_relative_to(root)
-        except AttributeError:  # Python 3.8 compatibility
-            inside = str(candidate).startswith(str(root) + str(Path("/"))) or candidate == root
-        if not inside or member.name.replace("\\", "/").startswith("/"):
-            raise AEGFormatError(f"unsafe archive member path: {member.name!r}")
-    archive.extractall(root)
+    """Validate all TAR entries before writing any package payloads."""
+    from aether.utils.archives import extract_payloads
+
+    try:
+        extract_payloads(archive, destination)
+    except ValueError as exc:
+        raise AEGFormatError(str(exc)) from exc
 
 
 @dataclass

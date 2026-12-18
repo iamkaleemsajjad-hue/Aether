@@ -33,14 +33,8 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install pip-audit
 
-      # --skip-editable: don't audit the local editable install itself
-      # --ignore-vuln: ignore known false-positives from transitive deps
-      # We use --desc (human-readable) but NOT --strict so one advisory
-      # doesn't break the entire CI run — a report is still printed.
       - name: Audit Python dependencies
-        run: |
-          pip-audit --desc --skip-editable . || true
-        continue-on-error: true
+        run: pip-audit --desc --skip-editable .
 
   # ── Static security analysis (Bandit) ────────────────────────────────────
   static-analysis:
@@ -57,19 +51,18 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install "bandit[toml]"
 
-      # -ll = only HIGH severity issues fail the build
-      # -x   = exclude generated/vendored code
-      - name: Run Bandit static analysis
+      - name: Report medium and high severity findings
         run: |
           bandit -r src/aether \
             -x "src/aether/__pycache__" \
-            -ll \
+            -ll --exit-zero \
             --format json \
-            --output bandit-report.json || true
+            --output bandit-report.json
+      - name: Fail on high severity findings
+        run: |
           bandit -r src/aether \
             -x "src/aether/__pycache__" \
-            -ll
-        continue-on-error: true
+            -lll
 
       - name: Upload Bandit report
         uses: actions/upload-artifact@v4
