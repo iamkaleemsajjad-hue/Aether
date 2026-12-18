@@ -26,7 +26,7 @@ All requirements needed to install and run Aether Runtime. The core runtime runs
 | Package | Version | Purpose |
 |---------|---------|---------|
 | `numpy` | ≥ 1.24.0 | Tensor operations, kernel fallback math |
-| `tokenizers` | ≥ 0.19.0 | Framework-free AEG tokenization (HuggingFace Tokenizers) |
+| `tokenizers` | ≥ 0.19.0, < 1 | Framework-free AEG tokenization using the 0.x API |
 | `safetensors` | ≥ 0.4.0 | Safe, fast model weight loading |
 | `huggingface-hub` | ≥ 0.27.0 | Model downloading and caching |
 | `pyyaml` | ≥ 6.0.2 | YAML config parsing |
@@ -118,7 +118,7 @@ pip install "aether-runtime[transformers-frontend]"
 |---------|---------|---------|
 | `torch` | ≥ 2.5.0 | Required by `transformers` library |
 | `transformers` | ≥ 4.48.0 | AutoConfig, AutoTokenizer, model configs |
-| `tokenizers` | ≥ 0.19.0 | Fast tokenizer implementation |
+| `tokenizers` | ≥ 0.19.0, < 1 | Fast tokenizer implementation |
 | `sentencepiece` | ≥ 0.2.0 | SentencePiece tokenizer (Llama, T5, etc.) |
 
 ---
