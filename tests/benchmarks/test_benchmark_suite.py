@@ -773,6 +773,7 @@ def test_torch_compile_falls_back_instead_of_reporting_itself_unsupported() -> N
 def test_report_separates_device_work_and_actual_precision(
     device: str, produced: int, precision: str, label: str, tmp_path: Path,
 ) -> None:
+    """Count each pairing once and retain the timing method in exported results."""
     runs = [
         _run(name, [_cell(1, 256, 128, 30, 4, primary=True)], build_s=None, load_s=1)
         for name in ("aether", "transformers")
@@ -798,6 +799,7 @@ def test_report_separates_device_work_and_actual_precision(
 
 
 def test_loaded_device_and_dtype_override_requested_configuration() -> None:
+    """Prefer the actual loaded engine over a worker's initial configuration."""
     from types import SimpleNamespace
 
     for module in registry.MODULES:

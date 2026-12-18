@@ -12,6 +12,21 @@ different hardware classes, generation lengths and precision settings.
 The CPU tests exercise sharding with two logical CPU devices. Physical
 multi-GPU verification remains open.
 
+At [`4983c3c`](https://github.com/iamkaleemsajjad-hue/Aether/actions/runs/50383117264)
+the full Linux CPU job passed 5,614 tests with 51 skips and 45,352 of 57,500
+lines covered (78.873%). The dense and Mamba jobs compared actual execution
+with original Hugging Face outputs. A separate [Qwen3-0.6B integration run](https://github.com/iamkaleemsajjad-hue/Aether/actions/runs/50383306768)
+compiled an FP32 artifact with numerical admission and generated through the
+public CLI. The [Linux benchmark smoke job](https://github.com/iamkaleemsajjad-hue/Aether/actions/runs/50383316447)
+generated 128 tokens. These results describe the named jobs at this revision.
+They do not establish accelerator parity or a general speedup.
+
+Core installation requires `tokenizers>=0.19.0,<1`. The 1.0.0 release lacked
+the tokenizer methods the loader uses to verify added tokens and vocabulary
+IDs. The [security workflow](https://github.com/iamkaleemsajjad-hue/Aether/actions/runs/50383117129)
+enforces the dependency audit and high-severity Bandit checks. Its report
+also records medium-severity findings for separate review.
+
 ## Earlier validation through 2026-10-25
 
 The [dense FP32 loader follow-up](docs/mission-dense-load.md) reuses private

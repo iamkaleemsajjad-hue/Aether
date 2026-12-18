@@ -1775,10 +1775,11 @@ class NativeCPUKernels:
         # vocabulary head).  Use NumPy's BLAS-backed matmul here so CPU
         # generation remains responsive across hosts; retain the native
         # implementation as an explicit API through ``sgemv``.
-        if lhs.shape[0] == 1:
-            return (lhs @ rhs).astype(np.float32, copy=False)
-        if not force_native or not self.ensure_compiled():
-            return (lhs @ rhs).astype(np.float32, copy=False)
+        if lhs.shape[0] == 1 or not force_native or not self.ensure_compiled():
+            product: np.ndarray[Any, np.dtype[np.float32]] = (lhs @ rhs).astype(
+                np.float32, copy=False
+            )
+            return product
         lhs_c = np.ascontiguousarray(lhs)
         rhs_c = np.ascontiguousarray(rhs)
         m, k = lhs_c.shape

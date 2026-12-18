@@ -8,7 +8,7 @@ import tarfile
 import tempfile
 import zipfile
 from pathlib import Path
-from typing import BinaryIO
+from typing import IO
 
 _DEVICE_NAMES = {"CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$"} | {
     prefix + digit for prefix in ("COM", "LPT") for digit in "123456789¹²³"
@@ -45,7 +45,7 @@ def _checked_target(root: Path, name: str, directory: bool) -> Path:
     return target
 
 
-def _copy_payload(source: BinaryIO, target: Path) -> None:
+def _copy_payload(source: IO[bytes], target: Path) -> None:
     target.parent.mkdir(parents=True, exist_ok=True)
     # Replace the directory entry rather than writing through an existing hard link.
     temporary = None

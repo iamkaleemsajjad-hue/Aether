@@ -67,6 +67,7 @@ def hybrid_fixture(width: int, with_bias: bool) -> tuple[HybridExecutionEngine, 
 
 @pytest.mark.parametrize("backend", ["cpu", "torch_cpu"])
 def test_hybrid_position_overflow_preserves_the_cached_prefix(backend: str) -> None:
+    """A rejected chunk must leave its prefix usable at the final valid position."""
     engine: Any
     engine, _ = hybrid_fixture(3, True)
     engine.weights.position_embedding = np.zeros((2, engine.weights.embedding.shape[1]), np.float32)
@@ -76,7 +77,8 @@ def test_hybrid_position_overflow_preserves_the_cached_prefix(backend: str) -> N
 
         engine = TorchHybridAEGEngine(engine, "cpu")
     _, cache = engine.forward(np.array([1]))
-    with pytest.raises(ValueError, match="sequence end 3 exceeds learned position embedding capacity 2"):
+    expected_error = "sequence end 3 exceeds learned position embedding capacity 2"
+    with pytest.raises(ValueError, match=expected_error):
         engine.forward(np.array([2, 3]), cache)
     assert cache.length == 1
     actual, cache = engine.forward(np.array([2]), cache)

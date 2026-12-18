@@ -29,5 +29,3 @@
     24300    0.012    0.000    0.012    0.000 {method 'reshape' of 'numpy.ndarray' objects}
      2400    0.004    0.000    0.010    0.000 fromnumeric.py:1140(argmax)
      2700    0.002    0.000    0.010    0.000 _methods.py:43(_amin)
-
-
