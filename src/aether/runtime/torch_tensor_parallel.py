@@ -163,6 +163,9 @@ class TorchTensorParallelAEGEngine(TorchAEGEngine):
         self.embedding_vocab_size = int(np.asarray(embedding).shape[0])
         self.embedding_hidden_size = int(np.asarray(embedding).shape[1])
         position_embedding = source_weights.position_embedding
+        if position_embedding is not None:
+            # Only the height survives in the scalar metadata after sharding.
+            self.max_positions = int(position_embedding.shape[0])
         self.position_hidden_size = (
             None if position_embedding is None else int(np.asarray(position_embedding).shape[1])
         )
@@ -668,16 +671,17 @@ class TorchTensorParallelAEGEngine(TorchAEGEngine):
             )
         if ids.numel() == 0:
             raise ValueError("forward() requires at least one token")
+        past = 0 if cache is None else int(cache.length)
+        seq_len = int(ids.shape[-1])
+        total = past + seq_len
+        self._check_position_capacity(total)
         if cache is None:
             cache = (
                 self._new_batched_cache(batch_size=int(ids.shape[0]), reserve=reserve)
                 if batched
                 else TorchKVCache([None] * self.num_layers, [None] * self.num_layers)
             )
-        past = int(cache.length)
         lead = tuple(ids.shape)
-        seq_len = int(ids.shape[-1])
-        total = past + seq_len
         span = torch.arange(past, total, device=self.device, dtype=torch.long)
         if batched:
             # A row's position is its padded index minus its own pad count, so a

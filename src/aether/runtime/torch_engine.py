@@ -1660,6 +1660,15 @@ class TorchAEGEngine:
             result[past:total].copy_(value)
         return result
 
+    def _check_position_capacity(self, end: int) -> None:
+        # Check on the host before a device gather or a masked shard lookup.
+        # A position outside all shards would leave an uninitialized output row.
+        if self.position_embedding is not None and end > self.max_positions:
+            raise ValueError(
+                f"sequence end {end} exceeds learned position embedding capacity "
+                f"{self.max_positions}"
+            )
+
     def _forward_device(
         self,
         token_ids: np.ndarray | Any,
@@ -1736,16 +1745,17 @@ class TorchAEGEngine:
             )
         if ids.numel() == 0:
             raise ValueError("forward() requires at least one token")
+        past = 0 if cache is None else int(cache.length)
+        seq_len = int(ids.shape[-1])
+        total = past + seq_len
+        self._check_position_capacity(total)
         if cache is None:
             cache = (
                 self._new_batched_cache(batch_size=int(ids.shape[0]), reserve=reserve)
                 if batched
                 else TorchKVCache([None] * self.num_layers, [None] * self.num_layers)
             )
-        past = int(cache.length)
         lead = tuple(ids.shape)
-        seq_len = int(ids.shape[-1])
-        total = past + seq_len
         span = torch.arange(past, total, device=self.device, dtype=torch.long)
         if batched:
             # A row's position is its padded index minus its *own* pad count, so a
@@ -2057,6 +2067,10 @@ class TorchAEGEngine:
         """
         tokens = max(1, int(tokens))
         batch = max(1, int(batch))
+        # The calibration pass evaluates one more position after prefill.
+        if self.max_positions < 2:
+            raise ValueError("calibration needs room for a prompt and one decode step")
+        tokens = min(tokens, self.max_positions - 1)
         ids = np.zeros(tokens, dtype=np.int64)
         # Reserve as generation does, so the KV cache is allocated at its final size
         # once instead of doubling — the same allocation shape a real request makes.
@@ -3340,6 +3354,13 @@ class TorchHybridAEGEngine:
         if int(ids.min()) < 0 or int(ids.max()) >= self.embedding.shape[0]:
             raise ValueError("token id is outside the compiled vocabulary")
         cache = cache or self._new_cache()
+        if self.position_embedding is not None:
+            end = int(cache.length) + int(ids.numel())
+            capacity = int(self.position_embedding.shape[0])
+            if end > capacity:
+                raise ValueError(
+                    f"sequence end {end} exceeds learned position embedding capacity {capacity}"
+                )
         outputs: list[Any] = []
         with torch.no_grad():
             for token in ids:

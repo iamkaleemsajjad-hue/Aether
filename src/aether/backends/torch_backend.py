@@ -239,7 +239,7 @@ class TorchBackend(Backend):
             self._devices = ["cpu"]
             self._runtime_family = "cpu"
 
-    def _placement_workload(self) -> Any:
+    def _placement_workload(self, engine: Any = None) -> Any:
         """Build the workload envelope the planner will size against.
 
         The backend does not know the request mix at load time, so the envelope is
@@ -259,6 +259,20 @@ class TorchBackend(Backend):
         batch = value("AETHER_PLAN_BATCH", 1)
         context = value("AETHER_PLAN_CONTEXT", 2048)
         generate = value("AETHER_PLAN_GENERATE", 256)
+        # Sharding is planned from the CPU engine, before the device executor
+        # exists. Its learned table, when present, overrides declared context.
+        weights = getattr(engine, "weights", None)
+        table = getattr(weights, "position_embedding", None)
+        ceiling = (
+            int(table.shape[0]) if table is not None
+            else getattr(engine, "max_positions", None)
+            or getattr(weights, "context_length", None)
+        )
+        if ceiling is not None and int(ceiling) > 0:
+            if int(ceiling) < 2:
+                raise ValueError("placement needs room for a prompt and one decode step")
+            generate = min(generate, int(ceiling) - 1)
+            context = min(context, int(ceiling) - generate)
         requested = str(os.environ.get("AETHER_PLAN_INTENT", "") or "balanced").lower()
         try:
             intent = Intent(requested)
@@ -308,7 +322,7 @@ class TorchBackend(Backend):
                         ) / 1024 ** 3,
                     )
             planner = ExecutionPlanner(profile, census, ledger)
-            decision = planner.plan(self._placement_workload())
+            decision = planner.plan(self._placement_workload(engine))
             self._placement_planner = planner
         except Exception as exc:  # noqa: BLE001 - planning must never block a load
             from aether.placement.planner import PlacementInfeasible

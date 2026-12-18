@@ -66,6 +66,26 @@ def hybrid_fixture(width: int, with_bias: bool) -> tuple[HybridExecutionEngine, 
 
 
 @pytest.mark.parametrize("backend", ["cpu", "torch_cpu"])
+def test_hybrid_position_overflow_preserves_the_cached_prefix(backend: str) -> None:
+    engine: Any
+    engine, _ = hybrid_fixture(3, True)
+    engine.weights.position_embedding = np.zeros((2, engine.weights.embedding.shape[1]), np.float32)
+    if backend == "torch_cpu":
+        pytest.importorskip("torch")
+        from aether.runtime.torch_engine import TorchHybridAEGEngine
+
+        engine = TorchHybridAEGEngine(engine, "cpu")
+    _, cache = engine.forward(np.array([1]))
+    with pytest.raises(ValueError, match="sequence end 3 exceeds learned position embedding capacity 2"):
+        engine.forward(np.array([2, 3]), cache)
+    assert cache.length == 1
+    actual, cache = engine.forward(np.array([2]), cache)
+    expected, _ = engine.forward(np.array([1, 2]))
+    np.testing.assert_allclose(actual[-1], expected[-1], atol=1e-6)
+    assert cache.length == 2
+
+
+@pytest.mark.parametrize("backend", ["cpu", "torch_cpu"])
 @pytest.mark.parametrize("width", [1, 3])
 @pytest.mark.parametrize("with_bias", [False, True])
 def test_hybrid_forward_and_cached_partitions_match_full_convolution(
