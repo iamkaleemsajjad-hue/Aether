@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main, develop]
+    branches: [main, W]
   pull_request:
-    branches: [main, develop]
+    branches: [main, W]
   workflow_dispatch:
 
 concurrency:
@@ -27,7 +27,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install -e ".[lint,test]"
       - name: Check Python syntax and undefined names
-        run: ruff check src tests examples benchmark benchmarks scripts --select E9,F63,F7,F82
+        run: ruff check src tests examples benchmark benchmarks scripts tools --select E9,F63,F7,F82
       # The repository-wide style/type backlog is advisory, not a passed check.
       # Keep its diagnostics visible while correctness and API checks block CI.
       - name: Run full ruff linter (advisory)
@@ -109,7 +109,7 @@ jobs:
           path: "*.xml"
           if-no-files-found: ignore
 
-  # ── Docs build (no deploy) ─────────────────────────────────────────────────
+  # Original-model validation and complete CPU coverage
   hf-mamba2-parity:
     name: Original-HF Mamba-2 CPU parity
     runs-on: ubuntu-24.04
@@ -188,7 +188,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with:
-          ref: 66f0e101d31f12121d07445c5ecb798ae155defd
+          # Controlled loader baseline before native Q dispatch is unified.
+          ref: 7d5f793aec5f47ad68ceb5e512a4e72737617111
           path: historical-dense
       - uses: actions/setup-python@v5
         with:

@@ -2,9 +2,9 @@ name: Security
 
 on:
   push:
-    branches: [main, develop]
+    branches: [main, W]
   pull_request:
-    branches: [main, develop]
+    branches: [main, W]
   schedule:
     - cron: "30 6 * * 1"   # Weekly Monday 06:30 UTC
   workflow_dispatch:
