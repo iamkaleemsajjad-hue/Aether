@@ -13,7 +13,7 @@ execution path. Python 3.10 or newer is required.
 ## Install
 
 ```bash
-python -m pip install aether-runtime
+python -m pip install "aether-runtime[transformers-frontend]"
 ```
 
 For a source checkout:
@@ -26,11 +26,14 @@ python -m venv .venv
 source .venv/bin/activate
 # Windows PowerShell:
 # .\.venv\Scripts\Activate.ps1
-python -m pip install -e "."
+python -m pip install -e ".[transformers-frontend]"
 ```
 
-The base installation compiles supported SafeTensors checkpoints and executes
-CPU AEGs without PyTorch or Transformers. A C++ compiler enables native CPU
+Ordinary compilation checks a supported unquantized Hugging Face SafeTensors
+checkpoint against the compiled artifact on CPU and Torch CPU. Install the
+`transformers-frontend` extra on the compiler host. A separate CPU inference
+host can install just `aether-runtime` to run an admitted AEG without PyTorch
+or Transformers. A C++ compiler enables native CPU
 kernels; without one, the NumPy reference path remains functional. The loader
 can also use an authenticated native library packaged in the artifact when
 that library is compatible with the host.
@@ -69,7 +72,7 @@ are CPU targets; use `cpu_neon` on ARM. Accelerator targets are reported by
 This public small model is a practical starting point:
 
 ```bash
-aether compile HuggingFaceTB/SmolLM2-135M-Instruct --target cpu_avx2 --output smollm2.aeg
+aether compile HuggingFaceTB/SmolLM2-135M-Instruct --target cpu_avx2 --precision fp32 --output smollm2.aeg
 aether inspect smollm2.aeg
 aether graph smollm2.aeg
 ```
@@ -92,10 +95,10 @@ aether compile ./my-model-directory --target cpu_avx2 --precision q4_k_m --outpu
 ```
 
 `--precision` accepts the formats shown by `aether compile --help`, including
-`q4_k_m`, `q8_0`, `bf16`, `fp16`, and `fp32`, case-insensitively. Embeddings
-and the output head retain BF16. Lossy precision is an explicit choice and
-requires model-quality evaluation; a quality-budget setting alone is not
-evidence that a task or perplexity gate has passed.
+`q4_k_m`, `q8_0`, `bf16`, `fp16`, and `fp32`, case-insensitively. Explicit FP32 also
+preserves embeddings, normalization parameters and the output head. Automatic
+assignment defaults to BF16. The compiler rejects a candidate that fails
+numerical validation before replacing any existing artifact.
 
 Repeat `--target` to include multiple variants:
 
@@ -106,6 +109,17 @@ aether compile ./my-model-directory --target cpu_avx2 --target cuda_sm80 --outpu
 Choose your actual accelerator target. The manifest distinguishes executable,
 portable, and planning-only variants. A planning-only target requires an
 implementation before it can execute.
+
+## Numerical checks and context limits
+
+A passing artifact contains `quality/numerical_gate.json`. Ordinary loading
+verifies this report against the manifest. For uncertified local development,
+put `--diagnostic` before both `compile` and `run`. It permits missing evidence
+and still rejects recorded failures or tampering. See the [validation scope](docs/mission-numerical-admission.md).
+
+For learned absolute positions, keep the prompt and decode steps within the
+trained table. Placement reserves room for generation and calibration reserves
+one decode step. An out-of-range request raises an error before the lookup.
 
 ## Generate
 
@@ -135,7 +149,7 @@ request fails instead of being silently redirected.
 ```python
 from aether import Compiler, CompilerConfig, Runtime, RuntimeConfig
 
-artifact = Compiler(CompilerConfig(targets=["cpu_avx2"])).compile(
+artifact = Compiler(CompilerConfig(targets=["cpu_avx2"], precision="FP32")).compile(
     "./my-model-directory", output_path="model.aeg"
 )
 print(artifact.root)

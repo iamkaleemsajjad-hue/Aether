@@ -1,6 +1,18 @@
 # Aether Runtime implementation status
 
-Reviewed 2026-10-25. The runtime/compiler mission is in progress.
+## CPU projections, position limits and benchmark reporting
+
+Dense CPU decode uses the same encoded projection path as prefill. The
+[native CPU validation](docs/mission-native-q.md) covers cached INT8 queries
+and FP32 buffer ownership. Torch placement uses the learned table height
+before sharding. Both Torch executors check bounds before lookup and both
+hybrid executors check a whole chunk before changing their cache. The
+[benchmark report](benchmark/suite/README.md) identifies comparisons across
+different hardware classes, generation lengths and precision settings.
+The CPU tests exercise sharding with two logical CPU devices. Physical
+multi-GPU verification remains open.
+
+## Earlier validation through 2026-10-25
 
 The [dense FP32 loader follow-up](docs/mission-dense-load.md) reuses private
 payloads while keeping existing decoder callers independent. All 17 ownership

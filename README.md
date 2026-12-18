@@ -43,13 +43,16 @@
 
 ## Verified execution and current validation
 
-Supported CPU models compile to an integrity-verified AEG, reload and generate
-through the framework-free CPU engine. On an Intel Core i5-1334U running Windows,
-the last complete green collection with Torch and Transformers installed passed
-**5,214 tests** with 41 explicit skips in two serial processes. A before/after
-replay preserved all 16 greedy tokens and produced zero logit difference. See the [environment, coverage and
-limits](docs/mission-validation.md), [architecture](docs/mission-architecture-note.md)
-and [current implementation status](IMPLEMENTATION_STATUS.md).
+Supported checkpoints compile to an integrity-verified AEG. CPU inference can
+then run without Torch or Transformers. The [validation history](IMPLEMENTATION_STATUS.md)
+records measured coverage, skipped hardware tests and model-specific limits.
+See the [architecture](docs/mission-architecture-note.md) for the execution paths.
+
+Dense CPU attention now shares one normalized input across Q, K and V. The
+[native CPU tests and measurements](docs/mission-native-q.md) cover INT8 query
+scales, zero points and FP32 output allocation. Learned position embeddings
+retain their table limits through Torch placement and sharding. Calibration
+reserves space for the decode step that follows prefill.
 
 Hardware evidence uses three tiers: ✅ recorded physical execution with date and
 scope; 🔬 reference/emulation/compile-time checks; 🛠 implemented and awaiting
@@ -328,10 +331,10 @@ pip install "aether-runtime[server]"
 aether serve smollm2.aeg --port 8080
 ```
 
-Use `cpu_neon` on ARM. To request quantization explicitly, add
-`--precision q4_k_m` or `--precision q8_0`; otherwise compilation preserves
-automatic precision assignment. Every ordinary compile must pass the numerical
-gate; lossy opt-ins can be refused. Use representative `--quality-dataset` probes
+Use `cpu_neon` on ARM. The example requests FP32. Omit `--precision` for
+automatic assignment or replace `fp32` with `q4_k_m` or `q8_0` to request
+quantization. Every ordinary compile must pass the numerical gate, so lossy
+opt-ins can be refused. Use representative `--quality-dataset` probes
 and separate task-quality evaluation. For accelerator execution, install the backend your
 artifact needs (portable CUDA/ROCm/MPS AEGs use `aether-runtime[pytorch]`) and
 compile with the target reported by `aether hardware detect`.
@@ -584,7 +587,7 @@ precision, toolchain and host:
 | `aether_int4_gemv` | Packed INT4 GEMV; smaller weight payload than INT8, with format overhead | GGML Q4_0 (2023), GPTQ (2022) |
 | `aether_qgemv_affine` | INT8 affine-quantized GEMV | Frantar et al. 2022 |
 | `aether_flash_attn` | FlashAttention-2 online softmax (O(seq·d) memory) | Dao, NeurIPS 2023 |
-| `aether_rmsnorm_linear` | Fused RMSNorm + QKV projection (1 buffer) | ClusterFusion NeurIPS 2025 |
+| `aether_rmsnorm_linear` | Optional RMSNorm + one projection; dense Q/K/V reuse a shared normalized input | Zhang & Sennrich 2019, eq. (4) |
 | `aether_rmsnorm_swiglu_linear` | Fused RMSNorm + full SwiGLU FFN (0 intermediate buffers) | Shazeer 2020, ClusterFusion 2025 |
 | `aether_geglu` | GeGLU for Gemma/Gemma-2 FFN | Hendrycks 2016, Google Gemma 2024 |
 | `aether_swiglu` | SwiGLU activation (Llama/Qwen/Mistral) | Shazeer 2020 |

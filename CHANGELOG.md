@@ -16,6 +16,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Enforce learned position limits before single-device and sharded Torch
+  lookups. Reject an oversized hybrid chunk before modifying its cache and
+  leave room for decode during placement and calibration.
+
+- Distinguish device, output length and precision differences in benchmark
+  comparisons and report mixed first-token timing methods. Smoke jobs now
+  return a failure when inference fails or generates no tokens.
+
+- Reuse the independently allocated FP32 BLAS output in the shared CPU SGEMM
+  wrapper. Regression tests preserve input conversions, strided layouts,
+  writable independent outputs and exact FP32 bits while bounding allocation
+  to one output payload plus fixed overhead.
+
+- Share the normalized attention input across native CPU Q/K/V projections,
+  preserving encoded Q scales and zero points during cached decode. Real
+  native regressions reproduce the previous failure against independently
+  decoded weights; [validation and measurement scope](docs/mission-native-q.md)
+  distinguishes operation timing from pending full-model performance.
+
 - Reuse private FP32 payloads during AEG loading while preserving independent
   output storage for existing decoder callers. Real artifact and codec
   regressions cover ownership, lifetime and unchanged conversion values;
