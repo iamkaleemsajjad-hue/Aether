@@ -763,6 +763,55 @@ def test_torch_compile_falls_back_instead_of_reporting_itself_unsupported() -> N
 
 # ── Neutrality ──────────────────────────────────────────────────────────────
 
+@pytest.mark.parametrize(("device", "produced", "precision", "label"), [
+    ("cpu", 128, "bf16", analysis.SAME_REPRESENTATION),
+    ("cpu", 128, "fp32", analysis.REPRESENTATION_DIFFERENCE),
+    ("cpu", 60, "fp32", analysis.WORK_DIFFERENCE),
+    ("cpu", 0, "bf16", analysis.WORK_DIFFERENCE),
+    ("apple-gpu", 60, "fp32", analysis.DEVICE_DIFFERENCE),
+])
+def test_report_separates_device_work_and_actual_precision(
+    device: str, produced: int, precision: str, label: str, tmp_path: Path,
+) -> None:
+    runs = [
+        _run(name, [_cell(1, 256, 128, 30, 4, primary=True)], build_s=None, load_s=1)
+        for name in ("aether", "transformers")
+    ]
+    runs[0]["describe"].update(execution_device_class="cpu", ttft_method="streaming")
+    runs[1]["describe"].update(execution_device_class=device, precision=precision,
+                               ttft_method="single_token_call")
+    runs[1]["cells"][0]["measurement"]["completion_tokens"] = produced
+    result = analysis.analyze(_payload(runs))
+    assert result["rows"][1]["precision"] == precision
+    assert result["rows"][1]["requested_precision"] == "bf16"
+    assert {pair["comparability"] for pair in result["pairwise"]} == {label}
+    assert result["per_competitor"]["transformers"]["comparability"] == label
+    summary = result["win_loss"]
+    assert summary[label.lower()]["compared"] == 1
+    assert sum(summary[key.lower()]["compared"] for key in analysis.COMPARABILITY_LABELS) == 1
+    assert result["rankings"]["ttft"]["mixed_methods"]
+    assert not result["comparisons"][0]["ttft"]["same_method"]
+    assert "What each engine executed on" in report.compatibility_section(result)
+    target = tmp_path / "comparisons.csv"
+    report.write_comparison_csv(result, target)
+    assert "ttft_same_method" in target.read_text(encoding="utf-8")
+
+
+def test_loaded_device_and_dtype_override_requested_configuration() -> None:
+    from types import SimpleNamespace
+
+    for module in registry.MODULES:
+        engine = module.Engine(device="cuda")
+        engine._precision = "fp16"
+        if module.SPEC.key == "aether":
+            engine._engine = SimpleNamespace(device="cpu", compute_dtype="torch.float32")
+        else:
+            engine._model = SimpleNamespace(device="cpu", dtype="torch.float32")
+        details = engine.describe()
+        assert details["execution_device_class"] == "cpu"
+        assert details["precision"] == "fp32"
+
+
 def test_the_pairwise_matrix_holds_every_ordered_pair() -> None:
     _, analyzed = _analyzed()
     pairs = {(item["subject"], item["competitor"]) for item in analyzed["pairwise"]

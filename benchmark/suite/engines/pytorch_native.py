@@ -51,15 +51,18 @@ class Engine(TransformersBackend):
 
     def describe(self) -> dict[str, Any]:
         record = super().describe()
+        record.update(base.execution_details(
+            getattr(self._model, "device", self.device), getattr(self._model, "dtype", None)
+        ))
         record.update(
             engine_key=SPEC.key,
             taxonomy=list(SPEC.taxonomy),
             generation="hand-written greedy/sampling loop over model(...) with a KV cache",
             representation=(
-                f"published checkpoint cast to {self._precision or '?'} tensors"
+                f"published checkpoint cast to {record.get('precision') or '?'} tensors"
             ),
-            weight_storage_bits=32 if self._precision == "fp32" else 16,
-            weight_storage_format=self._precision,
+            weight_storage_bits=32 if record["precision"] == "fp32" else 16,
+            weight_storage_format=record["precision"],
             quantized=False,
             ttft_method=SPEC.ttft_method,
         )

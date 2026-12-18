@@ -19,7 +19,26 @@ from typing import Any
 
 from benchmark.reporting import _bytes, _fmt, _table
 from benchmark.suite import status as status_mod
-from benchmark.suite.analysis import SAME_REPRESENTATION
+from benchmark.suite.analysis import (
+    DEVICE_DIFFERENCE,
+    SAME_REPRESENTATION,
+    WORK_DIFFERENCE,
+)
+
+#: How each comparability verdict is rendered in a table cell. Keyed on the verdict
+#: itself so a label added to the analysis module shows up here as a KeyError-free
+#: ``?`` rather than being silently printed as its opposite.
+_COMPARABILITY_CELL: dict[str, str] = {
+    SAME_REPRESENTATION: "like for like",
+    "REPRESENTATION_DIFFERENCE": "format differs",
+    DEVICE_DIFFERENCE: "hardware differs",
+    WORK_DIFFERENCE: "work differs",
+}
+
+
+def _comparable_cell(label: str | None) -> str:
+    """The short reading of one comparability verdict, for a table cell."""
+    return _COMPARABILITY_CELL.get(str(label), str(label or "?").lower())
 
 
 def _pct(value: Any, digits: int = 1) -> str:
@@ -92,7 +111,11 @@ def executive_summary(payload: dict[str, Any], analysis: dict[str, Any]) -> str:
         f"2. **Fastest single cell anywhere in the matrix**: {leader('peak_throughput')}.",
         f"3. **Fastest at batch 1** (the single-user case): {leader('batch_1')}.",
         f"4. **Best batch scaling**: {_scaling_leader(rankings)}.",
-        f"5. **Lowest time to first token**: {leader('ttft')}.",
+        f"5. **Lowest time to first token**: {leader('ttft')}"
+        + (" - measured by more than one method across the field, so read it with the "
+           "per-method note in the rankings section"
+           if (rankings.get("ttft") or {}).get("mixed_methods") else "")
+        + ".",
         f"6. **Lowest single-request latency**: {leader('latency')}.",
         f"7. **Lowest peak memory**: {leader('host_memory')}.",
         f"8. **Fastest cold start**: {leader('cold_start')}.",
@@ -132,11 +155,12 @@ def _standings_table(analysis: dict[str, Any]) -> str:
             _pct(entry["median_improvement_percent"]),
             str(entry["cells_measured"]),
             f"{entry['same_representation']}/{entry['compared']}",
+            f"{entry.get('cross_device', 0)}/{entry['compared']}",
         ])
     return _table(
         ["Rank", "Engine", "% of best (median)", "W/L/T", "Win rate",
          "Median difference vs field", "Cells measured",
-         "Same-representation pairings"],
+         "Same-representation pairings", "Pairings that crossed hardware"],
         rows,
     )
 
@@ -235,7 +259,7 @@ def _best_model(comparisons: list[dict[str, Any]], engine: str) -> str:
                 by_model.setdefault(item["model"], []).append(
                     item["throughput"]["subject_improvement_percent"]
                 )
-        suffix = " (comparisons cross a representation boundary)"
+        suffix = " (no comparison in this set was like for like)"
     if not by_model:
         return "not determined; no comparison was produced by this run"
     scored = {model: statistics.median(values) for model, values in by_model.items()}
@@ -304,7 +328,7 @@ def methodology_section(payload: dict[str, Any], analysis: dict[str, Any]) -> st
         "",
         "- **Model and weights.** The same repository at the same revision for every "
         "engine. Revisions are listed per model below.",
-        f"- **Precision.** {plan.get('resolved_precision')} for every engine. "
+        f"- **Requested precision.** {plan.get('resolved_precision')} for every engine. "
         f"Chosen because: {plan.get('precision_reason')}.",
         "- **Prompts.** Built once per model, before any engine starts, to an exact "
         "token count using that model's own tokenizer, then handed to every engine as "
@@ -483,6 +507,50 @@ def compatibility_section(analysis: dict[str, Any]) -> str:
         _table(
             ["Engine", "Model", "Status", "Version", "Cells", "Representation",
              "Tokenizer matches", "Reason"],
+            rows,
+        ),
+        "",
+        _execution_parity_table(analysis),
+    ])
+
+
+def _execution_parity_table(analysis: dict[str, Any]) -> str:
+    """What each engine actually executed on, beside what it was asked to.
+
+    The controlled variables are set once for the whole run, but an engine can decline
+    one: a plugin with no driver for the accelerator falls back to the host CPU, and a
+    plugin that cannot execute a precision widens it. Both are properties of the engine
+    rather than of the configuration, and neither is visible in a throughput number - a
+    row that ran on the CPU at fp32 just looks slow. Printing the requested and the
+    reported value side by side is what turns that into a readable fact, and it is the
+    evidence behind every DEVICE_DIFFERENCE label in the comparisons.
+    """
+    rows = []
+    for entry in analysis["compatibility"]:
+        if entry.get("status") != status_mod.MEASURED:
+            continue
+        engine = str(entry.get("engine"))
+        rows.append([
+            str(entry.get("model")),
+            f"`{engine}`",
+            str(entry.get("execution_device") or "not reported"),
+            str(entry.get("execution_device_class") or "not reported"),
+            str(entry.get("precision_requested") or "not reported"),
+            str(entry.get("precision_executed") or "not reported"),
+            _fmt(entry.get("threads")),
+            str(entry.get("ttft_method") or "not reported").replace("_", " "),
+        ])
+    if not rows:
+        return ""
+    return "\n".join([
+        "**What each engine executed on**",
+        "",
+        "Compare requested and reported precision for each model. Different device "
+        "classes and generation lengths are counted separately in the comparison tables.",
+        "",
+        _table(
+            ["Model", "Engine", "Execution device", "Device class", "Precision asked for",
+             "Precision reported", "CPU threads", "TTFT method"],
             rows,
         ),
         "",
@@ -825,6 +893,8 @@ def _engine_head_to_head(analysis: dict[str, Any], engine: str) -> list[str]:
     everything = win_loss.get("all") or {}
     same = win_loss.get("same_representation") or {}
     different = win_loss.get("representation_difference") or {}
+    cross_device = win_loss.get("device_difference") or {}
+    cross_work = win_loss.get("work_difference") or {}
 
     def render(entries: list[dict[str, Any]]) -> str:
         rows = [
@@ -836,7 +906,7 @@ def _engine_head_to_head(analysis: dict[str, Any], engine: str) -> list[str]:
                 _fmt(item["throughput"]["subject"]),
                 _fmt(item["throughput"]["other"]),
                 _pct(item["throughput"]["subject_improvement_percent"]),
-                "same" if item["comparability"] == SAME_REPRESENTATION else "differs",
+                _comparable_cell(item["comparability"]),
             ]
             for item in sorted(
                 entries,
@@ -845,7 +915,7 @@ def _engine_head_to_head(analysis: dict[str, Any], engine: str) -> list[str]:
         ]
         return _table(
             ["Model", "Batch", "Workload", "Opponent", f"{engine} tok/s",
-             "Opponent tok/s", "Difference", "Representation"],
+             "Opponent tok/s", "Difference", "Like for like?"],
             rows,
         )
 
@@ -864,6 +934,12 @@ def _engine_head_to_head(analysis: dict[str, Any], engine: str) -> list[str]:
                 ["Representation differs (does not)", str(different.get("compared", 0)),
                  str(different.get("wins", 0)), str(different.get("losses", 0)),
                  str(different.get("ties", 0))],
+                ["Hardware differs (does not)", str(cross_device.get("compared", 0)),
+                 str(cross_device.get("wins", 0)), str(cross_device.get("losses", 0)),
+                 str(cross_device.get("ties", 0))],
+                ["Work produced differs (does not)", str(cross_work.get("compared", 0)),
+                 str(cross_work.get("wins", 0)), str(cross_work.get("losses", 0)),
+                 str(cross_work.get("ties", 0))],
             ],
         ),
         "",
@@ -915,11 +991,11 @@ def _per_competitor_table(per_competitor: dict[str, Any], engine: str) -> str:
             f"{_pct(entry['min_improvement_percent'])} to "
             f"{_pct(entry['max_improvement_percent'])}",
             f"{entry['wins']}/{entry['losses']}/{entry['ties']}",
-            "same" if entry["comparability"] == SAME_REPRESENTATION else "differs",
+            _comparable_cell(entry["comparability"]),
         ])
     return _table(
         ["Opponent", "Cells", f"Median {engine} difference",
-         "Median, same representation only", "Range", "W/L/T", "Representation"],
+         "Median, same representation only", "Range", "W/L/T", "Like for like?"],
         rows,
     )
 
@@ -1175,6 +1251,20 @@ def rankings_section(analysis: dict[str, Any]) -> str:
                 rendered,
             ])
         parts += [_table(["Rank", "Engine", "Model", "Value"], rows), ""]
+        if ranking.get("mixed_methods"):
+            # Ordering figures taken by different instruments is defensible only if the
+            # table says which instrument produced each one.
+            methods = ranking.get("methods") or {}
+            parts += [
+                "Measured by more than one method, so this ordering is not "
+                "like-for-like: "
+                + ", ".join(
+                    f"`{engine}` by {str(method or 'an unreported method').replace('_', ' ')}"
+                    for engine, method in sorted(methods.items())
+                )
+                + ".",
+                "",
+            ]
         missing = ranking.get("not_measured") or []
         if missing:
             parts += [
@@ -1383,7 +1473,8 @@ def build_report(payload: dict[str, Any], analysis: dict[str, Any],
         f"Generated: {payload.get('generated_at', '—')}  ",
         f"Suite version: {payload.get('suite_version')}  ",
         f"Benchmark precision: {plan.get('resolved_precision')}  ",
-        f"Accelerators visible to each engine: {devices if devices else 'unrestricted'}  ",
+        f"Accelerators visible to each engine: {devices if devices else 'unrestricted'} "
+        "(visible; the device each engine actually executed on is reported per engine)  ",
         f"Models: {len(plan.get('models') or [])}  "
         f"Engines attempted: {len(plan.get('engines') or [])}",
         "",
@@ -1512,7 +1603,8 @@ CSV_COLUMNS: tuple[str, ...] = (
     "decode_tokens_per_s", "prompt_tokens_per_s", "ttft_s", "tpot_ms",
     "end_to_end_latency_s", "cold_latency_s", "latency_median_s", "latency_stdev_s",
     "latency_p95_s", "latency_p99_s", "coefficient_of_variation", "peak_host_bytes",
-    "peak_device_bytes", "taxonomy",
+    "peak_device_bytes", "taxonomy", "execution_device", "execution_device_class",
+    "requested_precision", "ttft_method",
 )
 
 
@@ -1560,7 +1652,7 @@ def write_comparison_csv(analysis: dict[str, Any], path: Path) -> str:
         "subject_improvement_percent", "subject_latency_improvement_percent",
         "subject_host_memory_improvement_percent",
         "subject_device_memory_improvement_percent",
-        "subject_ttft_improvement_percent",
+        "subject_ttft_improvement_percent", "ttft_same_method",
     )
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", newline="", encoding="utf-8") as handle:
@@ -1589,6 +1681,9 @@ def write_comparison_csv(analysis: dict[str, Any], path: Path) -> str:
                     item["device_memory"].get("subject_improvement_percent"),
                 "subject_ttft_improvement_percent":
                     item["ttft"].get("subject_improvement_percent"),
+                # False where the two rows' first tokens were timed differently, which
+                # a reader filtering this file on TTFT needs before the percentage.
+                "ttft_same_method": item["ttft"].get("same_method"),
             })
     return path.name
 
@@ -1624,7 +1719,8 @@ def terminal_summary(payload: dict[str, Any], analysis: dict[str, Any],
             else f"{float(value):.3f} s" if unit == "s"
             else f"{float(value):,.2f} tok/s"
         )
-        lines.append(f"  {label:22s} {head['engine']}  ({rendered})")
+        mixed = " [mixed methods]" if (rankings.get(key) or {}).get("mixed_methods") else ""
+        lines.append(f"  {label:22s} {head['engine']}  ({rendered}){mixed}")
 
     lines += ["", "  Standings (median share of the fastest engine per cell):", ""]
     if standings:

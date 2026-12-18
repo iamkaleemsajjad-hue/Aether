@@ -18,6 +18,34 @@ from typing import Any
 
 from benchmark.suite import status as status_mod
 
+
+def execution_details(device: Any, dtype: Any, *, torch_engine: bool = True) -> dict[str, Any]:
+    """Describe the loaded executor without importing an optional Torch stack."""
+    import sys
+
+    torch = sys.modules.get("torch")
+    devices = device if isinstance(device, (list, tuple)) else [device]
+    names = [str(value) for value in devices if value is not None]
+    classes = {
+        "cpu": "cpu", "cuda": "nvidia-gpu", "mps": "apple-gpu", "xpu": "intel-gpu",
+        "rocm": "amd-gpu", "hip": "amd-gpu",
+    }
+    if getattr(getattr(torch, "version", None), "hip", None):
+        classes["cuda"] = "amd-gpu"
+    kinds = {classes.get(name.lower().split(":")[0]) for name in names}
+    precision = {
+        "float32": "fp32", "float16": "fp16", "bfloat16": "bf16",
+    }.get(str(dtype).removeprefix("torch."))
+    threads = getattr(torch, "get_num_threads", None)
+    result = {
+        "execution_device": ", ".join(names) or None,
+        "execution_device_class": next(iter(kinds)) if len(kinds) == 1 else None,
+        "threads": threads() if torch_engine and callable(threads) else None,
+    }
+    if precision:
+        result["precision"] = precision
+    return result
+
 # ── Taxonomy ────────────────────────────────────────────────────────────────
 # Accurate classifications. An engine carries every label that applies to it, so
 # `torch.compile` is a JIT compiler *and* part of a framework, and vLLM is a
