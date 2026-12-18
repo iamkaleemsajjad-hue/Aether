@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import io
 import json
 import subprocess
 import sys
 import threading
+import urllib.request
 from concurrent.futures import ThreadPoolExecutor
+from http.client import HTTPResponse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
@@ -83,6 +86,8 @@ def test_real_http_mcp_cli_handshake_session_and_tool(tmp_path, minimal_aeg_pack
     events = []
 
     class Handler(BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.1"
+
         def log_message(self, *args):
             pass
 
@@ -96,6 +101,7 @@ def test_real_http_mcp_cli_handshake_session_and_tool(tmp_path, minimal_aeg_pack
                 assert self.headers["MCP-Session-Id"] == "local-session"
                 if message["method"] == "notifications/initialized":
                     self.send_response(202)
+                    self.send_header("Content-Length", "0")
                     self.end_headers()
                     return
                 if message["method"] == "tools/list":
@@ -107,9 +113,13 @@ def test_real_http_mcp_cli_handshake_session_and_tool(tmp_path, minimal_aeg_pack
             self.send_response(200)
             self.send_header("Content-Type", "text/event-stream" if sse else "application/json")
             self.send_header("MCP-Session-Id", "local-session")
-            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Transfer-Encoding", "chunked")
             self.end_headers()
-            self.wfile.write(body)
+            # Exercise the HTTP decoder across a chunk boundary inside JSON.
+            split = len(body) // 2
+            for part in (body[:split], body[split:]):
+                self.wfile.write(b"%x\r\n" % len(part) + part + b"\r\n")
+            self.wfile.write(b"0\r\n\r\n")
 
     server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -130,6 +140,33 @@ def test_real_http_mcp_cli_handshake_session_and_tool(tmp_path, minimal_aeg_pack
         server.shutdown()
         server.server_close()
         thread.join(timeout=3)
+
+
+@pytest.mark.parametrize("sse", [False, True])
+def test_fixed_length_http_response(monkeypatch, sse):
+    """Parse fixed-length wire bytes without a loopback proxy rewriting the framing."""
+    def respond(request, timeout):
+        message = json.loads(request.data)
+        payload = json.dumps({"jsonrpc": "2.0", "id": message["id"], "result": {"tools": []}})
+        body = ("data: " + payload + "\n\n" if sse else payload).encode()
+        media = "text/event-stream" if sse else "application/json"
+        headers = (
+            f"HTTP/1.1 200 OK\r\nContent-Type: {media}\r\n"
+            f"Content-Length: {len(body)}\r\nMCP-Session-Id: fixed\r\n\r\n"
+        )
+
+        class Socket:
+            def makefile(self, mode):
+                return io.BytesIO(headers.encode() + body)
+
+        response = HTTPResponse(Socket())
+        response.begin()
+        return response
+
+    monkeypatch.setattr(urllib.request, "urlopen", respond)
+    client = MCPClient("local", "http", "http://127.0.0.1/mcp")
+    assert client._rpc_exchange("tools/list", {}) == {"tools": []}
+    assert client._session_id == "fixed"
 
 
 def test_websocket_alias_is_normalized_and_invalid_transport_has_no_loop():
