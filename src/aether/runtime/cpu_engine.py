@@ -1328,7 +1328,10 @@ class CPUExecutionEngine:
     # Only intermediate matrices owned by the current forward are candidates.
     # Small decode operations take the existing path without ownership checks.
     reuse_prefill_buffers = True
-    _MIN_SCRATCH_ELEMENTS = 65536
+    # Avoid the slower small prefill regime measured at 256 x 576 on CPU.
+    # One full score tile (4 MiB) or a 2 MiB gate justifies destructive reuse.
+    _MIN_SCRATCH_ELEMENTS = 1 << 20
+    _MIN_GATE_ELEMENTS = 1 << 19
 
     def _attention(
         self,
@@ -1415,7 +1418,7 @@ class CPUExecutionEngine:
             k = layout[0] if layout is not None else np.ascontiguousarray(keys.transpose(1, 2, 0), dtype=np.float32)
             grouped = q.reshape(self.num_kv_heads, repeats, seq_len, self.head_dim)
             scores = np.matmul(grouped, k[:, None]).reshape(self.num_heads, seq_len, total)
-            if (self.reuse_prefill_buffers and scores.size >= self._MIN_SCRATCH_ELEMENTS
+            if (self.reuse_prefill_buffers and (layout is not None or scores.size >= self._MIN_SCRATCH_ELEMENTS)
                     and np.result_type(scores, scale) == scores.dtype):
                 scores *= scale
             else:
@@ -1454,7 +1457,8 @@ class CPUExecutionEngine:
             allowed = allowed[None, :, :]
         np.copyto(scores, np.float32(-np.inf), where=~allowed)
 
-        if self.reuse_prefill_buffers and scores.size >= self._MIN_SCRATCH_ELEMENTS and hasattr(self.kernels, "softmax_owned"):
+        if (self.reuse_prefill_buffers and (layout is not None or scores.size >= self._MIN_SCRATCH_ELEMENTS)
+                and hasattr(self.kernels, "softmax_owned")):
             weights = self.kernels.softmax_owned(scores)
         else:
             weights = self.kernels.softmax(scores.reshape(-1, total)).reshape(scores.shape)
@@ -1688,6 +1692,8 @@ class CPUExecutionEngine:
                     positions=step_positions,
                     update_length=False,
                 )
+                del k, v
+            del normed
             # ── Attention computation ──
             # Eligible one-row decode uses the native streaming CPU kernel.
             if (
@@ -1719,6 +1725,7 @@ class CPUExecutionEngine:
                     window_size=attention_window,
                     scale=attention_scale,
                 )
+            del q
             compressed_keys, compressed_values, compressed_positions = self._compress_semantic_kv(
                 cache, index, keys, values, key_positions
             )
@@ -1737,6 +1744,7 @@ class CPUExecutionEngine:
             attention_out = self._linear(
                 context.reshape(seq_len, self.num_heads * self.head_dim), layer.o_proj, (index, "o_proj"), layer.o_proj_bias
             )
+            del context
             # ``sandwich`` blocks normalize the sublayer output too (Gemma-2/3,
             # EXAONE-4); ``post`` blocks normalize it *instead of* the input
             # (OLMo-2), where the two stored norms are the sublayer *output*
@@ -1776,7 +1784,7 @@ class CPUExecutionEngine:
                     if layer.up_proj is not None
                     else None
                 )
-                if (self.reuse_prefill_buffers and up is not None and gate.size >= self._MIN_SCRATCH_ELEMENTS
+                if (self.reuse_prefill_buffers and up is not None and gate.size >= self._MIN_GATE_ELEMENTS
                         and str(self.weights.ffn_type).lower() == "swiglu"
                         and hasattr(self.kernels, "swiglu_owned")):
                     activated = self.kernels.swiglu_owned(gate, up)
@@ -1794,6 +1802,7 @@ class CPUExecutionEngine:
                 hidden = block_input + attention_out + ffn_out
             else:
                 hidden = hidden + ffn_out
+            del ffn_normed, block_input, attention_out, ffn_out
 
         if last_only:
             hidden = hidden[-1:]

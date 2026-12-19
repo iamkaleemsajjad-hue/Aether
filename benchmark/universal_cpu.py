@@ -39,6 +39,35 @@ BASE = "e96aaa3b97f7f2bfb15dec604b626bc615bcbbf8"
 # No padding. Each pair is (input tokens, newly generated IDs).
 SHAPES = ((32, 8), (256, 16), (32, 64), (1024, 8))
 SCRATCH = ("separate", "reuse", "separate_again")
+CONFIRM = False
+
+
+def compare_brackets(rows, control="before", current="candidate", repeat="repeat"):
+    """Flag unfavorable changes beyond the two same-host control medians' drift."""
+    by_cell = {(r["engine"], r["prompt"], r["output"]): r for r in rows}
+    result = []
+    for engine, p, n in by_cell:
+        if engine != current or not all((v, p, n) in by_cell for v in (control, repeat)):
+            continue
+        a, b, c = (by_cell[v, p, n] for v in (control, current, repeat))
+        for metric in ("ms", "first_ms", "itl_ms", "peak_rss", "tok_s"):
+            x, y, z = a.get(metric), b.get(metric), c.get(metric)
+            if not all((x, y, z)):
+                continue
+            mid, drift = (x + z) / 2, abs(x - z)
+            worse = (mid - y if metric == "tok_s" else y - mid) > drift
+            result.append(
+                dict(
+                    prompt=p,
+                    output=n,
+                    metric=metric,
+                    controls=[x, z],
+                    measured=y,
+                    change_pct=100 * (y / mid - 1),
+                    review=worse,
+                )
+            )
+    return result
 
 
 def probe(engine, ids, n):
@@ -234,7 +263,7 @@ def execute(model, work, out, variant, rec, baseline):
                 cell["samples"].append(request(ids, n))
             if variant == "inductor" and adapter.compilation() != rec["compilation_graphs"]:
                 raise ValueError("Inductor tracing during timing")
-            cell["one"] = [request(ids, 1) for _ in range(3)]
+            cell["one"] = [request(ids, 1) for _ in range(1 if CONFIRM and p == 1024 else 3)]
             with Meter() as meter:
                 cell["probe"] = request(ids, n)
             cell["memory"] = meter.result
@@ -255,11 +284,18 @@ def execute(model, work, out, variant, rec, baseline):
                     cell["traced_peak"] = tracemalloc.get_traced_memory()[1]
                 finally:
                     tracemalloc.stop()
-            if not source and (p in (32, 256) or variant in SCRATCH) and n < 32:
+            if not source and (p in (32, 256) or variant in SCRATCH or CONFIRM) and n < 32:
                 cell["profile"] = probe(engine, np.asarray(ids), n)
+                if CONFIRM and variant == "candidate" and p == 1024:
+                    assert cell["profile"]["calls"].get("prefill/softmax_owned"), (
+                        "missing tiled dispatch"
+                    )
+                if CONFIRM and variant == "candidate" and p == 256 and model == "smol":
+                    assert not cell["profile"]["calls"].get("prefill/softmax_owned")
+                    assert not cell["profile"]["calls"].get("prefill/swiglu_owned")
             if baseline and n == 8 and p == 32:
                 cell["stop_at_yield"] = [request(ids, n, stop_at_yield=True) for _ in range(5)]
-            if variant == "candidate" and (p, n) in SHAPES[:2]:
+            if variant == "candidate" and (p, n) in SHAPES[:2] and not CONFIRM:
                 cell["ablations"] = {}
                 for knob in ["terminal"] + (["cubic"] if engine.gelu_cubic_products else []):
                     attempts = []
@@ -287,7 +323,7 @@ def execute(model, work, out, variant, rec, baseline):
             cell.update(status="failed", error=traceback.format_exc())
         save(out / (variant + ".json"), rec)
     if variant != "repeat" and variant not in SCRATCH:
-        for p in dict.fromkeys(p for p, _ in SHAPES):
+        for p in [32] if CONFIRM else dict.fromkeys(p for p, _ in SHAPES):
             # Align the free and teacher histories before comparing logits.
             capture(adapter, prompt(p), meta["labels"][:8], out / "traces" / variant / str(p))
     if variant == "inductor":
@@ -351,7 +387,7 @@ def evaluate(out, variants):
                     exact &= c["logit_digests"] == ref["cells"][i]["logit_digests"]
                     if (
                         v == "reuse"
-                        and p >= 256
+                        and p >= 1024
                         and not c["profile"]["calls"].get("prefill/softmax_owned")
                     ):
                         issues.append(f"scratch dispatch missing {p}/{n}")
@@ -384,7 +420,7 @@ def evaluate(out, variants):
                 issues.append(f"{v} {p}/{n} incomplete: {traceback.format_exc()}")
         if v == "repeat" or scratch:
             continue
-        for p in dict.fromkeys(p for p, _ in SHAPES):
+        for p in [32] if CONFIRM else dict.fromkeys(p for p, _ in SHAPES):
             try:
                 traces = out / "traces"
                 check = compare(traces / "transformers" / str(p), traces / v / str(p))
@@ -393,7 +429,29 @@ def evaluate(out, variants):
                     issues.append(f"{v}/{p} quality")
             except Exception:
                 issues.append(traceback.format_exc())
-    save(out / "summary.json", dict(issues=issues, rows=rows, quality=quality))
+    review = compare_brackets(rows, *SCRATCH) if scratch else compare_brackets(rows)
+    save(out / "summary.json", dict(issues=issues, rows=rows, quality=quality, review=review))
+    if os.getenv("GITHUB_STEP_SUMMARY"):
+        with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf8") as log:
+            print(
+                "### CPU inference medians\n\n|Engine|Shape|tok/s|ms|RSS MiB|IDs equal|\n|---|---|---:|---:|---:|---|",
+                file=log,
+            )
+            for r in rows:
+                print(
+                    f"|{r['engine']}|{r['prompt']}/{r['output']}|{r['tok_s']:.2f}|{r['ms']:.2f}|{r['peak_rss'] / 2**20:.1f}|{r['ids_equal']}|",
+                    file=log,
+                )
+            print(
+                "\nReview flags exceed observed control drift. They are descriptive, not significance tests.\n",
+                file=log,
+            )
+            for r in review:
+                if r["review"]:
+                    print(
+                        f"- {r['prompt']}/{r['output']} {r['metric']} {r['change_pct']:+.2f}%",
+                        file=log,
+                    )
     for row in rows:
         print(row)
     if issues:
@@ -401,7 +459,7 @@ def evaluate(out, variants):
 
 
 def main():
-    global SHAPES
+    global SHAPES, CONFIRM
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("model", choices=MODELS)
     parser.add_argument("work", type=Path)
@@ -409,8 +467,14 @@ def main():
     parser.add_argument("--variant")
     parser.add_argument("--baseline-only", action="store_true")
     parser.add_argument("--scratch", action="store_true")
+    parser.add_argument(
+        "--confirm",
+        action="store_true",
+        help="Full ID grid with eight-position 32-token distribution probe",
+    )
     parser.add_argument("--controls", action="store_true", help="32/8 compiled PyTorch comparison")
     args = parser.parse_args()
+    CONFIRM = args.confirm
     if args.controls:
         SHAPES = SHAPES[:1]
     if args.scratch:
@@ -476,6 +540,7 @@ def main():
                     v,
                     *(["--controls"] if args.controls else []),
                     *(["--scratch"] if args.scratch else []),
+                    *(["--confirm"] if args.confirm else []),
                 ],
                 cwd=ROOT,
                 env=child_env,
