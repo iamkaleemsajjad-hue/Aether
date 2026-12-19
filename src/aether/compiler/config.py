@@ -619,15 +619,33 @@ class CompilerConfig:
                 # selection sees CUDA, ROCm, Metal, and NPU evidence from the
                 # same pipeline exposed by ``aether hardware detect``.
                 try:
-                    from aether.backends.hardware_detector import detect_all_capabilities
+                    import sys
+                    from aether.backends.hardware_detector import (
+                        detect_all_capabilities, inspect_torch_accelerators,
+                    )
 
-                    available = [item for item in detect_all_capabilities() if item.available]
+                    available = [
+                        item for item in detect_all_capabilities() if item.available and item.implemented
+                    ]
+                    # Do not import an optional framework just to build a CPU
+                    # artifact. An already loaded runtime can fill gaps in the
+                    # native driver inventory (e.g. a container or HIP wheel).
+                    torch_module = sys.modules.get("torch")
+                    if torch_module is not None and not any(
+                        item.target_id.startswith(("cuda_", "rocm_", "amd_mi", "metal"))
+                        for item in available
+                    ):
+                        available.extend(
+                            item for item in inspect_torch_accelerators(torch_module)
+                            if item.implemented and item.available
+                        )
                     known_targets = {member.value for member in HardwareTarget}
                     selected = next(
                         (
                             item for item in available
                             if item.target_id in known_targets
-                            and item.vendor in {"NVIDIA", "AMD", "Apple", "Intel"}
+                            and (item.vendor in {"NVIDIA", "AMD", "Apple", "Intel"}
+                                 or item.target_id == "metal")
                         ),
                         next(
                             (

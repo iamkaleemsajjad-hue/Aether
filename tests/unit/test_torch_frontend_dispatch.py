@@ -51,6 +51,15 @@ def test_explicit_gpu_mesh_rejects_conflicting_frontend_map(monkeypatch, mapping
     load.assert_not_called()
 
 
+@pytest.mark.parametrize("mesh", [None, ["cuda:0"]])
+def test_actual_parameters_override_claimed_cuda_placement(monkeypatch, mesh):
+    backend, load = frontend(monkeypatch, ["cuda:0"])
+    load.return_value.parameters = lambda: iter([SimpleNamespace(device="cpu")])
+    with pytest.raises(BackendError, match="placed model outside"):
+        backend.load_model("organization/model", execution_devices=mesh)
+    assert not backend._models
+
+
 def test_multi_gpu_frontend_partitioning_excludes_unrequested_devices(monkeypatch):
     backend, load = frontend(monkeypatch, ["cuda:1", "cuda:3"], {"a": 1, "b": 3})
     backend.load_model("organization/model", execution_devices=["cuda:1", "cuda:3"])

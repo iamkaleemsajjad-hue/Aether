@@ -600,24 +600,42 @@ class Runtime:
         only after an artifact or model adapter authorizes that target.
         """
         capabilities = list(self.fingerprint.capabilities)
-        if allow_portable_accelerators and any(
-            item.get("target_id") == "rocm_unknown"
-            and item.get("runtime_available") and item.get("hardware_present")
-            for item in capabilities
-        ):
-            # Stable HIP C APIs may expose a real device without its GFX
-            # identifier. A ready, authorized Torch runtime can supply that
-            # missing architecture from actual device properties. Never infer
-            # CDNA/RDNA from a marketing name or alter detector validation flags.
+        devices = self.config.execution_devices
+        if devices is None:
+            devices = [
+                item.strip() for item in os.environ.get("AETHER_EXECUTION_DEVICES", "").split(",")
+                if item.strip()
+            ] or None
+        # A vendor API can be missing in a container even when the installed
+        # framework can enumerate devices. Only consult it at model load, for
+        # compatible contracts. Keep explicit CPU and native-only paths lazy.
+        wants_gpu = devices is None or any(d.startswith("cuda:") or d == "mps" for d in devices)
+        probe_torch = (
+            devices is not None or self.config.backend_name in ("pytorch", "torch")
+            or "torch" in sys.modules or sys.platform == "darwin"
+            or bool(os.environ.get("CUDA_VISIBLE_DEVICES"))
+            or Path("/dev/nvidiactl").exists() or Path("/dev/kfd").exists()
+            or any(item.get("hardware_present") and (item.get("vendor") in ("AMD", "NVIDIA", "Apple")
+                   or item.get("target_id") == "rocm_unknown")
+                   for item in capabilities)
+        )
+        if (allow_portable_accelerators and wants_gpu and probe_torch
+                and self.config.backend_name in (None, "torch", "pytorch")):
             torch_backend = self.backend_registry.get_backend("pytorch")
             if torch_backend is not None and torch_backend.is_available():
-                import torch
-                from aether.backends.hardware_detector import inspect_torch_hip_devices
+                from aether.backends.hardware_detector import inspect_torch_accelerators
 
-                capabilities.extend(
-                    item.to_dict() for item in inspect_torch_hip_devices(torch)
-                    if item.implemented and item.available
-                )
+                torch_module = sys.modules.get("torch")
+                known = {
+                    item.get("extra", {}).get("execution_device") for item in capabilities
+                    if item.get("available") and item.get("implemented")
+                }
+                if torch_module is not None:
+                    capabilities.extend(
+                        item.to_dict() for item in inspect_torch_accelerators(torch_module)
+                        if item.implemented and item.available
+                        and item.extra.get("execution_device") not in known
+                    )
         available = list(dict.fromkeys([
             self.fingerprint.target_id,
             *self.fingerprint.attributes.get("available_targets", []),
@@ -630,12 +648,6 @@ class Runtime:
             from aether.backends.hardware_detector import detect_cpu
 
             available.append(detect_cpu().target_id)
-        devices = self.config.execution_devices
-        if devices is None:
-            devices = [
-                item.strip() for item in os.environ.get("AETHER_EXECUTION_DEVICES", "").split(",")
-                if item.strip()
-            ] or None
         if devices is not None:
             devices = ["cpu" if device == "cpu:0" else device for device in devices]
             if any(device.startswith("directml:") for device in devices):
@@ -928,6 +940,15 @@ class Runtime:
                         backend, target, execution_devices = self._resolve_aeg_backend(
                             package, model_id, excluded_targets=attempted,
                         )
+            if (target.startswith("cpu_") and self.config.execution_devices is None
+                    and not os.environ.get("AETHER_EXECUTION_DEVICES", "").strip()
+                    and not self.config.backend_name
+                    and self.fingerprint.target_id.startswith(("cuda_", "rocm_", "amd_mi", "metal"))):
+                logger.warning(
+                    "Automatic selection loaded %s on %s using %s. Detected %s has no usable "
+                    "execution path for this load. Set execution_devices to require an accelerator.",
+                    model_id, target, backend.name, self.fingerprint.target_id,
+                )
             self._loaded_models[model_id] = loaded_model
             self._loaded_backends[model_id] = backend
             self._model_targets[model_id] = target

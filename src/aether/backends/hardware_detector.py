@@ -734,6 +734,60 @@ def _has_nvlink_nvml(handle: Any) -> bool:
     return False
 
 
+def inspect_torch_accelerators(torch: Any) -> list[HardwareCapabilities]:
+    """Recover visible execution ordinals if native discovery is incomplete.
+
+    The caller supplies an authorized framework. This is never called by the
+    framework-free inventory and never upgrades execution validation flags.
+    """
+    version = getattr(torch, "version", None)
+    if getattr(version, "hip", None):
+        return inspect_torch_hip_devices(torch)
+    caps: list[HardwareCapabilities] = []
+    try:
+        if getattr(version, "cuda", None) and torch.cuda.is_available():
+            from aether.backends.cuda_detection import _precision
+
+            count = int(torch.cuda.device_count())
+            if not 0 < count <= 256:
+                return []
+            for index in range(count):
+                try:
+                    p = torch.cuda.get_device_properties(index)
+                    major, minor = int(p.major), int(p.minor)
+                    if major <= 0 or not 0 <= minor <= 9:
+                        continue
+                    target = _cuda_target_id(major, minor)
+                    if not _known_target(target):
+                        continue
+                    caps.append(HardwareCapabilities(
+                        vendor="NVIDIA", device=str(p.name), architecture=f"sm{major}{minor}",
+                        target_id=target, runtime_version=str(version.cuda),
+                        memory_bytes=int(p.total_memory), memory_kind="device_global",
+                        memory_source="torch_device_properties", hardware_present=True,
+                        runtime_available=True, implemented=True, available=True,
+                        backend_dependencies={"torch": True}, backend_available=True,
+                        **_precision(major, minor),
+                        extra={"device_index": index, "execution_device": f"cuda:{index}",
+                               "compute_capability": f"{major}.{minor}",
+                               "uuid": str(getattr(p, "uuid", "")) or None,
+                               "detection_method": "caller_supplied_torch_cuda"},
+                    ))
+                except (AttributeError, RuntimeError, TypeError, ValueError, OSError) as exc:
+                    logger.debug("Cannot inspect CUDA ordinal %d: %s", index, exc)
+        elif torch.backends.mps.is_available():
+            # MPS exposes one default device. Its SoC generation is unknown here.
+            caps.append(HardwareCapabilities(
+                vendor="Apple", device="MPS default", architecture="metal", target_id="metal",
+                hardware_present=True, runtime_available=True, implemented=True, available=True,
+                backend_dependencies={"torch": True}, backend_available=True,
+                extra={"execution_device": "mps", "detection_method": "caller_supplied_torch_mps"},
+            ))
+    except (AttributeError, RuntimeError, TypeError, ValueError, OSError) as exc:
+        logger.debug("Torch accelerator discovery unavailable: %s", exc)
+    return caps
+
+
 def inspect_torch_hip_devices(torch: Any) -> list[HardwareCapabilities]:
     """Inspect a caller-supplied framework's visible HIP devices, without execution.
 

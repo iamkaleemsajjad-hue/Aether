@@ -741,6 +741,19 @@ def test_aether_adapter_names_the_single_device_it_was_given() -> None:
     assert two.execution_devices == ["cuda:0", "cuda:1"]
 
 
+def test_torch_adapters_share_non_nvidia_placement() -> None:
+    """Each framework adapter must use the same accelerator namespace."""
+    from benchmark.suite.engines import aether_engine, hf_transformers, pytorch_native, torch_compile
+
+    for host, device in ((_hardware(rocm=True, gpu_count=1), "cuda"), (_hardware(mps=True), "mps"),
+                         (_hardware(), "cpu")):
+        for adapter in (aether_engine, hf_transformers, pytorch_native, torch_compile):
+            engine = adapter.build(host, "model", "fp32", plan.SuiteConfig(devices=1))
+            assert engine.device == device
+            if adapter is aether_engine:
+                assert engine.execution_devices == ["cuda:0" if device == "cuda" else device]
+
+
 # ── torch.compile fallback ──────────────────────────────────────────────────
 
 def test_torch_compile_falls_back_instead_of_reporting_itself_unsupported() -> None:

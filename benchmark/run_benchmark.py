@@ -44,7 +44,9 @@ def _device() -> str:
     try:
         import torch
 
-        return "cuda" if torch.cuda.is_available() else "cpu"
+        if torch.cuda.is_available():
+            return "cuda"
+        return "mps" if torch.backends.mps.is_available() else "cpu"
     except ImportError:
         return "cpu"
 
@@ -53,7 +55,9 @@ def _limit_devices(count: int | None) -> None:
     """Pin GPU visibility before torch initializes its CUDA context."""
     if count is None:
         return
-    os.environ["CUDA_VISIBLE_DEVICES"] = ",".join(str(i) for i in range(count))
+    mask = os.environ.get("CUDA_VISIBLE_DEVICES")
+    allowed = mask.split(",") if mask is not None else list(map(str, range(count)))
+    os.environ["CUDA_VISIBLE_DEVICES"] = ",".join(allowed[:count])
 
 
 def _make_backend(name: str, config: BenchmarkConfig, devices: list[str] | None = None) -> Any:

@@ -73,6 +73,22 @@ def memory_snapshot() -> dict[str, Any]:
     return {"available": True, "devices": devices}
 
 
+def _visible_handles(nvml):
+    """NVML ignores CUDA_VISIBLE_DEVICES. Match the actual compute UUIDs."""
+    import torch
+
+    if getattr(torch.version, "hip", None) or not torch.cuda.is_available():
+        return []
+    handles = []
+    for logical in range(torch.cuda.device_count()):
+        uuid = getattr(torch.cuda.get_device_properties(logical), "uuid", None)
+        if not uuid:
+            raise RuntimeError("Cannot correlate CUDA and NVML without device UUIDs")
+        key = "GPU-" + str(uuid).removeprefix("GPU-")
+        handles.append(nvml.nvmlDeviceGetHandleByUUID(key))
+    return handles
+
+
 class GPUTelemetryMonitor:
     """Sample NVML counters on a background thread.
 
@@ -96,12 +112,11 @@ class GPUTelemetryMonitor:
 
             pynvml.nvmlInit()
             self._nvml = pynvml
-            self._handles = [
-                pynvml.nvmlDeviceGetHandleByIndex(i)
-                for i in range(pynvml.nvmlDeviceGetCount())
-            ]
-            return True
+            self._handles = _visible_handles(pynvml)
+            return bool(self._handles)
         except Exception:  # noqa: BLE001 - NVML is optional
+            if self._nvml is not None:
+                self._nvml.nvmlShutdown()
             self._nvml = None
             return False
 
@@ -180,10 +195,9 @@ def temperature_snapshot() -> dict[str, Any]:
         pynvml.nvmlInit()
         try:
             readings = {}
-            for index in range(pynvml.nvmlDeviceGetCount()):
-                handle = pynvml.nvmlDeviceGetHandleByIndex(index)
+            for index, handle in enumerate(_visible_handles(pynvml)):
                 readings[index] = pynvml.nvmlDeviceGetTemperature(handle, 0)
-            return {"available": True, "temperature_c": readings}
+            return {"available": bool(readings), "temperature_c": readings}
         finally:
             pynvml.nvmlShutdown()
     except Exception:  # noqa: BLE001

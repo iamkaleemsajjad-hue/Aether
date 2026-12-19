@@ -256,7 +256,9 @@ def probe(hardware: Any, model_id: str, precision: str, options: Any) -> base.Av
 
 
 def build(hardware: Any, model_id: str, precision: str, options: Any) -> Engine:
+    from benchmark.suite.hardware import torch_device
+
     return Engine(
-        device="cuda" if hardware.nvidia else "cpu",
+        device=torch_device(hardware),
         mode=getattr(options, "compile_mode", None),
     )

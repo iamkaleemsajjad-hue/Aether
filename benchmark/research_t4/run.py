@@ -10,7 +10,18 @@ import sys
 import traceback
 from pathlib import Path
 
-from .protocol import BASE, ENGINES, MODELS, ROOT, SEED, data, environment, revision, save
+from .protocol import (
+    BASE,
+    ENGINES,
+    MODELS,
+    ROOT,
+    SEED,
+    data,
+    environment,
+    revision,
+    save,
+    verified_inference,
+)
 
 STAGES = ("download", "compile", "quality", "warmup", "time", "memory", "kernel", "ablation")
 
@@ -58,28 +69,65 @@ def launch(work, out, model, stage, engine, block, cpu):
     if cpu:
         env["CUDA_VISIBLE_DEVICES"] = ""
     exe = os.environ.get("VLLM_PYTHON") if engine == "vllm" else sys.executable
-    print(name, flush=True)
+    location = "CPU" if cpu else f"cuda:0 ({env['T4_UUID']})"
+    if stage in ("download", "compile"):
+        location = "host download" if stage == "download" else "host compiler + CPU admission"
+    print(f"{name} | {location}", flush=True)
     save(result, dict(**job, status="launching"))
     with log.open("w", encoding="utf8") as stream:
         try:
-            ret = subprocess.run(
+            with subprocess.Popen(
                 [exe, "-m", "benchmark.research_t4.worker", str(config)],
                 cwd=ROOT,
                 env=env,
                 stdout=stream,
                 stderr=subprocess.STDOUT,
-                check=False,
-            )
-            code = ret.returncode
+            ) as process:
+                while True:
+                    try:
+                        code = process.wait(timeout=30)
+                        break
+                    except subprocess.TimeoutExpired:
+                        if not cpu and stage in ("quality", "warmup"):
+                            progress(name, env["T4_UUID"])
         except Exception:
             traceback.print_exc(file=stream)
             code = -1
     rec = data(result)
     if code or rec["status"] != "ok":
-        print(f"FAILED {name} (see {log})", flush=True)
-        rec.update(status="failed", exit_code=code)
+        rec.update(
+            status="unsupported" if rec["status"] == "unsupported" else "failed", exit_code=code
+        )
+        print(f"{rec['status'].upper()} {name} (see {log})", flush=True)
         save(result, rec)
+    elif "generation_device" in rec:
+        info, proof = rec["engine_info"], rec["generation_device"]
+        print(
+            f"  Verified {info['model']} on {proof['uuid']} | prefill + decode "
+            f"logits on cuda:0 | {info['weight_bytes'] / 2**20:.1f} MiB weights",
+            flush=True,
+        )
     return rec
+
+
+def progress(name, uuid):
+    """Out-of-band observations only. Never poll nvidia-smi in timing workers."""
+    try:
+        sample = subprocess.check_output(
+            [
+                "nvidia-smi",
+                "-i",
+                uuid,
+                "--query-gpu=memory.used,utilization.gpu",
+                "--format=csv,noheader",
+            ],
+            text=True,
+            timeout=5,
+            stderr=subprocess.DEVNULL,
+        ).strip()
+    except (OSError, subprocess.SubprocessError):
+        sample = "telemetry unavailable"
+    print(f"  {name} | {uuid} | device memory and sampled utilization: {sample}", flush=True)
 
 
 def execute(stage, work, out, cpu=False, models=None):
@@ -102,10 +150,11 @@ def execute(stage, work, out, cpu=False, models=None):
     cfg = data(out / "experiment.json")
     if cfg["commit"] != revision() or cfg["cpu"] != cpu or cfg["models"] != models:
         raise ValueError("run identity changed")
-    if not cpu and data(out / "environment.json")["gpu"]["uuid"] != os.environ.get(
-        "T4_UUID", os.environ.get("CUDA_VISIBLE_DEVICES")
-    ):
-        raise ValueError("physical device changed")
+    if not cpu:
+        expected = data(out / "environment.json")["gpu"]["uuid"]
+        if expected != os.environ.get("T4_UUID", os.environ.get("CUDA_VISIBLE_DEVICES")):
+            raise ValueError("physical device changed")
+        os.environ["T4_UUID"] = expected
     if subprocess.check_output(
         ["git", "diff", "HEAD", "--", "src", "benchmark/research_t4"], cwd=ROOT
     ):
@@ -133,9 +182,20 @@ def execute(stage, work, out, cpu=False, models=None):
                     base = out / "traces" / model
                     key = f"{model}/{engine}/{size}"
                     try:
-                        checks[key] = compare(
+                        check = compare(
                             base / "transformers" / str(size), base / engine / str(size)
                         )
+                        if not cpu:
+                            check["verified_gpu"] = all(
+                                w.get("status") == "ok" and verified_inference(w, expected)
+                                for w in (
+                                    data(out / "records" / f"{model}-quality-{eng}-0.json")
+                                    for eng in {engine, "transformers"}
+                                )
+                            )
+                            check["numerical_passed"] = check["passed"]
+                            check["passed"] = check["passed"] and check["verified_gpu"]
+                        checks[key] = check
                     except Exception:
                         checks[key] = dict(passed=False, error=traceback.format_exc())
         save(out / "correctness_results.json", checks)

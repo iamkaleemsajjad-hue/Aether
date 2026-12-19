@@ -9,7 +9,7 @@ import random
 import shutil
 import statistics
 
-from .protocol import ENGINES, MATRIX, MODELS, SEED, data, save
+from .protocol import ENGINES, MATRIX, MODELS, SEED, data, save, verified_inference
 
 
 def quantile(values, q):
@@ -76,6 +76,9 @@ def aggregate(out):
             raise ValueError("mixed checkpoints")
         if not cpu and j.get("hardware") and j["hardware"]["uuid"] != env["gpu"]["uuid"]:
             raise ValueError("mixed GPUs")
+        if not cpu and j["stage"] not in ("download", "compile") and j["status"] == "ok":
+            if not verified_inference(j, env["gpu"]["uuid"]):
+                errors.append(f"{key}: missing or invalid prefill/decode GPU evidence")
 
     def lookup(model, phase, engine, block=0):
         return jobs.get((model, phase, engine, block), {})
@@ -234,10 +237,20 @@ def aggregate(out):
                             for w in workers + [mw, lookup(model, "quality", eng)]
                         )
                     if not cpu:
-                        paired = paired and all(
-                            w.get("hardware", {}).get("uuid") == env["gpu"]["uuid"]
-                            for w in [mw, lookup(model, "quality", eng)]
+                        uuid = env["gpu"]["uuid"]
+                        # A comparison also depends on the reference that supplied
+                        # its IDs and raw logits. Validate both sides on the same GPU.
+                        row["gpu_uuid"] = uuid
+                        row["verified_gpu"] = all(
+                            verified_inference(w, uuid)
+                            and w.get("status") == "ok"
+                            and w.get("source_digest") == ref.get("source_digest")
+                            and not w.get("engine_info", {}).get("fallback")
+                            for name in {eng, "transformers"}
+                            for w in [lookup(model, "time", name, i) for i in range(blocks)]
+                            + [lookup(model, phase, name) for phase in ("memory", "quality")]
                         )
+                        paired = paired and row["verified_gpu"]
                     if eng in {"aether", "prior"}:
                         paired = paired and all(
                             w.get("artifact_digest")
@@ -284,7 +297,7 @@ def aggregate(out):
                             .get("storage", [])
                         )
                         row["stored_types"] = ",".join(storage)
-                        paired = paired and "FP16" in storage and set(storage) <= {"FP32", "FP16"}
+                        paired = paired and storage == ["FP16"]
                     row["qualified"] = bool(
                         same
                         and paired
@@ -316,6 +329,12 @@ def aggregate(out):
     ablations = []
     for w in records:
         if w["stage"] != "ablation":
+            continue
+        baseline = lookup(w["model"], "ablation", "aether")
+        if not cpu and not all(
+            j.get("status") == "ok" and verified_inference(j, env["gpu"]["uuid"])
+            for j in (w, baseline)
+        ):
             continue
         for c in w.get("cells", []):
             if c["status"] != "ok":
@@ -521,6 +540,28 @@ def export(out, stage):
     csv_table(out / "benchmark_results.csv", result["rows"])
     csv_table(out / "memory_results.csv", mem)
     csv_table(out / "ablations.csv", result["ablations"])
+    if not result["experiment"]["cpu"]:
+        uuid = data(out / "environment.json")["gpu"]["uuid"]
+        csv_table(
+            out / "gpu_audit.csv",
+            [
+                dict(
+                    model=w["model"],
+                    stage=w["stage"],
+                    engine=w["engine"],
+                    block=w["block"],
+                    status=w["status"],
+                    uuid=w.get("generation_device", {}).get("uuid"),
+                    device=w.get("engine_info", {}).get("device"),
+                    precision=w.get("engine_info", {}).get("precision"),
+                    weight_bytes=w.get("engine_info", {}).get("weight_bytes"),
+                    verified=verified_inference(w, uuid),
+                    generation_kernels=w.get("profile", {}).get("events", {}).get("kernel"),
+                )
+                for w in result["workers"]
+                if w["stage"] not in ("download", "compile")
+            ],
+        )
     errors = result["errors"]
     save(out / "validation.json", dict(complete=not errors, issues=errors))
     if stage == "plot":

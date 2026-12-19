@@ -94,6 +94,23 @@ def check_device():
     }
 
 
+def verified_inference(record, uuid):
+    """Both model residency and observed prefill/decode must bind to this GPU."""
+    info = record.get("engine_info", {})
+    proof = record.get("generation_device", {})
+    rows = proof.get("logits", [])
+    return bool(
+        uuid
+        and record.get("hardware", {}).get("uuid") == uuid == proof.get("uuid")
+        and info.get("precision") == "float16"
+        and info.get("device") == "cuda:0"
+        and info.get("weight_bytes", 0) > 0
+        and len(rows) == 2
+        and len(proof.get("ids", [])) == 2
+        and all(r.get("device") == "cuda:0" and r.get("allocated", 0) > 0 for r in rows)
+    )
+
+
 def snapshot(model, work):
     """Verify each downloaded file against Hub Git blob or LFS identity before use."""
     from huggingface_hub import HfApi, hf_hub_download

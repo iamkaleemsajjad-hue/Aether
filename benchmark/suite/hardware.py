@@ -101,7 +101,6 @@ def detect() -> Hardware:
     except ImportError:
         return hardware
 
-    hardware.rocm = bool(getattr(torch.version, "hip", None))
     mps_backend = getattr(torch.backends, "mps", None)
     if mps_backend is not None:
         try:
@@ -111,6 +110,7 @@ def detect() -> Hardware:
     if torch.cuda.is_available():
         # ROCm builds also report through torch.cuda; the hip version above is
         # what distinguishes them, so nvidia stays False for a ROCm host.
+        hardware.rocm = bool(getattr(torch.version, "hip", None))
         hardware.nvidia = not hardware.rocm
         hardware.gpu_count = torch.cuda.device_count()
         for index in range(hardware.gpu_count):
@@ -145,6 +145,13 @@ def detect() -> Hardware:
         hardware.fp16_native = False
     hardware.threads = torch.get_num_threads()
     return hardware
+
+
+def torch_device(hardware: Hardware) -> str:
+    """ROCm exposes HIP through Torch's CUDA API. MPS uses its own namespace."""
+    if hardware.nvidia or getattr(hardware, "rocm", False):
+        return "cuda"
+    return "mps" if getattr(hardware, "mps", False) else "cpu"
 
 
 def resolve_precision(requested: str, hardware: Hardware) -> tuple[str, str]:
@@ -185,6 +192,8 @@ def resolve_precision(requested: str, hardware: Hardware) -> tuple[str, str]:
             "for the weight-exact configuration, at the cost of the engines that "
             "cannot run it"
         )
+    if hardware.rocm or hardware.mps:
+        return "fp32", "conservative matched FP32 compute on " + hardware.accelerator
     return "fp32", (
         "no accelerator detected; fp32 is the only format every CPU engine "
         "executes without an emulation layer"
@@ -297,11 +306,18 @@ def visible_devices(count: int | None) -> dict[str, Any]:
             "requested": count,
             "CUDA_VISIBLE_DEVICES": os.environ.get("CUDA_VISIBLE_DEVICES"),
         }
-    value = ",".join(str(index) for index in range(count))
+    # A scheduler may expose physical GPU 1 as logical cuda:0. Never widen
+    # that allocation or unhide a GPU hidden by an empty mask.
+    def restrict(mask):
+        if mask is None:
+            return ",".join(map(str, range(count)))
+        return ",".join(mask.split(",")[:count])
+
+    value = restrict(os.environ.get("CUDA_VISIBLE_DEVICES"))
     os.environ["CUDA_VISIBLE_DEVICES"] = value
     # Some stacks read their own variable; set the common ones so a single engine
     # cannot quietly opt itself back into the full device set.
-    os.environ.setdefault("HIP_VISIBLE_DEVICES", value)
+    os.environ["HIP_VISIBLE_DEVICES"] = restrict(os.environ.get("HIP_VISIBLE_DEVICES", value))
     os.environ["AETHER_EXECUTION_DEVICES"] = ",".join(
         f"cuda:{index}" for index in range(count)
     )

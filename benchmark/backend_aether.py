@@ -34,35 +34,24 @@ DTYPE_ENV = "AETHER_TORCH_DTYPE"
 
 #: Compiler target chosen from the live device rather than hard-coded, so the
 #: artifact is built the way ``aether compile`` would build it on this host.
-def _default_target() -> str:
-    try:
-        import torch
+def _default_target(device: str | None = None) -> str:
+    """Use Aether's compatibility rules, never silently substitute AVX512."""
+    import torch
+    from aether.backends.hardware_detector import (
+        _cuda_target_id, detect_cpu, inspect_torch_accelerators,
+    )
 
-        if torch.cuda.is_available():
-            major, minor = torch.cuda.get_device_capability(0)
-            # Map compute capability to the nearest supported target using the
-            # same tiered logic as hardware_detector._cuda_target_id, so that
-            # e.g. sm_75 (Tesla T4) resolves to cuda_sm70 (Volta) rather than
-            # the non-existent cuda_sm75.
-            sm = major * 10 + minor
-            if sm >= 130:
-                return "cuda_sm130"
-            if sm >= 120:
-                return "cuda_sm120"
-            if sm >= 100:
-                return "cuda_sm100"
-            if sm >= 90:
-                return "cuda_sm90"
-            if sm >= 89:
-                return "cuda_sm89"
-            if sm >= 80:
-                return "cuda_sm80"
-            if sm >= 70:
-                return "cuda_sm70"
-            return f"cuda_sm{major}{minor}"
-    except Exception:  # noqa: BLE001
-        pass
-    return "cpu_avx512"
+    if device == "cpu":
+        return detect_cpu().target_id
+    if device == "mps" or getattr(torch.version, "hip", None):
+        for cap in inspect_torch_accelerators(torch):
+            if cap.implemented and cap.available:
+                return cap.target_id
+    elif torch.cuda.is_available():
+        return _cuda_target_id(*torch.cuda.get_device_capability(0))
+    if device:
+        raise UnsupportedConfiguration(f"No compatible accelerator for {device}")
+    return detect_cpu().target_id
 
 
 #: Aether's runtime enables a semantic *response* cache by default, which returns
@@ -115,7 +104,7 @@ class AetherBackend:
             "artifact_reused": (None if self._compiled_fresh is None else not self._compiled_fresh),
             "engine": type(self._engine).__name__ if self._engine else None,
             "generation": "Runtime.generate over a compiled AEG (default settings)",
-            "weight_source": "AEG blob; compiler default residency is BF16",
+            "weight_source": f"AEG blob; requested storage {self._precision}",
             "runtime_flags_overridden": dict(BENCHMARK_RUNTIME_FLAGS),
             "runtime_flags_reason": (
                 "the semantic response cache is disabled so that repeated prompts "
@@ -132,12 +121,13 @@ class AetherBackend:
         from aether.compiler.config import CompilerConfig
 
         self.cache_dir.mkdir(parents=True, exist_ok=True)
-        artifact = self.cache_dir / (model_id.replace("/", "--") + ".aeg")
-        self._target = _default_target()
+        self._target = _default_target(self.device)
+        precision = (self._precision or "bf16").upper()
+        artifact = self.cache_dir / (model_id.replace("/", "--") + f"-{self._target}-{precision}.aeg")
         if artifact.exists() and self.keep_artifact:
             return artifact, 0.0, False
         start = time.perf_counter()
-        Compiler(CompilerConfig(targets=[self._target])).compile(
+        Compiler(CompilerConfig(targets=[self._target], precision=precision)).compile(
             model_id, output_path=artifact
         )
         return artifact, time.perf_counter() - start, True
@@ -176,6 +166,10 @@ class AetherBackend:
         handle = self._runtime_handle()
         self._engine = getattr(handle, "engine", None)
         self._tokenizer = getattr(handle, "tokenizer", None)
+        if self.device != "cpu":
+            actual = getattr(self._engine, "devices", None) or [getattr(self._engine, "device", None)]
+            if not all(str(d).split(":")[0] == self.device.split(":")[0] for d in actual):
+                raise UnsupportedConfiguration(f"Requested {self.device}, loaded {actual}")
         return LoadOutcome(
             download_s=None,
             prepare_s=compile_s,

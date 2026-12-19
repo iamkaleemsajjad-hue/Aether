@@ -219,9 +219,10 @@ class TorchBackend(Backend):
         try:
             import torch
             _prefer_expandable_segments(torch)
-            if torch.cuda.is_available():
-                self._device = "cuda"
-                self._devices = [f"cuda:{index}" for index in range(torch.cuda.device_count())]
+            count = torch.cuda.device_count() if torch.cuda.is_available() else 0
+            if count:
+                self._devices = [f"cuda:{index}" for index in range(count)]
+                self._device = self._devices[0]
                 # ROCm is exposed as torch.cuda in many PyTorch builds.  The
                 # tensor device remains ``cuda`` but dispatch must distinguish
                 # the vendor runtime.
@@ -807,12 +808,18 @@ class TorchBackend(Backend):
                 local_files_only=bool(kwargs.get("offline", False)),
             )
             model = AutoModelForCausalLM.from_pretrained(model_id, **load_kwargs)
-            if requested_mesh is not None:
+            # An automatic single-device choice is just as concrete as a
+            # requested one. A framework's declared map can be stale or absent.
+            if requested_mesh is not None or (len(self._devices) == 1 and "device_map" not in kwargs):
                 actual_map = getattr(model, "hf_device_map", {})
                 actual_devices = {
-                    f"cuda:{value}" if isinstance(value, int) else str(value)
+                    self._device_name(value) or str(value)
                     for value in actual_map.values()
                 }
+                if callable(getattr(model, "parameters", None)):
+                    actual_devices.update(
+                        self._device_name(p.device) or str(p.device) for p in model.parameters()
+                    )
                 if actual_devices - set(self._devices):
                     raise BackendError(
                         f"frontend placed model outside execution_devices: {sorted(actual_devices)}",

@@ -21,6 +21,7 @@ from .protocol import (
     save,
     snapshot,
     verify,
+    verified_inference,
 )
 
 
@@ -29,7 +30,7 @@ def run(job, record, commit):
     import torch
 
     from . import telemetry as t
-    from .adapters import HF, Aether, Optimized
+    from .adapters import HF, Aether, Optimized, audit_generation
     from .equivalence import capture
 
     cpu = job["cpu"]
@@ -110,10 +111,17 @@ def run(job, record, commit):
     record["engine_info"] = impl.metadata()
     if record["engine_info"]["precision"] != ("float32" if cpu else "float16"):
         raise ValueError("precision mismatch")
+    if record["engine_info"]["device"] != device:
+        raise RuntimeError(f"Expected {device}, got {record['engine_info']['device']}")
+    save(job["record"], record)
     if record["engine_info"].get("in_process") is False:
         record["incomplete_allocator"] = True
     try:
         measure(job, record, impl, meta, out, t, capture, torch)
+        if not cpu:
+            record["generation_device"] = audit_generation(impl, meta["prompts"]["32"]["ids"])
+            if not verified_inference(record, record["hardware"]["uuid"]):
+                raise RuntimeError("Unverified GPU execution or changed device")
     finally:
         if engine == "inductor":
             record["compilation_graphs"] = impl.compilation()
@@ -251,6 +259,12 @@ def main():
         record["status"] = "ok"
     except Exception as e:
         record.update(status="failed", error=traceback.format_exc())
+        if (
+            job["engine"] == "vllm"
+            and "architectures" in str(e).lower()
+            and "not supported" in str(e).lower()
+        ):
+            record["status"] = "unsupported"
         if getattr(e, "details", None):
             record["details"] = str(e.details)
         raise

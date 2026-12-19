@@ -4,12 +4,80 @@ from __future__ import annotations
 
 import inspect
 import os
+from functools import wraps
 from pathlib import Path
+from unittest.mock import patch
 
 import numpy as np
 import torch
 
-from .protocol import SEED
+from .protocol import SEED, check_device
+
+
+def _logit_record(tensor):
+    """Inspect the producer's tensor before any host conversion or sampling."""
+    if not isinstance(tensor, torch.Tensor) or tensor.device != torch.device("cuda:0"):
+        raise RuntimeError(f"Expected CUDA logits, got {getattr(tensor, 'device', None)}")
+    if tensor.ndim < 2 or tensor.shape[-1] < 2 or not tensor.is_floating_point():
+        raise RuntimeError("Expected a nonempty vocabulary projection")
+    return dict(
+        device=str(tensor.device),
+        dtype=str(tensor.dtype),
+        shape=list(tensor.shape),
+        allocated=torch.cuda.memory_allocated(0),
+    )
+
+
+def _install_vllm_probe(model):
+    # apply_model runs inside the actual executor, which can be another process.
+    original = model.compute_logits
+    model._audit_original = original
+    model._audit_rows = []
+
+    def observe(*args, **kwargs):
+        logits = original(*args, **kwargs)
+        if logits is not None:
+            model._audit_rows.append(_logit_record(logits))
+        return logits
+
+    model.compute_logits = observe
+
+
+def _remove_vllm_probe(model):
+    model.compute_logits = model._audit_original
+    rows = model._audit_rows
+    del model._audit_original, model._audit_rows
+    torch.cuda.synchronize(0)
+    return dict(uuid=check_device()["uuid"], pid=os.getpid(), logits=rows)
+
+
+def audit_generation(impl, prompt):
+    """Observe one actual prefill and decode after measurements, outside timers."""
+    if isinstance(impl, Optimized):
+        impl.llm.apply_model(_install_vllm_probe)
+        try:
+            tokens = impl.generate(prompt, 2, 1)
+        finally:
+            (evidence,) = impl.llm.apply_model(_remove_vllm_probe)
+    else:
+        rows = []
+        aeg = isinstance(impl, Aether)
+        target, method = (impl.engine, "_forward_device") if aeg else (impl.model, "forward")
+        original = getattr(target, method)
+
+        @wraps(original)
+        def observe(*args, **kwargs):
+            result = original(*args, **kwargs)
+            rows.append(_logit_record(result[0] if aeg else result.logits))
+            return result
+
+        with patch.object(target, method, observe):
+            tokens = impl.generate(prompt, 2, 1)
+        torch.cuda.synchronize(0)
+        evidence = dict(uuid=check_device()["uuid"], pid=os.getpid(), logits=rows)
+    if len(tokens) != 1 or len(tokens[0]) != 2 or len(evidence["logits"]) != 2:
+        raise RuntimeError("Missing prefill or decode evidence on the selected GPU")
+    return dict(**evidence, ids=tokens[0])
 
 
 class HF:
@@ -240,6 +308,13 @@ class Aether:
                     visit(v)
 
         visit(e.layers)
+        for name in (
+            "position_embedding",
+            "embedding_norm",
+            "embedding_norm_bias",
+            "final_norm_bias",
+        ):
+            visit(getattr(e, name, None))
         if any(t.device != torch.device(self.device) for t in tensors):
             raise ValueError("Off-device AEG tensor")
         return dict(

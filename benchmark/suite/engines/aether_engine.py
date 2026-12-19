@@ -44,7 +44,7 @@ SPEC = base.EngineSpec(
         "the public RuntimeConfig flag. It is on by default and returns a stored "
         "completion for a repeated prompt in about a millisecond, so leaving it on "
         "would time a lookup instead of inference. No other engine has an "
-        "equivalent, and no other default is changed.",
+        "equivalent. Artifact precision and the execution mesh follow the workload.",
     ),
 )
 
@@ -127,17 +127,20 @@ def probe(hardware: Any, model_id: str, precision: str, options: Any) -> base.Av
 
 
 def build(hardware: Any, model_id: str, precision: str, options: Any) -> Engine:
+    from benchmark.suite.hardware import torch_device
+
     # Name the single device explicitly as well as restricting visibility in the
     # worker. Visibility alone is enough, but stating the execution device means the
     # artifact's placement is recorded in the result rather than inferred, and it
     # holds even if a future runtime learns to look past CUDA_VISIBLE_DEVICES.
     devices = getattr(options, "devices", None)
+    device = torch_device(hardware)
     execution_devices = (
         [f"cuda:{index}" for index in range(devices)]
-        if hardware.nvidia and devices and devices >= 1 else None
+        if device == "cuda" and devices and devices >= 1 else None
     )
     return Engine(
-        device="cuda" if hardware.nvidia else "cpu",
+        device=device,
         cache_dir=getattr(options, "aeg_cache_dir", None),
-        execution_devices=execution_devices,
+        execution_devices=execution_devices if device == "cuda" else [device],
     )

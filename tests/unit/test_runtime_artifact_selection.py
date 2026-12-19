@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import threading
+import sys
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -271,6 +272,42 @@ def test_raw_model_cpu_fallback_records_the_execution_target(tmp_path):
     assert runtime._load_model("organization/real-model") is native
     assert runtime._model_targets["organization/real-model"] == "cpu_avx2"
     assert native.load_model.call_args.kwargs["execution_devices"] == ["cpu"]
+
+
+@pytest.mark.parametrize("kind,expected", [("cuda", "cuda_sm70"), ("mps", "metal"),
+                                           ("hip", "rocm_cdna3")])
+def test_recover_missing_native_inventory_for_portable_artifacts(tmp_path, monkeypatch, kind, expected):
+    """Routing fixture only. No accelerator execution is asserted here."""
+    package = _package(tmp_path, ["cpu_avx2"])
+    runtime, native = _runtime(tmp_path, "cpu_avx2")
+    accelerator = Mock()
+    accelerator.name = "pytorch"
+    accelerator.available_for_target.side_effect = lambda target: target == expected
+    runtime.backend_registry.get_backend.side_effect = lambda name: {
+        "aether_cpu": native, "pytorch": accelerator,
+    }.get(name)
+    props = SimpleNamespace(name="GPU", major=7, minor=5, gcnArchName="gfx942", total_memory=1024)
+    module = SimpleNamespace(
+        version=SimpleNamespace(cuda="12.8" if kind == "cuda" else None,
+                                hip="6.0" if kind == "hip" else None),
+        cuda=SimpleNamespace(is_available=lambda: kind != "mps", device_count=lambda: 1,
+                             get_device_name=lambda i: props.name,
+                             get_device_properties=lambda i: props),
+        backends=SimpleNamespace(mps=SimpleNamespace(is_available=lambda: kind == "mps")),
+    )
+    monkeypatch.setitem(sys.modules, "torch", module)
+    monkeypatch.delenv("AETHER_EXECUTION_DEVICES", raising=False)
+    from aether.compiler.config import CompilerConfig
+    monkeypatch.setattr("aether.backends.hardware_detector.detect_all_capabilities", lambda: [])
+    assert CompilerConfig().get_targets() == [expected]
+    assert CompilerConfig(targets=["cpu_avx2"]).get_targets() == ["cpu_avx2"]
+    assert runtime._resolve_aeg_backend(package, "model")[:2] == (accelerator, expected)
+    assert runtime.fingerprint.capabilities == []
+    runtime.config.execution_devices = ["cpu"]
+    assert runtime._resolve_aeg_backend(package, "model") == (native, "cpu_avx2", ["cpu"])
+    runtime.config.execution_devices = ["cuda:1"]
+    with pytest.raises(BackendNotAvailableError):
+        runtime._resolve_aeg_backend(package, "model")
 
 
 def test_raw_model_explicit_gpu_does_not_fall_back_to_cpu(tmp_path):

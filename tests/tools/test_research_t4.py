@@ -8,7 +8,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 from benchmark.research_t4.equivalence import capture, compare, metrics
-from benchmark.research_t4.protocol import MATRIX, MODELS, check_device, data
+from benchmark.research_t4.protocol import MATRIX, MODELS, check_device, data, verified_inference
 from benchmark.research_t4.report import aggregate, interval, pareto, validate_sample
 
 
@@ -99,6 +99,108 @@ def test_matrix_from_archived_notebook():
     old = data(root / "docs/measurements/kaggle-2026-09-audit.json")
     assert len(MATRIX) == 9
     assert set(MATRIX) == {(r["batch"], r["prompt"], r["output"]) for r in old["cells"]}
+
+
+def test_gpu_audit_requires_two_forwards_on_the_same_card():
+    record = dict(
+        hardware=dict(uuid="GPU-a"),
+        engine_info=dict(weight_bytes=12, device="cuda:0", precision="float16"),
+        generation_device=dict(
+            uuid="GPU-a",
+            ids=[1, 2],
+            logits=[dict(device="cuda:0", allocated=123), dict(device="cuda:0", allocated=124)],
+        ),
+    )
+    assert verified_inference(record, "GPU-a")
+    proof = record["generation_device"]
+    proof["uuid"] = "GPU-b"
+    assert not verified_inference(record, "GPU-a")
+    proof["uuid"] = "GPU-a"
+    proof["logits"][1]["device"] = "cpu"
+    assert not verified_inference(record, "GPU-a")
+    proof["logits"].pop()
+    assert not verified_inference(record, "GPU-a")
+
+
+def test_cpu_logits_fail_despite_declared_cuda():
+    torch = pytest.importorskip("torch")
+    from benchmark.research_t4.adapters import audit_generation
+
+    def forward():
+        return SimpleNamespace(logits=torch.zeros(1, 3))
+
+    model = SimpleNamespace(forward=forward)
+
+    def generate(*args):
+        model.forward()
+        return [[1, 2]]
+
+    impl = SimpleNamespace(device="cuda:0", model=model, generate=generate)
+    with pytest.raises(RuntimeError, match="CUDA logits"):
+        audit_generation(impl, [1])
+    assert model.forward is forward
+
+
+@pytest.mark.cuda
+def test_real_t4_probe_on_local_transformer(tmp_path, monkeypatch):
+    """Optional execution test on a single visible physical T4, without Hub weights."""
+    torch = pytest.importorskip("torch")
+    if torch.cuda.device_count() != 1 or torch.cuda.get_device_name(0) not in (
+        "Tesla T4",
+        "NVIDIA T4",
+        "NVIDIA Tesla T4",
+    ):
+        pytest.skip("requires a single visible T4")
+    transformers = pytest.importorskip("transformers")
+    from benchmark.research_t4.adapters import HF, audit_generation
+
+    uuid = "GPU-" + str(torch.cuda.get_device_properties(0).uuid).removeprefix("GPU-")
+    monkeypatch.setenv("CUDA_VISIBLE_DEVICES", uuid)
+    monkeypatch.setenv("T4_UUID", uuid)
+    config = transformers.LlamaConfig(
+        vocab_size=32,
+        hidden_size=32,
+        intermediate_size=64,
+        num_hidden_layers=1,
+        num_attention_heads=2,
+        num_key_value_heads=1,
+        eos_token_id=None,
+    )
+    transformers.LlamaForCausalLM(config).save_pretrained(tmp_path)
+    for variant in ("manual", "reference", "transformers"):
+        impl = HF(tmp_path, "cuda:0", variant=variant)
+        prompt = [1, 2, 3]
+        ids = impl.generate(prompt, 2)[0]
+        proof = audit_generation(impl, prompt)
+        assert proof["ids"] == ids == impl.generate(prompt, 2)[0]
+        assert verified_inference(
+            dict(hardware=check_device(), engine_info=impl.metadata(), generation_device=proof),
+            uuid,
+        )
+
+
+def test_restricted_device_mask_and_nvml_identity(monkeypatch):
+    from benchmark.gpu_monitor import _visible_handles
+    from benchmark.suite.hardware import visible_devices
+
+    for name in (
+        "CUDA_VISIBLE_DEVICES",
+        "HIP_VISIBLE_DEVICES",
+        "AETHER_EXECUTION_DEVICES",
+        "AETHER_FORCE_TENSOR_PARALLEL",
+    ):
+        monkeypatch.setenv(name, "1,0")
+    assert visible_devices(1)["CUDA_VISIBLE_DEVICES"] == "1"
+    monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "")
+    assert visible_devices(1)["CUDA_VISIBLE_DEVICES"] == ""
+    cuda = SimpleNamespace(
+        is_available=lambda: True,
+        device_count=lambda: 1,
+        get_device_properties=lambda i: SimpleNamespace(uuid="b"),
+    )
+    monkeypatch.setitem(sys.modules, "torch", SimpleNamespace(cuda=cuda, version=SimpleNamespace()))
+    nvml = SimpleNamespace(nvmlDeviceGetHandleByUUID=lambda u: {"GPU-b": 1}[u])
+    assert _visible_handles(nvml) == [1]
 
 
 def test_archived_jobs_are_reproducible():
