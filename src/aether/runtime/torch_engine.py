@@ -143,6 +143,27 @@ def host_weights_reclaimable() -> bool:
     return keep not in {"1", "true", "yes", "on"}
 
 
+def _cache_last_logits(logits: Any) -> Any:
+    """A detached view of one row would retain the entire prefill allocation."""
+    last = logits[..., -1, :].detach()
+    return last.clone() if logits.shape[-2] > 1 else last
+
+
+def _group_scores(torch: Any, query: Any, keys: Any, repeats: int) -> Any:
+    """Contract existing query groups directly against each shared KV head."""
+    if repeats == 1:
+        return torch.einsum("...qhd,...khd->...hqk", query, keys)
+    grouped = query.unflatten(-2, (keys.shape[-2], repeats))
+    return torch.einsum("...qhrd,...khd->...hrqk", grouped, keys).flatten(-4, -3)
+
+
+def _group_context(torch: Any, probs: Any, values: Any, repeats: int) -> Any:
+    if repeats == 1:
+        return torch.einsum("...hqk,...khd->...qhd", probs, values)
+    grouped = probs.unflatten(-3, (values.shape[-2], repeats))
+    return torch.einsum("...hrqk,...khd->...qhrd", grouped, values).flatten(-3, -2)
+
+
 @dataclass
 class TorchKVCache:
     """Device-resident incremental KV state used by :class:`TorchAEGEngine`."""
@@ -154,8 +175,8 @@ class TorchKVCache:
 
     def clone(self) -> "TorchKVCache":
         return TorchKVCache(
-            keys=[None if value is None else value.clone() for value in self.keys],
-            values=[None if value is None else value.clone() for value in self.values],
+            keys=[None if value is None else value[: self.length].clone() for value in self.keys],
+            values=[None if value is None else value[: self.length].clone() for value in self.values],
             length=self.length,
             last_logits=None if self.last_logits is None else self.last_logits.clone(),
         )
@@ -214,11 +235,11 @@ class BatchedKVCache:
 
     def clone(self) -> "BatchedKVCache":
         return BatchedKVCache(
-            keys=[None if value is None else value.clone() for value in self.keys],
-            values=[None if value is None else value.clone() for value in self.values],
+            keys=[None if value is None else value[:, : self.length].clone() for value in self.keys],
+            values=[None if value is None else value[:, : self.length].clone() for value in self.values],
             pad_counts=self.pad_counts.clone(),
             batch_size=self.batch_size,
-            live=None if self.live is None else self.live.clone(),
+            live=None if self.live is None else self.live[:, : self.length].clone(),
             length=self.length,
             layout=self.layout,
             last_logits=None if self.last_logits is None else self.last_logits.clone(),
@@ -1516,40 +1537,26 @@ class TorchAEGEngine:
                     q4 = q.transpose(0, 1).unsqueeze(0)
                     k4 = k.transpose(0, 1).unsqueeze(0)
                     v4 = v.transpose(0, 1).unsqueeze(0)
-                # Build ALiBi bias: shape (1, num_heads, query_len, key_len)
-                # distance[q, k] = key_pos[k] - query_pos[q]  (non-positive for causal)
+                # Both distances and masks carry a batch axis on ragged inputs.
                 distance = (key_pos - query_pos).to(dtype=self.compute_dtype)
-                # slopes: shape (num_heads,) → (1, num_heads, 1, 1) → broadcast
-                alibi_bias = self._alibi_slopes.to(dtype=self.compute_dtype).reshape(1, -1, 1, 1) * distance.unsqueeze(0).unsqueeze(0)
-                # alibi_bias shape: (1, num_heads, query_len, key_len)
-                # Combine with causal + live mask into a single float mask
                 allowed = allowed_mask()
                 if not batched:
-                    allowed = allowed.unsqueeze(0)
-                # float: -inf for disallowed, 0 for allowed
-                causal_float = torch.zeros(allowed.shape, dtype=self.compute_dtype, device=q.device)
-                causal_float = causal_float.masked_fill(~allowed.unsqueeze(1), float("-inf"))
-                combined_mask = alibi_bias + causal_float
-                sdpa_kwargs = {
-                    "attn_mask": combined_mask,
-                    "dropout_p": 0.0,
-                    "is_causal": False,
-                    "scale": scale,
-                }
+                    distance, allowed = distance.unsqueeze(0), allowed.unsqueeze(0)
+                slopes = self._alibi_slopes.to(dtype=self.compute_dtype).reshape(1, -1, 1, 1)
+                bias = slopes * distance.unsqueeze(1)
+                bias.masked_fill_(~allowed.unsqueeze(1), float("-inf"))
+                sdpa_kwargs = {"attn_mask": bias, "dropout_p": 0.0, "is_causal": False, "scale": scale}
                 if self.num_kv_heads != self.num_heads:
-                    # Repeat KV for SDPA (it may not support GQA + float attn_mask together)
-                    k4_full = k4.repeat_interleave(self.num_heads // self.num_kv_heads, dim=1)
-                    v4_full = v4.repeat_interleave(self.num_heads // self.num_kv_heads, dim=1)
-                else:
-                    k4_full, v4_full = k4, v4
+                    sdpa_kwargs["enable_gqa"] = True
                 context = torch.nn.functional.scaled_dot_product_attention(
-                    q4, k4_full, v4_full, **sdpa_kwargs,
+                    q4, k4, v4, **sdpa_kwargs,
                 )
                 if batched:
                     return context.transpose(1, 2)
                 return context.squeeze(0).transpose(0, 1)
-            except Exception:
-                pass  # Fall through to einsum path on failure
+            except (TypeError, RuntimeError):
+                # Older builds may lack GQA with an additive bias.
+                bias = sdpa_kwargs = None
 
         if not is_alibi and not softcap:
             if batched:
@@ -1593,16 +1600,7 @@ class TorchAEGEngine:
                 pass
 
         repeats = self.num_heads // self.num_kv_heads
-        if repeats == 1:
-            k_full, v_full = k, v
-        else:
-            # The head axis is second-from-last in both ranks.
-            k_full = k.repeat_interleave(repeats, dim=-2)
-            v_full = v.repeat_interleave(repeats, dim=-2)
-        if batched:
-            scores = torch.einsum("bqhd,bkhd->bhqk", q, k_full) * scale
-        else:
-            scores = torch.einsum("qhd,khd->hqk", q, k_full) * scale
+        scores = _group_scores(torch, q, k, repeats) * scale
         if is_alibi:
             distance = (key_pos - query_pos).to(dtype=scores.dtype)
             if batched:
@@ -1615,11 +1613,8 @@ class TorchAEGEngine:
             scores = self._softcap(scores, softcap)
         allowed = allowed_mask()
         mask = allowed.unsqueeze(1) if batched else allowed.unsqueeze(0)
-        scores = scores.masked_fill(~mask, -torch.finfo(scores.dtype).max)
-        probs = torch.softmax(scores, dim=-1)
-        if batched:
-            return torch.einsum("bhqk,bkhd->bqhd", probs, v_full)
-        return torch.einsum("hqk,khd->qhd", probs, v_full)
+        scores.masked_fill_(~mask, -torch.finfo(scores.dtype).max)
+        return _group_context(torch, torch.softmax(scores, dim=-1), v, repeats)
 
     def _append_kv(
         self, old: Any | None, value: Any, past: int, total: int, reserve: int = 0
@@ -1911,10 +1906,16 @@ class TorchAEGEngine:
                 )
                 cache.keys[index] = k_all
                 cache.values[index] = v_all
+                # Views into a fused projection otherwise keep that whole buffer
+                # resident during the FFN and the next layer's prefill.
+                if seq_len > 1:
+                    q = k = v = qkv = qk_fused = rotated = normed = None
                 attention_out = self._matmul(
                     context.reshape(*lead, self.num_heads * self.head_dim),
                     layer["o_proj"], layer["o_proj_bias"],
                 )
+                if seq_len > 1:
+                    del context
                 # ``sandwich`` blocks normalize the sublayer output too
                 # (Gemma-2/3, EXAONE-4); ``post`` blocks normalize it instead
                 # of the input (OLMo-2).  Both precede the residual add.
@@ -1973,11 +1974,11 @@ class TorchAEGEngine:
                     hidden = block_input + attention_out + ffn_out
                 else:
                     hidden = hidden + ffn_out
+                if seq_len > 1:
+                    gate_up = gate = up = ffn_input = ffn_out = attention_out = block_input = None
             logits_out = self._project_logits(hidden, batched=batched, mode=logits)
             cache.length = total
-            cache.last_logits = (
-                logits_out[:, -1] if batched else logits_out[-1]
-            ).detach()
+            cache.last_logits = _cache_last_logits(logits_out)
         return logits_out, cache
 
     def _project_logits(self, hidden: Any, *, batched: bool, mode: str) -> Any:
@@ -2969,7 +2970,7 @@ class TorchAEGEngine:
         batch = packed.batch_size
         # The final length is known, so the KV cache is sized once here rather
         # than doubling during decode.
-        reserve = packed.padded_length + int(max_tokens)
+        reserve = packed.padded_length + int(max_tokens) - 1
         cache = self._new_batched_cache(packed=packed, reserve=reserve)
         _, cache = self._forward_device(
             packed.token_ids, cache, validate_ids=True, reserve=reserve,
@@ -2979,16 +2980,17 @@ class TorchAEGEngine:
         finished = [False] * batch
         stops = stop_token_set(eos_token_id)
         tokens = self._sample_device(cache.last_logits, temperature, top_k, top_p)
-        for _ in range(int(max_tokens)):
-            # Queue the next step before reading this one back, for the reason
-            # documented on ``_generate_pipelined``: the host's launch cost then
-            # overlaps device execution instead of following it.
-            self._extend_live(cache, cache.length + 1)
-            _, cache = self._forward_device(
-                tokens.reshape(batch, 1), cache, reserve=reserve,
-                batched=True, logits="last",
-            )
-            following = self._sample_device(cache.last_logits, temperature, top_k, top_p)
+        for step in range(int(max_tokens)):
+            # Overlap host readback with the next step only when it can be used.
+            # The final output token need not fit another learned position.
+            final_step = step + 1 == int(max_tokens)
+            if not final_step:
+                self._extend_live(cache, cache.length + 1)
+                _, cache = self._forward_device(
+                    tokens.reshape(batch, 1), cache, reserve=reserve,
+                    batched=True, logits="last",
+                )
+                following = self._sample_device(cache.last_logits, temperature, top_k, top_p)
             # One host synchronization per step — the same count the
             # single-sequence path pays — but it now covers the whole batch.
             row_tokens = tokens.tolist()
@@ -2999,7 +3001,7 @@ class TorchAEGEngine:
                 outputs[index].append(token)
                 if token in stops:
                     finished[index] = True
-            if all(finished):
+            if final_step or all(finished):
                 break
             tokens = following
         cache.finished = torch.as_tensor(finished, dtype=torch.bool, device=self.device)
@@ -3306,12 +3308,11 @@ class TorchHybridAEGEngine:
             values = torch.cat((cache.values[index], value), dim=0)
         cache.keys[index], cache.values[index] = keys.detach(), values.detach()
         repeats = self.num_heads // self.num_kv_heads
-        keys_full, values_full = keys.repeat_interleave(repeats, dim=1), values.repeat_interleave(repeats, dim=1)
-        scores = torch.einsum("qhd,khd->hqk", query, keys_full) / np.sqrt(self.head_dim)
+        scores = _group_scores(torch, query, keys, repeats) / np.sqrt(self.head_dim)
         key_positions = torch.arange(past + 1, device=self.device, dtype=torch.long)
         allowed = key_positions <= positions[:, None]
         scores = scores.masked_fill(~allowed.unsqueeze(0), -torch.finfo(scores.dtype).max)
-        context = torch.einsum("hqk,khd->qhd", torch.softmax(scores, dim=-1), values_full)
+        context = _group_context(torch, torch.softmax(scores, dim=-1), values, repeats)
         attention_out = self._linear(
             context.reshape(1, self.num_heads * self.head_dim), layer["o_proj"], layer["o_proj_bias"]
         )

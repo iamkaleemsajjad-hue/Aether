@@ -80,12 +80,16 @@ def _peak_host_bytes(cell: dict[str, Any]) -> int | None:
     return host.get("rss_peak_bytes")
 
 
-def _peak_device_bytes(cell: dict[str, Any]) -> int | None:
+def _peak_device_bytes(cell: dict[str, Any], field: str = "peak_reserved_bytes") -> int | None:
+    """Sum per-device high-water marks only when every device reported the counter."""
     peak = (cell.get("measurement") or {}).get("gpu_peak") or {}
     devices = peak.get("devices") or []
-    if not devices:
+    if not devices or peak.get("available") is False:
         return None
-    return sum(int(device.get("peak_reserved_bytes") or 0) for device in devices)
+    counts = [device.get(field) for device in devices]
+    if any(type(count) is not int or count < 0 for count in counts):
+        return None
+    return sum(counts)
 
 
 def flatten(payload: dict[str, Any]) -> list[dict[str, Any]]:
@@ -160,6 +164,9 @@ def flatten(payload: dict[str, Any]) -> list[dict[str, Any]]:
                 "throughput_stats": derived.get("throughput_stats"),
                 "peak_host_bytes": _peak_host_bytes(cell),
                 "peak_device_bytes": _peak_device_bytes(cell),
+                "peak_allocated_bytes": _peak_device_bytes(cell, "peak_allocated_bytes"),
+                "gpu_inference_delta_bytes": (cell.get("measurement") or {}).get("gpu_inference_delta_bytes"),
+                "uniform_work": (cell.get("measurement") or {}).get("completion_tokens_consistent", True),
                 "completion_tokens": (cell.get("measurement") or {}).get("completion_tokens"),
             })
     return rows
@@ -242,6 +249,8 @@ def comparability(subject: dict[str, Any], other: dict[str, Any]) -> tuple[str, 
             "between the stacks"
         )
 
+    if not subject.get("uniform_work", True) or not other.get("uniform_work", True):
+        return WORK_DIFFERENCE, "completion lengths varied across rows or iterations"
     subject_tokens = subject.get("completion_tokens")
     other_tokens = other.get("completion_tokens")
     if (
@@ -270,6 +279,8 @@ def comparability(subject: dict[str, Any], other: dict[str, Any]) -> tuple[str, 
             "same arithmetic"
         )
 
+    if "unknown" in (subject.get("weight_storage_format"), other.get("weight_storage_format")):
+        return REPRESENTATION_DIFFERENCE, "weight storage could not be verified"
     subject_bits = subject.get("weight_storage_bits")
     other_bits = other.get("weight_storage_bits")
     if subject_bits and other_bits and int(subject_bits) != int(other_bits):
@@ -936,7 +947,8 @@ def _break_even(entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 # ── Correctness ─────────────────────────────────────────────────────────────
 EXACT_MATCH = "EXACT_MATCH"
-NUMERICALLY_EQUIVALENT = "NUMERICALLY_EQUIVALENT"
+TEXT_MATCH = "TEXT_MATCH"
+PREFIX_MATCH = "PREFIX_MATCH"
 EXPECTED_SAMPLING_DIFFERENCE = "EXPECTED_SAMPLING_DIFFERENCE"
 DIFFERENT_OUTPUT = "DIFFERENT_OUTPUT"
 FAILURE = "FAILURE"
@@ -994,13 +1006,25 @@ def correctness(payload: dict[str, Any], greedy: bool) -> dict[str, Any]:
             text = correctness_mod.compare_text(
                 reference.get("text") or "", candidate.get("text") or ""
             )
+            sources = [side.get("token_ids_source", "engine output") for side in (reference, candidate)]
+            raw = all(source == "engine output" for source in sources)
+            has_ids = all(side.get("token_ids") for side in (reference, candidate))
+            if not has_ids or not raw:
+                tokens = {"identical": None}
+            if not reference.get("text") and not candidate.get("text"):
+                text["identical"] = False
             classification, basis = _classify(tokens, text, greedy)
+            if not raw:
+                basis += " (raw token IDs unavailable)"
+            if not tokens.get("identical") and not (reference.get("text") or candidate.get("text")) and not has_ids:
+                classification, basis = FAILURE, "no output evidence"
             case.update(
                 tokens=tokens,
                 text=text,
                 reference_completion_tokens=reference.get("completion_tokens"),
                 candidate_completion_tokens=candidate.get("completion_tokens"),
-                token_ids_source=candidate.get("token_ids_source"),
+                token_ids_source=sources[1],
+                reference_token_ids_source=sources[0],
                 classification=classification,
                 basis=basis,
             )
@@ -1026,23 +1050,14 @@ def _classify(tokens: dict[str, Any], text: dict[str, Any],
     if tokens.get("identical"):
         return EXACT_MATCH, "token ids identical"
     if text.get("identical"):
-        return EXACT_MATCH, (
-            "decoded text identical; token ids differ, which a re-encoding round "
-            "trip can cause"
-        )
+        return TEXT_MATCH, "decoded text identical"
     if not greedy:
-        # With sampling on, two runs of the *same* engine would differ too, so a
-        # difference here carries no information about correctness.
         return EXPECTED_SAMPLING_DIFFERENCE, "sampling was enabled"
     fraction = float(tokens.get("matching_prefix_fraction") or 0.0)
     if fraction >= PREFIX_AGREEMENT_FRACTION:
-        return NUMERICALLY_EQUIVALENT, f"{fraction * 100:.0f}% of the ids agree first"
-    if fraction < 0.25:
-        return DIFFERENT_OUTPUT, f"only {fraction * 100:.0f}% of the ids agree"
-    return NUMERICALLY_EQUIVALENT, f"{fraction * 100:.0f}% of the ids agree first"
+        return PREFIX_MATCH, f"{fraction * 100:.0f}% shared prefix, then a divergence"
+    return DIFFERENT_OUTPUT, "outputs differ, cause undetermined"
 
-
-# ── Statistical quality ─────────────────────────────────────────────────────
 
 #: Multiplier on the median absolute deviation past which a sample is flagged. A
 #: modified z-score of 3.5 is the conventional threshold and, unlike a standard

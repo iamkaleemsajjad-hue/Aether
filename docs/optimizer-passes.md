@@ -67,11 +67,24 @@ MoE annotation. Similarly, P4 off does not disable runtime KV caches. P6 off
 omits sharding-plan files from newly compiled artifacts; existing artifacts
 can still load their stored plans for inspection.
 
-P8's default context threshold is 32768. A declared long context selects plan
-compilation; actual masks depend on the request length and configured windows.
-The audit's forced threshold of 16 with a 64-token prompt is a diagnostic,
-not validation of long-context accuracy or sparse-kernel speed. Even below
-mask activation, attaching a plan can change native attention dispatch.
+P1 reports the number of original operations merged. P4 and P5 check the entire
+set of planned IDs before insertion. Reusing identical plans skips insertion.
+A conflicting ID fails the pass and leaves existing graph nodes intact. P7's
+entry point is `context_encode`. It records a plan with speculative decoding
+disabled. P9 distinguishes computed masks from plans without weights.
+
+P8 requires a declared context of at least 32,768 by default and real per-layer,
+per-head distributions in the graph's `attention_calibration_maps` metadata
+(`{layer: {head: square_attention_matrix}}`). Setting the flag or calibration
+token count alone leaves attention dense. Partial maps fail. The v1 loader
+shares a descriptor across layers, so inconsistent classifications fall back
+to dense attention for that head. Masking still uses dense score arithmetic.
+The earlier forced-threshold audit describes the previous uncalibrated policy.
+
+Manual full integration runs now build each small audit case twice, reload it
+and run the same-graph retry probe for single passes. See
+[the audit protocol](../tools/README-pass-audit.md) for the distinction between
+diagnostic execution on untrained checkpoints and numerical admission.
 
 ## Explicit SDK configuration
 

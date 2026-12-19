@@ -136,6 +136,7 @@ def measure_generation(
     baseline_gpu = gpu_monitor.memory_snapshot()
     latencies: list[float] = []
     completions: list[int] = []
+    batches: list[list[int]] = []
     outcome = first
     for _ in range(max(1, measure_iters)):
         try:
@@ -144,7 +145,14 @@ def measure_generation(
         except BaseException as exc:  # noqa: BLE001
             return {**_failure(exc), "phase": "measure",
                     "completed_iterations": len(latencies)}
-        completions.append(outcome.completion_tokens)
+        counts = (getattr(outcome, "backend_metrics", None) or {}).get("row_completion_tokens")
+        if counts is None:
+            counts = [outcome.completion_tokens] * max(1, batch_size)
+        if (not isinstance(counts, (list, tuple)) or len(counts) != max(1, batch_size)
+                or any(type(n) is not int or n < 0 for n in counts)):
+            return {"status": "error", "phase": "measure", "reason": "invalid row token counts"}
+        completions.extend(counts)
+        batches.append(list(counts))
 
     peak_gpu = gpu_monitor.memory_snapshot()
 
@@ -167,14 +175,15 @@ def measure_generation(
         "completion_tokens": generated,
         "total_tokens": outcome.prompt_tokens + generated,
         "completion_tokens_consistent": consistent,
+        "row_completion_samples": batches,
         "completion_tokens_observed": sorted(set(completions)),
         "cold_latency_s": cold[0] if cold else None,
         "latency_s": metrics.summarize(latencies),
         "tokens_per_s": metrics.summarize(
-            metrics.throughput_samples(latencies, generated * max(batch_size, 1))
+            [sum(counts) / dt for dt, counts in zip(latencies, batches, strict=True) if dt > 0]
         ),
         "latency_per_token_ms": metrics.summarize(
-            [value / max(generated, 1) * 1000.0 for value in latencies]
+            [value / generated * 1000.0 for value in latencies] if consistent and generated else []
         ),
         "gpu_peak": peak_gpu,
         "gpu_baseline_at_reset": baseline_gpu,
@@ -195,9 +204,22 @@ def _inference_delta(baseline: dict[str, Any], peak: dict[str, Any]) -> int | No
     """
     if not baseline.get("available") or not peak.get("available"):
         return None
-    before = sum(d["allocated_bytes"] for d in baseline["devices"])
-    after = sum(d["peak_allocated_bytes"] for d in peak["devices"])
-    return max(0, after - before)
+    def by_device(snapshot: dict[str, Any], field: str) -> dict[int, int]:
+        devices = snapshot.get("devices") or []
+        result = {}
+        for device in devices:
+            index, count = device.get("index"), device.get(field)
+            if type(index) is not int or index in result or type(count) is not int or count < 0:
+                return {}
+            result[index] = count
+        return result
+
+    before = by_device(baseline, "allocated_bytes")
+    after = by_device(peak, "peak_allocated_bytes")
+    if not before or before.keys() != after.keys() or any(after[i] < v for i, v in before.items()):
+        return None
+    return sum(after.values()) - sum(before.values())
+
 
 def measure_mixed_batch(
     backend: Any,

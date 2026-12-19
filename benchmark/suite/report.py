@@ -117,7 +117,7 @@ def executive_summary(payload: dict[str, Any], analysis: dict[str, Any]) -> str:
            if (rankings.get("ttft") or {}).get("mixed_methods") else "")
         + ".",
         f"6. **Lowest single-request latency**: {leader('latency')}.",
-        f"7. **Lowest peak memory**: {leader('host_memory')}.",
+        f"7. **Lowest peak process RSS**: {leader('host_memory')}.",
         f"8. **Fastest cold start**: {leader('cold_start')}.",
         f"9. **Closest competitions**: {_closest_answer(analysis)}.",
         f"10. **Compilation trade-off**: {_compile_answer(analysis)}.",
@@ -276,11 +276,11 @@ def _memory_answer(comparisons: list[dict[str, Any]], engine: str) -> str:
     host = [item for item in comparisons if item["host_memory"].get("comparable")]
     if not host:
         return "no comparable memory measurement"
-    values = [item["host_memory"]["subject_improvement_percent"] for item in host]
+    values = [-item["host_memory"]["subject_improvement_percent"] for item in host]
     median = statistics.median(values)
-    direction = "less" if median > 0 else "more"
+    direction = "less" if median < 0 else "more"
     return (f"`{engine}` used a median {abs(median):.1f}% {direction} peak process "
-            f"memory than the engines it was compared against, across {len(host)} "
+            f"RSS than the engines it was compared against, across {len(host)} "
             f"comparison{'' if len(host) == 1 else 's'} "
             f"(range {min(values):+.1f}% to {max(values):+.1f}%)")
 
@@ -405,7 +405,10 @@ def methodology_section(payload: dict[str, Any], analysis: dict[str, Any]) -> st
                  "the batch experiences."],
                 ["peak host / device memory",
                  "process resident set size sampled during inference, and the "
-                 "allocator's peak reserved bytes."],
+                 "sum of each GPU allocator's peak reserved bytes. Allocated counts "
+                 "live tensors, and delta is the peak allocated increase over the "
+                 "post-warmup baseline. Device peaks need not coincide. Reservations "
+                 "may include cached blocks from load or prior cells."],
             ],
         ),
         "",
@@ -644,8 +647,8 @@ def _batch1_table(analysis: dict[str, Any], model_id: str) -> str:
     )
     for row in candidates:
         if not status_mod.is_measured(row):
-            rows.append([f"`{row['engine']}`", row["status"], "—", "—", "—", "—", "—",
-                         "—", "—", str(row.get("reason") or "")[:60]])
+            rows.append([f"`{row['engine']}`", row["status"], *(["-"] * 10),
+                         str(row.get("reason") or "")[:60]])
             continue
         stats = row.get("latency_stats") or {}
         rows.append([
@@ -657,12 +660,15 @@ def _batch1_table(analysis: dict[str, Any], model_id: str) -> str:
             _seconds(row.get("ttft_s")),
             _ms(row.get("tpot_ms")),
             _seconds(row.get("end_to_end_latency_s")),
-            _bytes(row.get("peak_device_bytes") or row.get("peak_host_bytes")),
+            _bytes(row.get("peak_host_bytes")),
+            _bytes(row.get("peak_allocated_bytes")),
+            _bytes(row.get("peak_device_bytes")),
+            _bytes(row.get("gpu_inference_delta_bytes")),
             f"n={_fmt(stats.get('n'))} cv={_fmt(stats.get('coefficient_of_variation'), 3)}",
         ])
     return _table(
         ["Engine", "Status", "tok/s", "decode tok/s", "prompt tok/s", "TTFT", "TPOT",
-         "latency", "peak memory", "samples"],
+         "latency", "host RSS", "GPU allocated", "GPU reserved", "GPU delta", "samples"],
         rows,
     )
 
@@ -1138,17 +1144,13 @@ def correctness_section(analysis: dict[str, Any]) -> str:
         _table(
             ["Class", "Meaning"],
             [
-                ["EXACT_MATCH", "identical token ids, or identical decoded text"],
-                ["NUMERICALLY_EQUIVALENT",
+                ["EXACT_MATCH", "nonempty raw token IDs identical"],
+                ["TEXT_MATCH", "same decoded text, raw ID equality unverified"],
+                ["PREFIX_MATCH",
                  f"at least {correctness['prefix_agreement_fraction'] * 100:.0f}% of the "
-                 "sequence agrees before diverging, which is what two implementations of "
-                 "the same mathematics do when a near-tied argmax breaks differently"],
-                ["EXPECTED_SAMPLING_DIFFERENCE",
-                 "sampling was enabled, so two runs of the same engine would also "
-                 "differ and the comparison carries no correctness information"],
-                ["DIFFERENT_OUTPUT",
-                 "the sequences diverge early and stay diverged: a different "
-                 "computation, not rounding"],
+                 "raw sequence matches before divergence. Logit checks are separate."],
+                ["EXPECTED_SAMPLING_DIFFERENCE", "sampling was enabled"],
+                ["DIFFERENT_OUTPUT", "outputs differ, cause undetermined"],
                 ["FAILURE", "one side produced no output to compare"],
             ],
         ),
@@ -1222,7 +1224,7 @@ def rankings_section(analysis: dict[str, Any]) -> str:
         "ttft": "Lowest time to first token",
         "latency": "Lowest end-to-end latency",
         "host_memory": "Lowest peak host memory",
-        "device_memory": "Lowest peak device memory",
+        "device_memory": "Lowest peak GPU allocator reservation",
         "cold_start": "Fastest cold start (first inference in a fresh process)",
         "batch_scaling": "Best batch scaling efficiency",
     }
@@ -1603,7 +1605,8 @@ CSV_COLUMNS: tuple[str, ...] = (
     "decode_tokens_per_s", "prompt_tokens_per_s", "ttft_s", "tpot_ms",
     "end_to_end_latency_s", "cold_latency_s", "latency_median_s", "latency_stdev_s",
     "latency_p95_s", "latency_p99_s", "coefficient_of_variation", "peak_host_bytes",
-    "peak_device_bytes", "taxonomy", "execution_device", "execution_device_class",
+    "peak_device_bytes", "peak_allocated_bytes", "gpu_inference_delta_bytes", "uniform_work",
+    "taxonomy", "execution_device", "execution_device_class",
     "requested_precision", "ttft_method",
 )
 

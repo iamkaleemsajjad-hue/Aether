@@ -60,7 +60,7 @@ test that pins it).
   Comparability is then judged on compute precision and storage width, and a 16-bit
   storage difference (fp16 tensors against Aether's bf16 artifact, both derived from the
   same published bf16 checkpoint) is printed beside every comparison it affects.
-  `--precision bf16` gives the bit-exact configuration where the hardware allows it.
+  `--precision bf16` matches BF16 storage only for compatible BF16 checkpoints.
 - **Every engine sees the same number of accelerators**, one by default. Enforced by
   restricting device visibility in each worker before any CUDA context exists, so no
   engine's placement logic is modified - each simply finds one device. Without it, a
@@ -109,7 +109,7 @@ python benchmark.py --smoke                  # smallest real run; proves the pip
 python benchmark.py --engines aether,transformers,pytorch_native
 python benchmark.py --models Qwen/Qwen3-0.6B --batch-sizes 1,2,4
 python benchmark.py --resume                 # reuse raw records already on disk
-python benchmark.py --precision bf16         # weight-exact, on hardware with bf16 cores
+python benchmark.py --precision bf16         # for BF16 checkpoints and capable hardware
 python benchmark.py --devices 2             # measure multi-device execution deliberately
 python benchmark.py --focus aether          # long-form drill-down for one engine only
 
@@ -127,3 +127,20 @@ reload time, first inference after reload, the total cost of N requests cold and
 and the request count at which a build pays for itself against each competitor.
 
 An engine with nothing to reuse says so in the same table.
+
+
+## Reading the evidence
+
+The Aether adapter reads encoded precision from each tensor in the AEG weight
+index. Storage and execution dtype are separate. The CSV retains
+`peak_device_bytes` for **reserved** bytes, plus `peak_allocated_bytes`,
+`gpu_inference_delta_bytes` over the warm baseline, and sampled process RSS
+in `peak_host_bytes`. Multi-device peaks can occur at different times.
+Missing counters remain unknown. Cached blocks can survive earlier requests.
+
+For adapters reporting individual row counts, rates use the sum of the actual
+row lengths on each iteration. Otherwise the adapter's uniform count is used.
+Varying work is flagged. Only nonempty raw token sequences can earn
+`EXACT_MATCH`. A decoded match earns `TEXT_MATCH` when raw ID equality is
+unavailable. A shared prefix of at least 75% that diverges earns `PREFIX_MATCH`.
+Neither text nor prefix agreement establishes a bound on logit error.

@@ -465,11 +465,18 @@ class KVCache:
 
     def clone(self) -> "KVCache":
         """Copy cache state so multiple requests can safely diverge from a prefix."""
+        def copy_rows(arrays: list[np.ndarray | None]) -> list[np.ndarray | None]:
+            # A compressed layer can have fewer physical rows than logical positions.
+            return [
+                None if value is None else value[:count].copy()
+                for value, count in zip(arrays, self.stored_lengths, strict=True)
+            ]
+
         return KVCache(
             num_layers=self.num_layers,
-            keys=[None if value is None else value.copy() for value in self.keys],
-            values=[None if value is None else value.copy() for value in self.values],
-            positions=[None if value is None else value.copy() for value in self.positions],
+            keys=copy_rows(self.keys),
+            values=copy_rows(self.values),
+            positions=copy_rows(self.positions),
             logical_length=self.logical_length,
             last_logits=None if self.last_logits is None else self.last_logits.copy(),
             last_hidden=None if self.last_hidden is None else self.last_hidden.copy(),
@@ -1295,6 +1302,10 @@ class CPUExecutionEngine:
             adapted = adapted + (adapted @ a) @ b
         return np.ascontiguousarray(adapted, dtype=np.float32)
 
+    # Target at most 4 MiB of FP32 scores per query tile. Each softmax still
+    # sees every key and the original positions, including compressed prefixes.
+    _SCORE_TILE_ELEMENTS = 1 << 20
+
     def _attention(
         self,
         query: np.ndarray,
@@ -1327,6 +1338,28 @@ class CPUExecutionEngine:
         query_positions = np.asarray(query_positions, dtype=np.int64).reshape(-1)
         if key_positions.size != total or query_positions.size != seq_len:
             raise ValueError("attention position metadata does not match KV/query shapes")
+        tile = max(2, self._SCORE_TILE_ELEMENTS // max(1, total * self.num_heads))
+        if seq_len > tile:
+            result = np.empty_like(query, dtype=np.float32)
+            for start in range(0, seq_len, tile):
+                stop = min(start + tile, seq_len)
+                result[start:stop] = self._attention_block(
+                    query[start:stop], keys, values, causal_offset + start,
+                    key_positions, query_positions[start:stop], window_size, scale,
+                )
+            return result
+        return self._attention_block(
+            query, keys, values, causal_offset, key_positions, query_positions, window_size, scale,
+            decode=seq_len == 1,
+        )
+
+    def _attention_block(
+        self, query: np.ndarray, keys: np.ndarray, values: np.ndarray, causal_offset: int,
+        key_positions: np.ndarray, query_positions: np.ndarray,
+        window_size: int | None, scale: float | None, *, decode: bool = False,
+    ) -> np.ndarray:
+        """Use one K/V matrix per existing checkpoint group, including a short tail tile."""
+        seq_len, total = query.shape[0], keys.shape[0]
         scale = 1.0 / np.sqrt(self.head_dim) if scale is None else float(scale)
         repeats = self.num_heads // self.num_kv_heads
 
@@ -1335,7 +1368,7 @@ class CPUExecutionEngine:
         # tensors on every token.  Compute each query group against its shared
         # KV head directly instead.  This is algebraically identical to the
         # broadcast form but avoids O(T * H * D) copies in the hot loop.
-        if seq_len == 1 and repeats > 1:
+        if decode and repeats > 1:
             q_grouped = np.ascontiguousarray(
                 query.transpose(1, 0, 2).reshape(self.num_kv_heads, repeats, self.head_dim),
                 dtype=np.float32,
@@ -1347,10 +1380,10 @@ class CPUExecutionEngine:
             scores = scores_grouped.reshape(self.num_heads, 1, total) * scale
         else:
             # (heads, seq, dim) @ (heads, dim, total) -> (heads, seq, total)
-            keys_full = np.repeat(keys, repeats, axis=1)
             q = np.ascontiguousarray(query.transpose(1, 0, 2), dtype=np.float32)
-            k = np.ascontiguousarray(keys_full.transpose(1, 2, 0), dtype=np.float32)
-            scores = np.matmul(q, k) * scale
+            k = np.ascontiguousarray(keys.transpose(1, 2, 0), dtype=np.float32)
+            grouped = q.reshape(self.num_kv_heads, repeats, seq_len, self.head_dim)
+            scores = np.matmul(grouped, k[:, None]).reshape(self.num_heads, seq_len, total) * scale
 
         if str(self.weights.position_type or "RoPE").lower() in {"alibi", "alibi_bias"}:
             # ALiBi's causal bias is slope * (key_position - query_position),
@@ -1368,10 +1401,8 @@ class CPUExecutionEngine:
 
         # Causal mask uses original token positions, not compressed row indices.
         allowed = key_positions[None, :] <= query_positions[:, None]
-        if window_size is not None and window_size > 0 and total > int(window_size):
-            # Skip a vacuous sliding constraint: when the whole cache already
-            # fits inside the window every key is admissible, and building the
-            # extra all-true comparison per layer is pure overhead.
+        if window_size is not None and window_size > 0:
+            # A compacted cache can fit in the window but contain much older keys.
             allowed &= key_positions[None, :] >= (query_positions[:, None] - int(window_size) + 1)
         sparse_allowed = self._sparse_allowed_mask(
             seq_len=seq_len,
@@ -1385,19 +1416,19 @@ class CPUExecutionEngine:
             allowed = allowed[None, :, :] & sparse_allowed
         else:
             allowed = allowed[None, :, :]
-        scores = np.where(allowed, scores, np.float32(-np.inf))
+        np.copyto(scores, np.float32(-np.inf), where=~allowed)
 
         weights = self.kernels.softmax(scores.reshape(-1, total)).reshape(scores.shape)
-        if seq_len == 1 and repeats > 1:
+        if decode and repeats > 1:
             weights_grouped = weights.reshape(self.num_kv_heads, repeats, 1, total)[:, :, 0, :]
             context_grouped = np.einsum(
                 "hrt,thd->hrd", weights_grouped, np.ascontiguousarray(values, dtype=np.float32),
                 optimize=True,
             )
             return context_grouped.reshape(1, self.num_heads, self.head_dim)
-        values_full = np.repeat(values, repeats, axis=1)
-        v = np.ascontiguousarray(values_full.transpose(1, 0, 2), dtype=np.float32)
-        context = np.matmul(weights, v)
+        v = np.ascontiguousarray(values.transpose(1, 0, 2), dtype=np.float32)
+        grouped_weights = weights.reshape(self.num_kv_heads, repeats, seq_len, total)
+        context = np.matmul(grouped_weights, v[:, None]).reshape(self.num_heads, seq_len, -1)
         return context.transpose(1, 0, 2)
 
     def _sparse_allowed_mask(
@@ -1484,6 +1515,8 @@ class CPUExecutionEngine:
         cache: KVCache | None = None,
         ttt_slots: list[dict[str, Any]] | None = None,
         adapter_id: str | None = None,
+        *,
+        last_only: bool = False,
     ) -> tuple[np.ndarray, KVCache]:
         """Run the transformer over ``token_ids``.
 
@@ -1491,10 +1524,11 @@ class CPUExecutionEngine:
             token_ids: 1-D array of token ids for this step. During prefill this
                 is the whole prompt; during decode it is a single token.
             cache: Existing KV cache to extend, or None to start fresh.
+            last_only: Project only the final row when generation needs one distribution.
 
         Returns:
             Tuple of ``(logits, cache)`` where logits has shape
-            ``(seq, vocab_size)``.
+            ``(seq, vocab_size)`` or ``(1, vocab_size)`` with last_only.
 
         Q/K/V share the normalized attention input. RMSNorm follows Zhang and
         Sennrich (2019), eq. (4), with the checkpoint's epsilon inside the square
@@ -1714,6 +1748,8 @@ class CPUExecutionEngine:
             else:
                 hidden = hidden + ffn_out
 
+        if last_only:
+            hidden = hidden[-1:]
         hidden = self._norm(hidden, self.weights.final_norm, self.weights.final_norm_bias)
         cache.last_hidden = np.asarray(hidden[-1], dtype=np.float32).copy()
         logits = self._finalize_logits(self._linear(hidden, self.weights.lm_head))
@@ -1746,7 +1782,7 @@ class CPUExecutionEngine:
             ``return_all_logits``.
         """
         ids = np.ascontiguousarray(token_ids, dtype=np.int64).reshape(-1)
-        logits, new_cache = self.forward(ids, cache=kv_cache)
+        logits, new_cache = self.forward(ids, cache=kv_cache, last_only=not return_all_logits)
         if not return_all_logits:
             logits = logits[-1]  # last-position logits for decode step
         return logits, new_cache
@@ -1763,6 +1799,8 @@ class CPUExecutionEngine:
         causal_offset: int = 0,
         ttt_slots: "list[dict[str, Any]] | None" = None,
         adapter_id: "str | None" = None,
+        *,
+        last_only: bool = False,
     ) -> "np.ndarray":
         """
         Transformer forward pass using paged KV storage.
@@ -1921,9 +1959,10 @@ class CPUExecutionEngine:
             hidden = hidden + self._scale_residual(ffn_out)
 
         # ── Final norm + LM head ──────────────────────────────────────
+        if last_only:
+            hidden = hidden[-1:]
         hidden = self._norm(hidden, self.weights.final_norm, self.weights.final_norm_bias)
-        logits = self._finalize_logits(self._linear(hidden, self.weights.lm_head))
-        return logits
+        return self._finalize_logits(self._linear(hidden, self.weights.lm_head))
 
     def generate_paged(
         self,
@@ -1964,7 +2003,7 @@ class CPUExecutionEngine:
         causal_offset = 0
 
         # Prefill
-        logits = self.forward_paged(ids, pool=pool, seq_id=seq_id, causal_offset=0)
+        logits = self.forward_paged(ids, pool=pool, seq_id=seq_id, causal_offset=0, last_only=True)
         causal_offset = int(ids.size)
 
         generated: list[int] = []
@@ -2109,10 +2148,12 @@ class CPUExecutionEngine:
             if ids.size == 0:
                 raise ValueError("generate_iter() requires prompt tokens for a new cache")
             cache = KVCache(num_layers=self.weights.num_layers)
-            cache.reserve(int(ids.size) + max(0, int(max_tokens)))
-            logits, cache = self.forward(ids, ttt_slots=ttt_slots, adapter_id=adapter_id)
-        elif ids.size:
-            logits, cache = self.forward(ids, cache, ttt_slots=ttt_slots, adapter_id=adapter_id)
+            # Bound speculative reservation when callers request very long outputs.
+            cache.reserve(int(ids.size) + min(128, max(0, int(max_tokens))))
+        if ids.size:
+            logits, cache = self.forward(
+                ids, cache, ttt_slots=ttt_slots, adapter_id=adapter_id, last_only=True
+            )
         elif cache.last_logits is not None:
             logits = cache.last_logits.reshape(1, -1)
         else:

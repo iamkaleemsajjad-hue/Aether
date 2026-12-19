@@ -481,7 +481,7 @@ def test_break_even_solves_the_crossing_point_and_names_the_never_case() -> None
     assert "no number of requests" in never["interpretation"]
 
 
-def test_correctness_classes_separate_rounding_from_a_different_computation() -> None:
+def test_correctness_classes_report_only_observed_agreement() -> None:
     identical = {"identical": True, "matching_prefix_fraction": 1.0}
     text_same = {"identical": False, "matching_prefix_fraction": 0.0,
                  "first_divergence_index": 0}
@@ -492,13 +492,12 @@ def test_correctness_classes_separate_rounding_from_a_different_computation() ->
 
     assert analysis._classify(identical, {"identical": True}, True)[0] == \
         analysis.EXACT_MATCH
-    # Identical decoded text with different ids is still an exact match, and the
-    # basis has to say which observable it rests on.
+    # A text match cannot certify raw token equality.
     label, basis = analysis._classify(text_same, {"identical": True}, True)
-    assert label == analysis.EXACT_MATCH
+    assert label == analysis.TEXT_MATCH
     assert "text" in basis
     assert analysis._classify(late_split, {"identical": False}, True)[0] == \
-        analysis.NUMERICALLY_EQUIVALENT
+        analysis.PREFIX_MATCH
     assert analysis._classify(early_split, {"identical": False}, True)[0] == \
         analysis.DIFFERENT_OUTPUT
     assert analysis._classify(early_split, {"identical": False}, False)[0] == \

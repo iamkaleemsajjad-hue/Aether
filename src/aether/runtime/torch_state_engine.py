@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, Any, Iterator
 
 import numpy as np
 
-from aether.runtime.torch_engine import _resolve_device
+from aether.runtime.torch_engine import _cache_last_logits, _resolve_device
 from aether.runtime.stopping import stop_token_set
 
 if TYPE_CHECKING:
@@ -526,12 +526,13 @@ class TorchMLAAEGEngine:
         with torch.no_grad():
             for index, layer in enumerate(self.layers):
                 hidden = self._layer(hidden.to(self.layer_devices[index]), layer, int(all_ids.size))
-            hidden = self._norm(hidden.to(self.device), self.final_norm)
+            # The prefix still participates in attention. Only new rows are returned.
+            hidden = self._norm(hidden[:, -int(ids.numel()):].to(self.device), self.final_norm)
             logits = self._linear(hidden, self.lm_head)[0]
         cache.token_ids = all_ids.tolist()
         cache.length = len(cache.token_ids)
-        cache.last_logits = logits[-1].detach()
-        return logits[-int(ids.numel()):].float().cpu().numpy(), cache
+        cache.last_logits = _cache_last_logits(logits)
+        return logits.float().cpu().numpy(), cache
 
     def _sample(self, logits: Any, temperature: float, top_k: int, top_p: float) -> int:
         if temperature <= 0:

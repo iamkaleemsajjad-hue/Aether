@@ -19,6 +19,50 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  compiler-audit:
+    name: Compiler pass audit (${{ matrix.fixture }})
+    if: github.event_name == 'workflow_dispatch' && inputs.skip_e2e != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - fixture: tiny
+            passes: "all"
+          - fixture: moe
+            passes: "5"
+          - fixture: mtp
+            passes: "10"
+          - fixture: adapter
+            passes: "21"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install framework-free runtime
+        run: python -m pip install -e .
+      - name: Compile twice, reload, check same-graph retries and run diagnostic generation
+        env:
+          HF_HUB_OFFLINE: "1"
+          AETHER_CACHE_DIR: ${{ runner.temp }}/aether-audit
+        run: >-
+          python -B tools/pass_audit.py --fixtures ${{ matrix.fixture }}
+          --passes ${{ matrix.passes }} --output build/audit
+      - name: Preserve audit evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pass-audit-${{ matrix.fixture }}
+          path: |
+            build/audit/report.json
+            build/audit/**/*.log
+          if-no-files-found: error
+          retention-days: 14
+
   # ── Integration tests (unit-level, no model downloads) ───────────────────
   integration-tests:
     name: Integration (${{ matrix.os }})

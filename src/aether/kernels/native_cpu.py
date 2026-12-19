@@ -1726,9 +1726,12 @@ class NativeCPUKernels:
         rows = int(arr.size // arr.shape[-1])
         cols = int(arr.shape[-1])
         if not self.ensure_compiled():
-            shifted = arr - arr.max(axis=-1, keepdims=True)
-            exponentiated = np.exp(shifted)
-            return (exponentiated / exponentiated.sum(axis=-1, keepdims=True)).astype(np.float32)
+            # Only the output is writable. Reuse it through both elementwise
+            # stages so callers can keep their scores without three temporaries.
+            out = arr - arr.max(axis=-1, keepdims=True)
+            np.exp(out, out=out)
+            out /= out.sum(axis=-1, keepdims=True)
+            return out
         out = np.empty_like(arr)
         self._lib.aether_softmax(arr.reshape(-1), out.reshape(-1), rows, cols)  # type: ignore[union-attr]
         return out

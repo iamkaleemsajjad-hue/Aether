@@ -119,8 +119,8 @@ PASSES = (
         8,
         "sparse_attention",
         "enable_sparse_attention",
-        "Threshold 16; prompt B has 64 tokens",
-        "CPU sparse plan; default 4096-token windows may cause no sparsity here",
+        "Threshold 16, no per-layer head calibration",
+        "Uncalibrated requests should keep dense attention and omit the runtime mask",
     ),
     Pass(
         9,

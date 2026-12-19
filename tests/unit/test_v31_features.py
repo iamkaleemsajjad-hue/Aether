@@ -46,7 +46,8 @@ def test_optimizer_pipeline_runs_nine_passes() -> None:
     assert len(reports) >= 9
     assert {report.pass_name for report in reports} >= {"reasoning_graph", "sparse_attention", "pruning_sparsity"}
     assert optimized.get_metadata("reasoning_graph")["budget_tokens"] == config.reasoning_budget_tokens
-    assert optimized.get_metadata("attention_head_patterns")["enabled"] is True
+    plan = optimized.get_metadata("attention_head_patterns")
+    assert not plan["enabled"] and plan["pattern_basis"] == "uncalibrated_dense"
     assert optimized.get_metadata("sparsity_plan")["masks"]
 
 

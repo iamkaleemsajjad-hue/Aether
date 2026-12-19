@@ -1084,8 +1084,19 @@ def test_local_aeg_compiled_lora_is_consumed_by_runtime(tmp_path: Path) -> None:
 
 
 @pytest.mark.integration
-def test_local_aeg_consumes_persisted_sparse_attention_plan(tmp_path: Path) -> None:
-    """An enabled Pass 8 plan must reach the executable CPU attention path."""
+@pytest.mark.parametrize("calibrated", [False, True])
+def test_local_aeg_consumes_persisted_sparse_attention_plan(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, calibrated: bool
+) -> None:
+    """Only calibrated plans may reach the executable CPU attention path."""
+    if calibrated:
+        from aether.compiler.stage2_optimizer.optimizer import SparseAttentionPass
+
+        # Supply a local attention distribution to the actual classifier.
+        monkeypatch.setattr(
+            SparseAttentionPass, "_collect_calibration_maps",
+            staticmethod(lambda graph: {0: {0: np.eye(64), 1: np.eye(64)}}),
+        )
     source = tmp_path / "tiny-long-context"
     source.mkdir()
     _write_tiny_llama(source, max_position_embeddings=65536)
@@ -1102,9 +1113,9 @@ def test_local_aeg_consumes_persisted_sparse_attention_plan(tmp_path: Path) -> N
     ).compile(str(source), output_path=artifact)
     package = load_aeg_package(artifact)
     plan = package.metadata["attention_head_patterns"]
-    assert plan["enabled"] is True
+    assert plan["enabled"] is calibrated
     engine = load_engine_from_path(artifact, allow_uncertified=True)
-    assert engine.sparse_attention_plan == plan
+    assert engine.sparse_attention_plan == (plan if calibrated else None)
     logits, _ = engine.forward(np.asarray([1, 2, 3], dtype=np.int64))
     assert logits.shape == (3, 32)
 

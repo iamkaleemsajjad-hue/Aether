@@ -13,6 +13,8 @@ is off, so a repeated prompt measures inference rather than a cache hit).
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
 from typing import Any
 
 from benchmark.backend_aether import AetherBackend
@@ -36,10 +38,8 @@ SPEC = base.EngineSpec(
     artifact_persistence=base.ARTIFACT_PORTABLE,
     ttft_method="streaming",
     notes=(
-        "The compiler's default weight residency is BF16. At fp16 or fp32 the "
-        "artifact therefore does not hold bit-identical values to the published "
-        "checkpoint that the framework engines load, which is why bf16 is the "
-        "primary comparison wherever the hardware supports it natively.",
+        "The AEG weight index describes artifact storage. A backend may decode or "
+        "cast these weights before computation.",
         "The semantic response cache is disabled for every measured run through "
         "the public RuntimeConfig flag. It is on by default and returns a stored "
         "completion for a repeated prompt in about a millisecond, so leaving it on "
@@ -47,6 +47,27 @@ SPEC = base.EngineSpec(
         "equivalent, and no other default is changed.",
     ),
 )
+
+
+def _weight_storage(artifact: Any) -> tuple[str, int | None, bool | None]:
+    """Read encoded tensors, including mixed formats, outside timed iterations."""
+    unknown = ("unknown", None, None)
+    if not artifact:
+        return unknown
+    try:
+        index = Path(artifact) / "weights" / "quantized" / "weight_index.json"
+        records = json.loads(index.read_text(encoding="utf8"))
+        tensors = records["tensors"]
+        if not tensors or len(tensors) != records["tensor_count"]:
+            return unknown
+        formats = {t["precision"].lower() for t in tensors}
+        widths = {int(t["bits"]) for t in tensors}
+        if "" in formats or min(widths) <= 0:
+            return unknown
+    except (OSError, KeyError, AttributeError, TypeError, ValueError):
+        return unknown
+    width = next(iter(widths)) if len(widths) == 1 else None
+    return "+".join(sorted(formats)), width, min(widths) < 16
 
 
 class Engine(AetherBackend):
@@ -62,6 +83,7 @@ class Engine(AetherBackend):
 
     def describe(self) -> dict[str, Any]:
         record = super().describe()
+        storage, bits, quantized = _weight_storage(self._artifact)
         # Placement can select a subset of the requested devices or use the CPU.
         cpu = type(self._engine).__name__ == "CPUExecutionEngine"
         devices = getattr(self._engine, "devices", None) or getattr(self._engine, "device", None)
@@ -73,16 +95,13 @@ class Engine(AetherBackend):
         record.update(
             engine_key=SPEC.key,
             taxonomy=list(SPEC.taxonomy),
-            # The AEG blob stores the checkpoint's bf16 values; the compute dtype is
-            # whatever the run's precision is. Both halves are stated because the
-            # comparability check keys off the compute dtype and discloses the storage.
             representation=(
-                f"compiled AEG artifact, bf16 weight storage, {record.get('precision') or '?'} "
-                "compute"
+                f"compiled AEG artifact, {storage} weight storage, "
+                f"{record.get('precision') or '?'} compute"
             ),
-            weight_storage_bits=16,
-            weight_storage_format="bf16",
-            quantized=False,
+            weight_storage_bits=bits,
+            weight_storage_format=storage,
+            quantized=quantized,
             ttft_method=SPEC.ttft_method,
         )
         return record

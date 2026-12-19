@@ -232,6 +232,32 @@ class TestStructuralPasses:
         _, report = KVCacheStructuringPass().run(graph, architecture, CompilerConfig())
         assert report.details["kv_cache_nodes_added"] == architecture.layers
 
+    @pytest.mark.parametrize("pass_type", [KVCacheStructuringPass, MoERoutingPass])
+    def test_retry_keeps_existing_nodes(self, pass_type, graph, moe_architecture):
+        instance = pass_type()
+        _, first = instance.run(graph, moe_architecture, CompilerConfig())
+        assert first.status == "applied"
+        nodes = dict(graph.nodes)
+        _, second = instance.run(graph, moe_architecture, CompilerConfig())
+        assert second.status == "skipped"
+        assert second.nodes_affected == 0
+        assert graph.nodes == nodes
+
+    def test_conflict_does_not_half_apply_cache_plan(self, graph, architecture):
+        graph.add_node(AEGGraphNode(
+            id="kv_cache_layer_2", node_type=AEGGraphNodeType.OPERATION, name="input"
+        ))
+        _, report = KVCacheStructuringPass().run(graph, architecture, CompilerConfig())
+        assert report.status == "failed"
+        assert "kv_cache_layer_0" not in graph.nodes
+        assert graph.nodes["kv_cache_layer_2"].name == "input"
+
+    def test_empty_rewrites_report_no_effect(self, architecture):
+        for instance in (OperatorFusionPass(), PruningSparsityPass()):
+            _, report = instance.run(AEGGraph(name="empty"), architecture, CompilerConfig())
+            assert report.status == "skipped"
+            assert report.nodes_affected == 0
+
     def test_moe_routing_skips_dense_models(
         self, graph: AEGGraph, architecture: ModelArchitecture
     ) -> None:
@@ -262,7 +288,8 @@ class TestReasoningAndSparseAttention:
         config = CompilerConfig(reasoning_budget_tokens=256)
         _, report = ReasoningGraphPass().run(graph, architecture, config)
         assert report.details["budget_tokens"] == 256
-        assert report.details["nodes"]
+        assert report.details["entrypoint"] in {n["id"] for n in report.details["nodes"]}
+        assert not report.details["speculative_cot"]["enabled"]
 
     def test_sparse_attention_skips_short_context(self, graph: AEGGraph) -> None:
         short = ModelArchitecture(
@@ -279,17 +306,29 @@ class TestReasoningAndSparseAttention:
     def test_sparse_attention_activates_on_long_context(
         self, graph: AEGGraph, moe_architecture: ModelArchitecture
     ) -> None:
+        graph.set_metadata("attention_calibration_maps", {
+            layer: {head: np.eye(64) for head in range(moe_architecture.num_attention_heads)}
+            for layer in range(moe_architecture.layers)
+        })
         config = CompilerConfig(sparse_attention_context_threshold=32768)
         _, report = SparseAttentionPass().run(graph, moe_architecture, config)
         assert report.status == "applied"
         assert len(report.details["patterns"]) == moe_architecture.num_attention_heads
 
-    def test_every_head_gets_a_known_pattern(
+        assert {p["pattern"] for p in report.details["patterns"]} == {"a_shape"}
+        del graph.metadata["attention_calibration_maps"][1][0]
+        _, partial = SparseAttentionPass().run(graph, moe_architecture, config)
+        assert partial.status == "failed"
+        assert "layer 1, head 0" in partial.details["error"]
+
+    def test_uncalibrated_heads_stay_dense(
         self, graph: AEGGraph, moe_architecture: ModelArchitecture
     ) -> None:
         _, report = SparseAttentionPass().run(graph, moe_architecture, CompilerConfig())
-        patterns = {entry["pattern"] for entry in report.details["patterns"]}
-        assert patterns <= {"vertical_slash", "block_sparse", "a_shape"}
+        assert report.status == "skipped"
+        assert report.details["pattern_basis"] == "uncalibrated_dense"
+        assert not report.details["patterns"]
+        assert not graph.metadata["attention_head_patterns"]["enabled"]
 
 
 class TestPruningPass:

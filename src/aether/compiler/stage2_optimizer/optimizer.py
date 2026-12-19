@@ -48,7 +48,7 @@ class OperatorFusionPass(BasePass):
     """
 
     name = "operator_fusion"
-    description = "Fuse sequential operations into megakernels."
+    description = "Combine connected operations in the compiler IR."
 
     # Fuseable sequences: each entry is a tuple of op-type groups that must appear
     # in the same transformer layer (in any order) to qualify for fusion.
@@ -181,10 +181,11 @@ class OperatorFusionPass(BasePass):
                 })
             report = PassReport(
                 pass_name=self.name,
-                status="applied",
+                status="applied" if fused_count else "skipped",
                 duration_ms=(time.perf_counter() - start) * 1000,
-                nodes_affected=fused_count * 3,
+                nodes_affected=merged_ops_total,
                 details={
+                    "effect": "ir_rewrite" if fused_count else "no_change",
                     "fused_count": fused_count,
                     "merged_ops_total": merged_ops_total,
                     "fusion_patterns": patterns,
@@ -454,6 +455,24 @@ class PrecisionAssignmentPass(BasePass):
         return graph, report
 
 
+def _add_plan_nodes(graph: Any, nodes: list[Any]) -> int:
+    """Validate all IDs before adding any node. Never overwrite incompatible input IR."""
+    pending = []
+    for node in nodes:
+        prior = getattr(graph, "nodes", {}).get(node.id)
+        if prior is None:
+            pending.append(node)
+        elif (
+            prior.node_type != node.node_type
+            or prior.op_type != node.op_type
+            or prior.attributes != node.attributes
+        ):
+            raise ValueError(f"conflicting plan node: {node.id}")
+    for node in pending:
+        graph.add_node(node)
+    return len(pending)
+
+
 class KVCacheStructuringPass(BasePass):
     """Pass 4: KV Cache Structuring.
 
@@ -466,15 +485,13 @@ class KVCacheStructuringPass(BasePass):
     description = "Structure KV cache with paged blocks and tiering."
 
     def run(self, graph: Any, architecture: Any, config: CompilerConfig) -> tuple[Any, PassReport]:
-        from aether.core.aeg_ir import AEGOpCode
-
         start = time.perf_counter()
         try:
             kv_cache_nodes_added = 0
             if hasattr(graph, "add_node"):
                 from aether.core.graph import AEGGraphNode, AEGGraphNodeType
 
-                # Add KV cache nodes for each layer
+                planned = []
                 for i in range(architecture.layers):
                     cache_name = f"kv_cache_layer_{i}"
                     cache_node = AEGGraphNode(
@@ -491,15 +508,16 @@ class KVCacheStructuringPass(BasePass):
                             "prefix_hints": True,
                         },
                     )
-                    graph.add_node(cache_node)
-                    kv_cache_nodes_added += 1
+                    planned.append(cache_node)
+                kv_cache_nodes_added = _add_plan_nodes(graph, planned)
 
             report = PassReport(
                 pass_name=self.name,
-                status="applied",
+                status="applied" if kv_cache_nodes_added else "skipped",
                 duration_ms=(time.perf_counter() - start) * 1000,
                 nodes_affected=kv_cache_nodes_added,
                 details={
+                    "effect": "ir_plan" if kv_cache_nodes_added else "no_change",
                     "kv_cache_nodes_added": kv_cache_nodes_added,
                     "kv_cache_dtype": config.kv_cache_dtype,
                     "cpu_offload_gb": config.kv_cache_cpu_gb,
@@ -559,13 +577,15 @@ class MoERoutingPass(BasePass):
                 values = np.asarray(raw, dtype=np.float64).ravel()
             except (TypeError, ValueError):
                 continue
-            if values.size != total_experts or bool((values < 0).any()):
+            if values.size != total_experts or not np.isfinite(values).all() or (values < 0).any():
                 continue
             if key == "expert_activation_counts":
                 total = float(values.sum())
-                if total <= 0:
+                if not np.isfinite(total) or total <= 0:
                     continue
                 values = values / total
+            elif (values > 1).any() or not values.any():
+                continue
             return values
         return None
 
@@ -576,6 +596,7 @@ class MoERoutingPass(BasePass):
             warm_experts = 0
             cold_experts = 0
             tier_basis = "none"
+            added = 0
             total_experts = architecture.num_experts if architecture.is_moe else 0
 
             if total_experts > 0 and hasattr(graph, "add_node"):
@@ -620,14 +641,15 @@ class MoERoutingPass(BasePass):
                         "tier_basis": tier_basis,
                     },
                 )
-                graph.add_node(router_node)
+                added = _add_plan_nodes(graph, [router_node])
 
             report = PassReport(
                 pass_name=self.name,
-                status="applied" if total_experts > 0 else "skipped",
+                status="applied" if added else "skipped",
                 duration_ms=(time.perf_counter() - start) * 1000,
-                nodes_affected=1 if total_experts > 0 else 0,
+                nodes_affected=added,
                 details={
+                    "effect": "ir_plan" if added else "no_change",
                     "total_experts": total_experts,
                     "hot_experts": hot_experts,
                     "warm_experts": warm_experts,
@@ -706,10 +728,8 @@ class ParallelismDiscoveryPass(BasePass):
 class ReasoningGraphPass(BasePass):
     """Pass 7: Reasoning Graph Compilation.
 
-    Emits a budget-controlled reasoning graph description for models used in
-    chain-of-thought or tool-augmented workflows. The graph is metadata today,
-    but it is executable by downstream runtimes because every node has explicit
-    budget, confidence, and transition semantics.
+    Describes a possible budget-controlled workflow. Ordinary generation
+    does not bind or execute a speculative reasoning decoder for this plan.
     """
 
     name = "reasoning_graph"
@@ -721,7 +741,8 @@ class ReasoningGraphPass(BasePass):
             budget = max(1, config.reasoning_budget_tokens)
             reasoning_graph = {
                 "version": "reasoning_graph/1.0",
-                "entrypoint": "reasoning_step",
+                "entrypoint": "context_encode",
+                "effect": "plan_only",
                 "budget_tokens": budget,
                 "early_exit_threshold": 0.95,
                 "nodes": [
@@ -736,9 +757,8 @@ class ReasoningGraphPass(BasePass):
                     ["verify_thought", "budget_decrement"],
                 ],
                 "speculative_cot": {
-                    "enabled": True,
-                    "draft_family": architecture.family,
-                    "acceptance_floor": 0.70,
+                    "enabled": False,
+                    "reason": "No speculative decoder is bound by this planning pass.",
                 },
             }
             if hasattr(graph, "set_metadata"):
@@ -773,7 +793,10 @@ class SparseAttentionPass(BasePass):
         try:
             calibrated_maps = self._collect_calibration_maps(graph)
             patterns, pattern_basis = self._assign_head_patterns(architecture, calibrated_maps)
-            enabled = architecture.context_length >= config.sparse_attention_context_threshold
+            enabled = (
+                architecture.context_length >= config.sparse_attention_context_threshold
+                and any(item["pattern"] != "dense" for item in patterns)
+            )
             plan = {
                 "version": "sparse_attention/1.0",
                 "enabled": enabled,
@@ -785,7 +808,7 @@ class SparseAttentionPass(BasePass):
                 "research_basis": (
                     ["MInference", "MMInference", "Ring Attention"]
                     if pattern_basis == "minference_calibrated"
-                    else ["MInference (pattern taxonomy)", "deterministic rotation assignment"]
+                    else []
                 ),
             }
             if hasattr(graph, "set_metadata"):
@@ -794,7 +817,7 @@ class SparseAttentionPass(BasePass):
                 pass_name=self.name,
                 status="applied" if enabled else "skipped",
                 duration_ms=(time.perf_counter() - start) * 1000,
-                nodes_affected=len(patterns),
+                nodes_affected=sum(p["pattern"] != "dense" for p in patterns) if enabled else 0,
                 details=plan,
             )
             logger.info(
@@ -818,78 +841,56 @@ class SparseAttentionPass(BasePass):
 
         Calibration forward passes may attach ``attention_calibration_maps`` as
         ``{layer_idx: {head_idx: 2-D attention array}}``.  Returns ``{}`` when
-        absent — the pass then falls back to a deterministic, labelled
-        rotation assignment instead of pretending MInference profiling ran.
+        absent. Calibration is required to change actual attention behavior.
         """
-        metadata = getattr(graph, "metadata", {}) or {}
-        raw = metadata.get("attention_calibration_maps")
-        if not isinstance(raw, dict):
-            return {}
-        maps: dict[int, Any] = {}
-        for layer_key, head_map in raw.items():
-            if isinstance(head_map, dict):
-                try:
-                    maps[int(layer_key)] = head_map
-                except (TypeError, ValueError):
-                    continue
-        return maps
+        raw = (getattr(graph, "metadata", {}) or {}).get("attention_calibration_maps", {})
+        if not isinstance(raw, dict) or not all(isinstance(heads, dict) for heads in raw.values()):
+            raise ValueError("expected per-layer attention calibration maps")
+        return {
+            int(layer): {int(head): matrix for head, matrix in heads.items()}
+            for layer, heads in raw.items()
+        }
 
     def _assign_head_patterns(
         self,
         architecture: Any,
         calibration_maps: dict[int, Any] | None = None,
     ) -> tuple[list[dict[str, Any]], str]:
-        """Assign a sparse pattern to every attention head.
+        """Only share a sparse descriptor when every layer supports that choice."""
+        head_count = int(architecture.num_attention_heads)
+        layers = int(architecture.layers)
+        if head_count < 1 or layers < 1 or not calibration_maps:
+            return [], "uncalibrated_dense"
+        from aether.compiler.stage2_optimizer.pass8_minference import AttentionPatternClassifier
 
-        When calibration attention maps are available the real MInference
-        classifier (``AttentionPatternClassifier``) scores each head's map.
-        Without calibration data a deterministic rotation over the MInference
-        pattern taxonomy is used so every pattern class is represented; the
-        returned basis string records which path produced the plan.
-        """
-        head_count = max(1, architecture.num_attention_heads)
-        maps = calibration_maps or {}
-        if maps:
-            from aether.compiler.stage2_optimizer.pass8_minference import AttentionPatternClassifier
-
-            classifier = AttentionPatternClassifier()
-            patterns: list[dict[str, Any]] = []
-            for head in range(head_count):
-                head_map = maps.get(0, {}).get(head) or maps.get(head)
+        classifier = AttentionPatternClassifier()
+        patterns: list[dict[str, Any]] = []
+        for head in range(head_count):
+            candidates = []
+            for layer in range(layers):
+                head_map = calibration_maps.get(layer, {}).get(head)
                 if head_map is None:
-                    raise ValueError(
-                        "partial attention calibration maps: head "
-                        f"{head} has no map; refusing to mix measured and "
-                        "fabricated patterns"
-                    )
+                    raise ValueError(f"missing calibration map for layer {layer}, head {head}")
                 classified = classifier.classify_head(
-                    layer_idx=0,
-                    head_idx=head,
-                    num_layers=1,
-                    num_heads=head_count,
-                    attention_map=head_map,
+                    layer_idx=layer, head_idx=head, num_layers=layers, num_heads=head_count,
+                    seq_len=len(head_map), attention_map=head_map,
                 )
-                patterns.append({
+                candidates.append({
                     "head": head,
-                    "pattern": str(classified.pattern_type),
+                    "pattern": classified.pattern_type,
                     "sink_tokens": classified.num_sink_tokens,
                     "local_window": classified.local_window_size,
-                    "stride": 128 if classified.pattern_type == "vertical_slash" else 0,
+                    "slash_width": classified.slash_width,
+                    "block_size": classified.block_size,
+                    "block_stride": classified.block_stride,
                 })
-            return patterns, "minference_calibrated"
-
-        rotation = ("vertical_slash", "block_sparse", "a_shape")
-        patterns = []
-        for head in range(head_count):
-            pattern = rotation[head % 3]
-            patterns.append({
-                "head": head,
-                "pattern": pattern,
-                "sink_tokens": 128,
-                "local_window": 4096,
-                "stride": 128 if pattern == "vertical_slash" else 0,
-            })
-        return patterns, "deterministic_rotation_fallback"
+            # The v1 loader accepts one descriptor per head, shared by all layers.
+            # A layer-specific pattern must never be silently copied to other layers.
+            if all(candidate == candidates[0] for candidate in candidates):
+                patterns.append(candidates[0])
+            else:
+                patterns.append({"head": head, "pattern": "dense"})
+        return patterns, "minference_calibrated"
 
 
 class PruningSparsityPass(BasePass):
@@ -942,6 +943,7 @@ class PruningSparsityPass(BasePass):
                 "method": config.pruning_metric,
                 "target_sparsity": target_sparsity,
                 "masks": masks,
+                "effect": "mask_computation" if computed else "plan_only",
                 "masks_computed": computed,
                 "masks_planned_only": len(masks) - computed,
                 "sparse_kernel_targets": ["cuda_sm80", "cuda_sm90", "cuda_sm100", "cuda_sm120"],
@@ -950,9 +952,9 @@ class PruningSparsityPass(BasePass):
                 graph.set_metadata("sparsity_plan", plan)
             report = PassReport(
                 pass_name=self.name,
-                status="applied",
+                status="applied" if computed else "skipped",
                 duration_ms=(time.perf_counter() - start) * 1000,
-                nodes_affected=len(masks),
+                nodes_affected=computed,
                 details=plan,
             )
             logger.info(

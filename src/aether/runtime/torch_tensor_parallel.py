@@ -34,6 +34,7 @@ from aether.runtime.torch_engine import (
     TorchAEGEngine,
     TorchKVCache,
     execution_numerics,
+    _cache_last_logits,
     _resolve_device,
 )
 from aether.utils.logging import get_logger
@@ -834,9 +835,7 @@ class TorchTensorParallelAEGEngine(TorchAEGEngine):
             if self.final_logit_softcap:
                 projected = self._softcap(projected, self.final_logit_softcap)
             cache.length = total
-            cache.last_logits = (
-                projected[:, -1] if batched else projected[-1]
-            ).detach()
+            cache.last_logits = _cache_last_logits(projected)
         return projected, cache
 
     def forward(self, token_ids: np.ndarray | Any, cache: TorchKVCache | None = None) -> tuple[np.ndarray, TorchKVCache]:

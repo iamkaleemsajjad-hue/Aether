@@ -135,7 +135,13 @@ def _derive(measurement: dict[str, Any], batch: int, prefill_s: float | None,
     completion = int(measurement.get("completion_tokens") or 0)
     prompt_tokens = int(measurement.get("prompt_tokens") or 0)
     rows = max(int(batch), 1)
-    generated_total = completion * rows
+    uniform = measurement.get("completion_tokens_consistent", True)
+    samples = measurement.get("row_completion_samples") or []
+    totals = {sum(counts) for counts in samples}
+    generated_total = completion * rows if uniform else (totals.pop() if len(totals) == 1 else None)
+    if not uniform:
+        # No single per-request length justifies a TPOT or a decode rate.
+        completion = 0
 
     derived: dict[str, Any] = {
         "end_to_end_latency_s": end_to_end,
