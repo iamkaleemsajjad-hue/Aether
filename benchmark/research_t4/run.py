@@ -92,12 +92,11 @@ def execute(stage, work, out, cpu=False, models=None):
             out / "experiment.json",
             dict(commit=revision(), base=BASE, cpu=cpu, models=models, seed=SEED),
         )
-        if not cpu:
-            subprocess.run(
-                ["git", "worktree", "add", "--detach", str(work / "before"), BASE],
-                cwd=ROOT,
-                check=True,
-            )
+        subprocess.run(
+            ["git", "worktree", "add", "--detach", str(work / "before"), BASE],
+            cwd=ROOT,
+            check=True,
+        )
     cfg = data(out / "experiment.json")
     if cfg["commit"] != revision() or cfg["cpu"] != cpu or cfg["models"] != models:
         raise ValueError("run identity changed")
@@ -109,7 +108,7 @@ def execute(stage, work, out, cpu=False, models=None):
         ["git", "diff", "HEAD", "--", "src", "benchmark/research_t4"], cwd=ROOT
     ):
         raise ValueError("uncommitted experiment source")
-    engines = ["transformers", "manual", "aether"] if cpu else list(ENGINES) + ["prior"]
+    engines = [*ENGINES[:3], "prior"] if cpu else list(ENGINES) + ["prior"]
     if stage in ("download", "compile"):
         engines = ["aether"]
     if stage == "ablation":

@@ -11,6 +11,7 @@ from __future__ import annotations
 import importlib.metadata
 import json
 import os
+import re
 import sys
 import traceback
 from pathlib import Path
@@ -84,6 +85,29 @@ def tokenize_samples(
     return samples
 
 
+def _validate_neo_buffers(model: Any, entries: list[tuple[Path, str]]) -> set[str]:
+    """Verify legacy nonpersistent GPT-Neo masks against the loaded source model."""
+    if not entries:
+        return set()
+    import numpy as np
+    from safetensors import safe_open
+
+    if getattr(model.config, "model_type", None) != "gpt_neo":
+        raise ValueError("GPT-Neo mask outside a GPT-Neo checkpoint")
+    buffers = dict(model.named_buffers())
+    verified = set()
+    for shard, name in entries:
+        expected = buffers.get(name)
+        if expected is None or name in verified:
+            raise ValueError(f"missing or repeated HF attention buffer: {name}")
+        with safe_open(shard, framework="numpy") as handle:
+            value = handle.get_tensor(name)
+            if not np.array_equal(value, expected.detach().cpu().numpy()):
+                raise ValueError(f"HF attention buffer differs from source: {name}")
+        verified.add(name)
+    return verified
+
+
 def _hf(job: dict[str, Any], work: Path) -> dict[str, Any]:
     import numpy as np
     import torch
@@ -96,10 +120,16 @@ def _hf(job: dict[str, Any], work: Path) -> dict[str, Any]:
     source = job["source"]
     # Inspect every stored dtype before HF can silently narrow an F64 source or
     # reinterpret a pre-quantized checkpoint as an original FP32 oracle.
+    legacy_masks: list[tuple[Path, str]] = []
     for shard in SafeTensorsLoader(source).discover_files():
         with safe_open(shard, framework="numpy") as handle:
             for name in sorted(handle.keys()):
-                if handle.get_slice(name).get_dtype() not in {"F32", "F16", "BF16"}:
+                dtype = handle.get_slice(name).get_dtype()
+                if re.fullmatch(r"transformer\.h\.\d+\.attn\.attention\.bias", name) and dtype in {"BOOL", "U8"}:
+                    legacy_masks.append((Path(shard), name))
+                elif re.fullmatch(r"transformer\.h\.\d+\.attn\.attention\.masked_bias", name) and dtype == "F32":
+                    legacy_masks.append((Path(shard), name))
+                elif dtype not in {"F32", "F16", "BF16"}:
                     raise ValueError(
                         f"HF quality reference requires floating source weights: {name}"
                     )
@@ -115,6 +145,10 @@ def _hf(job: dict[str, Any], work: Path) -> dict[str, Any]:
     if not isinstance(loaded, tuple) or len(loaded) != 2:
         raise ValueError("HF loader did not return model and loading evidence")
     model, loading = loaded
+    verified = _validate_neo_buffers(model, legacy_masks)
+    if verified and isinstance(loading, dict) and isinstance(loading.get("unexpected_keys"), list):
+        loading = dict(loading)
+        loading["unexpected_keys"] = [key for key in loading["unexpected_keys"] if key not in verified]
     if not isinstance(loading, dict) or any(
         loading.get(key)
         for key in ("missing_keys", "unexpected_keys", "mismatched_keys", "error_msgs")

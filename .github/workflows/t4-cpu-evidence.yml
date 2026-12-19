@@ -1,4 +1,5 @@
 name: Pinned checkpoint CPU evidence
+# Every run includes all three original revisions, including legacy GPT-Neo masks.
 on:
   workflow_dispatch:
   push:
@@ -16,6 +17,8 @@ jobs:
         model: [smol, qwen, neo]
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -48,6 +51,6 @@ jobs:
           for w in workers:
               if w['status'] != 'ok':
                   print(w.get('error','check log')[-1500:])
-          assert len(workers)==11 and all(w['status']=='ok' for w in workers)
-          assert len(checks)==3 and all(v['passed'] for v in checks.values())
+          assert len(workers)==14 and all(w['status']=='ok' for w in workers)
+          assert len(checks)==4 and all(v['passed'] for v in checks.values())
           PY

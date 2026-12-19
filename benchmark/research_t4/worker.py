@@ -99,7 +99,11 @@ def run(job, record, commit):
     meter = t.Meter()
     try:
         with meter:
-            impl = load()
+            if stage == "kernel" and not cpu:
+                path = out / "kernel_profiles" / f"{model}-{engine}"
+                impl, record["load_profile"] = t.profile(load, path / "load.json")
+            else:
+                impl = load()
     finally:
         record["loading"] = meter.result
     record["engine_info"] = impl.metadata()
