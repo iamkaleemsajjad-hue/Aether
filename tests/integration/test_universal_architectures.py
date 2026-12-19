@@ -67,7 +67,11 @@ def test_static_control_has_same_greedy_ids_and_no_stale_slots(tmp_path, family,
         monkeypatch.setattr(torch, "compile", lambda f, **kwargs: f)
         subject = HF(tmp_path, "cpu", variant="inductor", static_capacity=12)
         assert subject.generate(ids, 8) == expected
+        pointer = subject.generation_cache.layers[0].keys.data_ptr()
+        _, branch = subject.step(ids)
+        assert branch[0].layers[0].keys.data_ptr() != pointer
         assert subject.generate(ids[::-1], 8) == manual.generate(ids[::-1], 8)
+        assert subject.generation_cache.layers[0].keys.data_ptr() == pointer
         assert subject.generate(ids, 8) == expected
         with pytest.raises(ValueError, match="capacity"):
             subject.generate(ids, 10)

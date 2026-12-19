@@ -21,6 +21,7 @@ class HF:
         self.manual = self.variant != "transformers"
         self.compiled = self.variant == "inductor"
         self.static_capacity = static_capacity
+        self.generation_cache = None
         if static_capacity is not None and (not self.compiled or static_capacity < 1):
             raise ValueError("static capacity requires an explicit Inductor workload")
         options = {"attn_implementation": "eager"} if self.variant == "reference" else {}
@@ -96,7 +97,7 @@ class HF:
             raise RuntimeError("reference requested eager attention but got a different backend")
         return dict(
             generation=self.variant,
-            cache=f"static {self.static_capacity}, fresh per request"
+            cache=f"static {self.static_capacity}, reset to empty per request"
             if self.static_capacity
             else "model default, fresh per request",
             precision=dtypes[0].split(".")[-1],
@@ -119,7 +120,7 @@ class HF:
                 raise ValueError("sequence exceeds the compiled control's KV capacity")
             if cache is None:
                 cache = StaticCache(config=self.model.config, max_cache_len=self.static_capacity)
-            else:
+            elif past:
                 call = self.compiled_decode
             width = self.static_capacity
             extra["cache_position"] = torch.arange(past, past + n, device=self.device)
@@ -154,6 +155,21 @@ class HF:
             )
             return out[:, len(prompt) :].tolist()
         cache = None
+        if self.static_capacity:
+            from transformers import StaticCache
+
+            # StaticLayer marks tensor addresses as fixed. Allocating a different
+            # cache per request invalidates Dynamo guards even at the same shape.
+            # This pool belongs to serial generation only. Independent step()
+            # histories (cached and fresh prefix checks) never alias it.
+            if self.generation_cache is None or self.generation_batch != batch:
+                self.generation_cache = StaticCache(
+                    config=self.model.config, max_cache_len=self.static_capacity
+                )
+                self.generation_batch = batch
+            else:
+                self.generation_cache.reset()
+            cache = self.generation_cache
         past = 0
         tokens = []
         for _ in range(count):
