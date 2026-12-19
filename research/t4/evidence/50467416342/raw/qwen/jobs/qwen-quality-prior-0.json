@@ -1,0 +1,11 @@
+{
+  "work": "/home/runner/work/_temp/t4",
+  "out": "/home/runner/work/_temp/results",
+  "model": "qwen",
+  "stage": "quality",
+  "engine": "prior",
+  "block": 0,
+  "cpu": true,
+  "record": "/home/runner/work/_temp/results/records/qwen-quality-prior-0.json",
+  "commit": "f49e073e8832fe8ace6cd9c55c36af42914e1e4a"
+}

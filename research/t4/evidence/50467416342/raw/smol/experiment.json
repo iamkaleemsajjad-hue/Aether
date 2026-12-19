@@ -1,0 +1,9 @@
+{
+  "commit": "f49e073e8832fe8ace6cd9c55c36af42914e1e4a",
+  "base": "27426ab520bd0ff6ee67bb755fe9fb02acee0206",
+  "cpu": true,
+  "models": [
+    "smol"
+  ],
+  "seed": 1234
+}

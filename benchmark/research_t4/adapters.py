@@ -211,8 +211,11 @@ class Aether:
 
 class Optimized:
     def __init__(self, path: Path, device):
+        import json
+
         from vllm import LLM
 
+        self.vocab_size = int(json.loads((path / "config.json").read_text())["vocab_size"])
         self.llm = LLM(
             model=str(path),
             tokenizer=str(path),
@@ -227,7 +230,7 @@ class Optimized:
             seed=SEED,
             disable_log_stats=True,
             generation_config="vllm",
-            max_logprobs=-1,
+            max_logprobs=self.vocab_size,
         )
         self.device = device
 
@@ -280,7 +283,43 @@ class Optimized:
 
     def log_probs(self, ids):
         """One distribution at a time prevents a prompt x vocab Python dictionary."""
-        row = self.request(ids, 1, 1, logprobs=-1)[0].outputs[0].logprobs[0]
-        if set(row) != set(range(len(row))):
+        row = self.request(ids, 1, 1, logprobs=self.vocab_size)[0].outputs[0].logprobs[0]
+        if set(row) != set(range(self.vocab_size)):
             raise ValueError("truncated distribution")
         return np.array([row[i].logprob for i in range(len(row))], dtype=np.float64)
+
+    def trace_logits(self, prompt, count):
+        """Capture real logits before the sampler, only in a disposable quality worker."""
+
+        def install(model):
+            original = model.compute_logits
+            model._study_original = original
+            model._study_rows = []
+
+            def observe(*args, **kwargs):
+                raw = original(*args, **kwargs)
+                if raw is not None:
+                    model._study_rows.append(
+                        raw.detach().reshape(-1, raw.shape[-1])[-1].float().cpu().clone()
+                    )
+                return raw
+
+            model.compute_logits = observe
+            return True
+
+        def remove(model):
+            model.compute_logits = model._study_original
+            rows = model._study_rows
+            del model._study_original, model._study_rows
+            return [x.numpy() for x in rows]
+
+        self.llm.apply_model(install)
+        try:
+            ids = self.generate(prompt, count)[0]
+        finally:
+            rows = self.llm.apply_model(remove)[0]
+        if len(rows) != count or any(len(row) != self.vocab_size for row in rows):
+            raise ValueError("vLLM did not expose one raw vocabulary row per ID")
+        if ids != [int(x.argmax()) for x in rows]:
+            raise ValueError("captured vLLM rows disagree with the sampler")
+        return ids, rows

@@ -1,0 +1,37 @@
+{
+  "work": "/home/runner/work/_temp/t4",
+  "out": "/home/runner/work/_temp/results",
+  "model": "neo",
+  "stage": "quality",
+  "engine": "aether",
+  "block": 0,
+  "cpu": true,
+  "record": "/home/runner/work/_temp/results/records/neo-quality-aether-0.json",
+  "commit": "f49e073e8832fe8ace6cd9c55c36af42914e1e4a",
+  "status": "ok",
+  "pid": 2325,
+  "revision": "41ffbc30deb85c1f54a12f95dccc197642cf8752",
+  "source_digest": "4047d45b6821c18c37f228ad4eced348cff0b3f6dbff9f30917fb7017dc8a676",
+  "aether_revision": "f49e073e8832fe8ace6cd9c55c36af42914e1e4a",
+  "artifact_digest": "13e06d8a7c5c5ff2dce4283d5e6530ce9a74f0bced0adfe57eabf02893c95c2d",
+  "loading": {
+    "seconds": 1.7673375910000004,
+    "before": {
+      "rss": 296034304
+    },
+    "after": {
+      "rss": 1733345280
+    },
+    "peak_rss": 1771016192,
+    "tree_rss_upper": 1789218816,
+    "samples": 82,
+    "nvml_samples": [],
+    "nvml_error": null
+  },
+  "engine_info": {
+    "precision": "float32",
+    "device": "cpu",
+    "model": "CPUExecutionEngine",
+    "kernels": "NativeCPUKernels"
+  }
+}

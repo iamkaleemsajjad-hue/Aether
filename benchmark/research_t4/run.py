@@ -101,7 +101,7 @@ def execute(stage, work, out, cpu=False, models=None):
     if cfg["commit"] != revision() or cfg["cpu"] != cpu or cfg["models"] != models:
         raise ValueError("run identity changed")
     if not cpu and data(out / "environment.json")["gpu"]["uuid"] != os.environ.get(
-        "CUDA_VISIBLE_DEVICES"
+        "T4_UUID", os.environ.get("CUDA_VISIBLE_DEVICES")
     ):
         raise ValueError("physical device changed")
     if subprocess.check_output(
@@ -128,7 +128,7 @@ def execute(stage, work, out, cpu=False, models=None):
         for model in models:
             for engine in engines:
                 for size in [32] if cpu else [32, 256, 1024]:
-                    base = work / "traces" / model
+                    base = out / "traces" / model
                     key = f"{model}/{engine}/{size}"
                     try:
                         checks[key] = compare(

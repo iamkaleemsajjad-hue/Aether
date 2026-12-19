@@ -1,0 +1,200 @@
+{
+  "work": "/home/runner/work/_temp/t4",
+  "out": "/home/runner/work/_temp/results",
+  "model": "qwen",
+  "stage": "time",
+  "engine": "transformers",
+  "block": 0,
+  "cpu": true,
+  "record": "/home/runner/work/_temp/results/records/qwen-time-transformers-0.json",
+  "commit": "f49e073e8832fe8ace6cd9c55c36af42914e1e4a",
+  "status": "ok",
+  "pid": 2426,
+  "revision": "c1899de289a04d12100db370d81485cdf75e47ca",
+  "source_digest": "0ec3cf85e1f520bcf94e0c23528f154c9b5d5eb3af629d1ead2d697b4d7ef059",
+  "loading": {
+    "seconds": 2.3396438540000304,
+    "before": {
+      "rss": 281722880
+    },
+    "after": {
+      "rss": 2788126720
+    },
+    "peak_rss": 4786819072,
+    "tree_rss_upper": 4786819072,
+    "samples": 52,
+    "nvml_samples": [],
+    "nvml_error": null
+  },
+  "engine_info": {
+    "precision": "float32",
+    "device": "cpu",
+    "model": "Qwen3ForCausalLM",
+    "resolved_attention": "sdpa",
+    "last_only": true,
+    "weight_bytes": 2384199680
+  },
+  "cells": [
+    {
+      "batch": 1,
+      "prompt": 32,
+      "output": 8,
+      "samples": [
+        {
+          "ms": 1324.370036,
+          "ids": [
+            [
+              279,
+              7286,
+              315,
+              4938,
+              13,
+              576,
+              4401,
+              315
+            ]
+          ]
+        },
+        {
+          "ms": 1332.940586,
+          "ids": [
+            [
+              279,
+              7286,
+              315,
+              4938,
+              13,
+              576,
+              4401,
+              315
+            ]
+          ]
+        },
+        {
+          "ms": 1330.973342,
+          "ids": [
+            [
+              279,
+              7286,
+              315,
+              4938,
+              13,
+              576,
+              4401,
+              315
+            ]
+          ]
+        }
+      ],
+      "status": "ok",
+      "process_first_request": true,
+      "cold_shape": {
+        "ms": 1311.430232,
+        "ids": [
+          [
+            279,
+            7286,
+            315,
+            4938,
+            13,
+            576,
+            4401,
+            315
+          ]
+        ]
+      },
+      "warmups": [
+        {
+          "ms": 1329.463012,
+          "ids": [
+            [
+              279,
+              7286,
+              315,
+              4938,
+              13,
+              576,
+              4401,
+              315
+            ]
+          ]
+        }
+      ],
+      "one_token": [
+        {
+          "ms": 331.737008,
+          "ids": [
+            [
+              279
+            ]
+          ]
+        },
+        {
+          "ms": 356.216881,
+          "ids": [
+            [
+              279
+            ]
+          ]
+        },
+        {
+          "ms": 330.672134,
+          "ids": [
+            [
+              279
+            ]
+          ]
+        }
+      ],
+      "prefill_with_host_logits_ms": 330.007145,
+      "cached_step_with_host_logits_ms": [
+        142.659598,
+        140.745539,
+        144.812992,
+        141.300532,
+        142.060309,
+        141.581659,
+        143.338455
+      ],
+      "probe": {
+        "ms": 1362.389295,
+        "ids": [
+          [
+            279,
+            7286,
+            315,
+            4938,
+            13,
+            576,
+            4401,
+            315
+          ]
+        ]
+      },
+      "memory": {
+        "seconds": 1.3624986069999636,
+        "before": {
+          "rss": 2818588672
+        },
+        "after": {
+          "rss": 2818600960
+        },
+        "peak_rss": 2818605056,
+        "tree_rss_upper": 2818605056,
+        "samples": 57,
+        "nvml_samples": [],
+        "nvml_error": null
+      },
+      "phases": {
+        "prefill": {
+          "rss": 2820370432
+        },
+        "kv_storage_bytes": 8945664,
+        "traced_peak_bytes": 70984,
+        "decode": {
+          "rss": 2825408512
+        }
+      }
+    }
+  ]
+}

@@ -48,12 +48,13 @@ class Meter:
         self.peak = self.tree_peak = self.samples = 0
         self.nvml = None
         self.gpu = []
-        if os.environ.get("CUDA_VISIBLE_DEVICES", "").startswith("GPU-"):
+        selected = os.environ.get("T4_UUID", os.environ.get("CUDA_VISIBLE_DEVICES", ""))
+        if os.environ.get("CUDA_VISIBLE_DEVICES") and selected.startswith("GPU-"):
             try:
                 import pynvml as nv
 
                 nv.nvmlInit()
-                self.handle = nv.nvmlDeviceGetHandleByUUID(os.environ["CUDA_VISIBLE_DEVICES"])
+                self.handle = nv.nvmlDeviceGetHandleByUUID(selected)
                 self.nvml = nv
             except Exception as exc:
                 self.nvml_error = repr(exc)

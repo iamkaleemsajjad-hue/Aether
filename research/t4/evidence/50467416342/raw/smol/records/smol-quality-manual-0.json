@@ -1,0 +1,37 @@
+{
+  "work": "/home/runner/work/_temp/t4",
+  "out": "/home/runner/work/_temp/results",
+  "model": "smol",
+  "stage": "quality",
+  "engine": "manual",
+  "block": 0,
+  "cpu": true,
+  "record": "/home/runner/work/_temp/results/records/smol-quality-manual-0.json",
+  "commit": "f49e073e8832fe8ace6cd9c55c36af42914e1e4a",
+  "status": "ok",
+  "pid": 2300,
+  "revision": "12fd25f77366fa6b3b4b768ec3050bf629380bac",
+  "source_digest": "6e652daccf478a2e29aeb4da9a984a4cfc9d493f77736ef7043e4ad0d4ec1b37",
+  "loading": {
+    "seconds": 1.8067429550000043,
+    "before": {
+      "rss": 282443776
+    },
+    "after": {
+      "rss": 939610112
+    },
+    "peak_rss": 1148571648,
+    "tree_rss_upper": 1148571648,
+    "samples": 29,
+    "nvml_samples": [],
+    "nvml_error": null
+  },
+  "engine_info": {
+    "precision": "float32",
+    "device": "cpu",
+    "model": "LlamaForCausalLM",
+    "resolved_attention": "sdpa",
+    "last_only": true,
+    "weight_bytes": 538060032
+  }
+}

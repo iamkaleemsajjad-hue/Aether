@@ -1,0 +1,11 @@
+{
+  "work": "/home/runner/work/_temp/t4",
+  "out": "/home/runner/work/_temp/results",
+  "model": "smol",
+  "stage": "kernel",
+  "engine": "manual",
+  "block": 0,
+  "cpu": true,
+  "record": "/home/runner/work/_temp/results/records/smol-kernel-manual-0.json",
+  "commit": "224c660c90d07176162bc531bf60a7cd28721a53"
+}

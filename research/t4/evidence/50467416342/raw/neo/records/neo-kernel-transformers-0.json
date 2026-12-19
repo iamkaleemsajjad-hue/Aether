@@ -1,0 +1,97 @@
+{
+  "work": "/home/runner/work/_temp/t4",
+  "out": "/home/runner/work/_temp/results",
+  "model": "neo",
+  "stage": "kernel",
+  "engine": "transformers",
+  "block": 0,
+  "cpu": true,
+  "record": "/home/runner/work/_temp/results/records/neo-kernel-transformers-0.json",
+  "commit": "f49e073e8832fe8ace6cd9c55c36af42914e1e4a",
+  "status": "ok",
+  "pid": 2444,
+  "revision": "41ffbc30deb85c1f54a12f95dccc197642cf8752",
+  "source_digest": "4047d45b6821c18c37f228ad4eced348cff0b3f6dbff9f30917fb7017dc8a676",
+  "loading": {
+    "seconds": 1.7020113079999533,
+    "before": {
+      "rss": 282529792
+    },
+    "after": {
+      "rss": 914886656
+    },
+    "peak_rss": 914886656,
+    "tree_rss_upper": 914886656,
+    "samples": 29,
+    "nvml_samples": [],
+    "nvml_error": null
+  },
+  "engine_info": {
+    "precision": "float32",
+    "device": "cpu",
+    "model": "GPTNeoForCausalLM",
+    "resolved_attention": "eager",
+    "last_only": false,
+    "weight_bytes": 1423192064
+  },
+  "profile": {
+    "events": {
+      "aether-study/generation": 1,
+      "aether-study/prefill": 1,
+      "aether-study/attention": 192,
+      "aether-study/q_proj": 192,
+      "aether-study/k_proj": 192,
+      "aether-study/v_proj": 192,
+      "aether-study/mlp": 192,
+      "aether-study/lm_head": 8,
+      "aether-study/decode": 7
+    },
+    "sum_us": {
+      "aether-study/generation": 1178242.044,
+      "aether-study/prefill": 688968.211,
+      "aether-study/attention": 419849.276,
+      "aether-study/q_proj": 71313.321,
+      "aether-study/k_proj": 68152.90500000001,
+      "aether-study/v_proj": 67404.49000000002,
+      "aether-study/mlp": 577634.7120000002,
+      "aether-study/lm_head": 144592.39700000003,
+      "aether-study/decode": 482825.24799999996
+    },
+    "kernels_visible": false,
+    "launch_start_intervals_us": [],
+    "positive_cpu_self_bytes": {
+      "aten::empty": 78575226,
+      "aten::empty_like": 1036,
+      "aten::empty_strided": 2160240,
+      "aten::cumsum": 18656,
+      "aten::sub": 18656,
+      "aten::ge": 16,
+      "aten::eq": 69444,
+      "aten::index_select": 2154496,
+      "aten::full": 2,
+      "aten::triu": 262144,
+      "aten::arange": 6248,
+      "aten::resize_": 10360,
+      "aten::gt": 67356,
+      "aten::_to_copy": 352,
+      "aten::add": 363337280,
+      "aten::native_layer_norm": 25872,
+      "aten::mm": 130432220,
+      "aten::cat": 408191552,
+      "aten::bmm": 129312768,
+      "aten::where": 103458816,
+      "aten::_softmax": 103458816,
+      "aten::addmm": 155123712,
+      "aten::mul": 413661452,
+      "aten::pow": 103415808,
+      "aten::tanh": 103415808,
+      "aten::argmax": 64,
+      "aten::bitwise_or": 8,
+      "aten::bitwise_not": 8,
+      "aten::bitwise_and": 16,
+      "aten::max": 8,
+      "aten::index": 56
+    },
+    "trace": "generation.json.gz"
+  }
+}

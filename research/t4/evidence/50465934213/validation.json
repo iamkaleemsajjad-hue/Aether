@@ -1,0 +1,9 @@
+{
+  "issues": [
+    "('neo', 'compile', 'aether', 0): er/numerical_admission.py\", line 399, in numerical_admission\n    raise CompilationError(\naether.core.exceptions.CompilationError: Mandatory numerical quality admission could not complete: numerical quality hf failed: ValueError: HF quality reference requires floating source weights: transformer.h.0.attn.attention.bias\n",
+    "('neo', 'kernel', 'aether', 0): last):\n  File \"/home/runner/work/Aether/Aether/benchmark/research_t4/worker.py\", line 229, in main\n    run(job, record, commit)\n  File \"/home/runner/work/Aether/Aether/benchmark/research_t4/worker.py\", line 80, in run\n    raise RuntimeError(\"no admitted AEG for this model\")\nRuntimeError: no admitted AEG for this model\n",
+    "('neo', 'quality', 'aether', 0): last):\n  File \"/home/runner/work/Aether/Aether/benchmark/research_t4/worker.py\", line 229, in main\n    run(job, record, commit)\n  File \"/home/runner/work/Aether/Aether/benchmark/research_t4/worker.py\", line 80, in run\n    raise RuntimeError(\"no admitted AEG for this model\")\nRuntimeError: no admitted AEG for this model\n",
+    "('neo', 'time', 'aether', 0): last):\n  File \"/home/runner/work/Aether/Aether/benchmark/research_t4/worker.py\", line 229, in main\n    run(job, record, commit)\n  File \"/home/runner/work/Aether/Aether/benchmark/research_t4/worker.py\", line 80, in run\n    raise RuntimeError(\"no admitted AEG for this model\")\nRuntimeError: no admitted AEG for this model\n",
+    "neo/aether/1/32/8: timing absent or failed"
+  ]
+}

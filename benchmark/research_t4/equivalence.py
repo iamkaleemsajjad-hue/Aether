@@ -89,6 +89,24 @@ def capture(engine, prompt, labels, dest):
         raise ValueError("short greedy sequence")
     raw = hasattr(engine, "step")
     save(dest / "ids.json", dict(prompt=prompt, labels=labels, ids=ids, raw=raw))
+    if hasattr(engine, "trace_logits"):
+        try:
+            replay, free = engine.trace_logits(prompt, len(ids))
+            if replay != ids:
+                raise ValueError("instrumented decode differs from ordinary greedy IDs")
+            for i, row in enumerate(free):
+                np.save(dest / f"free{i}.npy", row)
+                _, forced = engine.trace_logits(prompt + labels[:i], 1)
+                _, fresh = engine.trace_logits(prompt + ids[:i], 1)
+                np.save(dest / f"teacher{i}.npy", forced[0])
+                np.save(dest / f"fresh{i}.npy", fresh[0])
+            save(
+                dest / "ids.json",
+                dict(prompt=prompt, labels=labels, ids=ids, raw=True, cache_history="free"),
+            )
+            return
+        except Exception as exc:
+            save(dest / "hook_failure.json", {"error": repr(exc)})
     for tag, targets in [("teacher", labels), ("free", ids)]:
         cache = None
         for i in range(len(targets)):
@@ -128,11 +146,13 @@ def compare(ref, dest):
             ]
         )
     if b["raw"]:
-        for path, label in [(ref, "source_cache"), (dest, "candidate_cache")]:
+        for path, label, trace in [(ref, "source_cache", a), (dest, "candidate_cache", b)]:
+            tag = trace.get("cache_history", "teacher")
+            sequence = trace["ids"] if tag == "free" else trace["labels"]
             reports[label] = summarize(
                 [
-                    metrics(row(path, "fresh", i), row(path, "teacher", i), t)
-                    for i, t in enumerate(a["labels"])
+                    metrics(row(path, "fresh", i), row(path, tag, i), t)
+                    for i, t in enumerate(sequence)
                 ]
             )
     return dict(
@@ -142,6 +162,10 @@ def compare(ref, dest):
         greedy_agreement=sum(x == y for x, y in zip(left, right)) / len(left),
         first_divergence=divergence,
         full_logits_available=b["raw"],
+        cache_history=b.get("cache_history", "teacher" if b["raw"] else None),
+        capture_issue=data(dest / "hook_failure.json")
+        if (dest / "hook_failure.json").exists()
+        else None,
         passed=left == right and all(r["passed"] for r in reports.values()),
         reports=reports,
     )

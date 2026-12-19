@@ -1,0 +1,200 @@
+{
+  "work": "/home/runner/work/_temp/t4",
+  "out": "/home/runner/work/_temp/results",
+  "model": "smol",
+  "stage": "time",
+  "engine": "aether",
+  "block": 0,
+  "cpu": true,
+  "record": "/home/runner/work/_temp/results/records/smol-time-aether-0.json",
+  "commit": "224c660c90d07176162bc531bf60a7cd28721a53",
+  "status": "ok",
+  "pid": 2560,
+  "revision": "12fd25f77366fa6b3b4b768ec3050bf629380bac",
+  "source_digest": "6e652daccf478a2e29aeb4da9a984a4cfc9d493f77736ef7043e4ad0d4ec1b37",
+  "aether_revision": "224c660c90d07176162bc531bf60a7cd28721a53",
+  "artifact_digest": "592f9a549d0c874fd503e2a79c9a67076acd52f02e9215774577000e838b5fbd",
+  "loading": {
+    "seconds": 1.1919812200000024,
+    "before": {
+      "rss": 295718912
+    },
+    "after": {
+      "rss": 844922880
+    },
+    "peak_rss": 849698816,
+    "tree_rss_upper": 899178496,
+    "samples": 48,
+    "nvml_samples": [],
+    "nvml_error": null
+  },
+  "engine_info": {
+    "precision": "float32",
+    "device": "cpu",
+    "model": "CPUExecutionEngine",
+    "kernels": "NativeCPUKernels"
+  },
+  "cells": [
+    {
+      "batch": 1,
+      "prompt": 32,
+      "output": 8,
+      "samples": [
+        {
+          "ms": 328.067884,
+          "ids": [
+            [
+              20270,
+              30,
+              378,
+              808,
+              5530,
+              592,
+              2724,
+              288
+            ]
+          ]
+        },
+        {
+          "ms": 330.700555,
+          "ids": [
+            [
+              20270,
+              30,
+              378,
+              808,
+              5530,
+              592,
+              2724,
+              288
+            ]
+          ]
+        },
+        {
+          "ms": 328.752452,
+          "ids": [
+            [
+              20270,
+              30,
+              378,
+              808,
+              5530,
+              592,
+              2724,
+              288
+            ]
+          ]
+        }
+      ],
+      "status": "ok",
+      "process_first_request": true,
+      "cold_shape": {
+        "ms": 450.329268,
+        "ids": [
+          [
+            20270,
+            30,
+            378,
+            808,
+            5530,
+            592,
+            2724,
+            288
+          ]
+        ]
+      },
+      "warmups": [
+        {
+          "ms": 476.957727,
+          "ids": [
+            [
+              20270,
+              30,
+              378,
+              808,
+              5530,
+              592,
+              2724,
+              288
+            ]
+          ]
+        }
+      ],
+      "one_token": [
+        {
+          "ms": 142.730506,
+          "ids": [
+            [
+              20270
+            ]
+          ]
+        },
+        {
+          "ms": 143.116718,
+          "ids": [
+            [
+              20270
+            ]
+          ]
+        },
+        {
+          "ms": 142.051827,
+          "ids": [
+            [
+              20270
+            ]
+          ]
+        }
+      ],
+      "prefill_with_host_logits_ms": 115.158777,
+      "cached_step_with_host_logits_ms": [
+        25.655948,
+        24.784118,
+        25.69436,
+        25.440715,
+        30.360153,
+        25.75898,
+        25.532497
+      ],
+      "probe": {
+        "ms": 354.475865,
+        "ids": [
+          [
+            20270,
+            30,
+            378,
+            808,
+            5530,
+            592,
+            2724,
+            288
+          ]
+        ]
+      },
+      "memory": {
+        "seconds": 0.3558634199999915,
+        "before": {
+          "rss": 847040512
+        },
+        "after": {
+          "rss": 847081472
+        },
+        "peak_rss": 847085568,
+        "tree_rss_upper": 847085568,
+        "samples": 13,
+        "nvml_samples": [],
+        "nvml_error": null
+      },
+      "phases": {
+        "prefill": {
+          "rss": 847085568
+        },
+        "kv_storage_bytes": 1843200,
+        "traced_peak_bytes": 3283884,
+        "decode": {
+          "rss": 847085568
+        }
+      }
+    }
+  ]
+}

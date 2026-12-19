@@ -1,0 +1,37 @@
+{
+  "work": "/home/runner/work/_temp/t4",
+  "out": "/home/runner/work/_temp/results",
+  "model": "smol",
+  "stage": "quality",
+  "engine": "prior",
+  "block": 0,
+  "cpu": true,
+  "record": "/home/runner/work/_temp/results/records/smol-quality-prior-0.json",
+  "commit": "f49e073e8832fe8ace6cd9c55c36af42914e1e4a",
+  "status": "ok",
+  "pid": 2330,
+  "revision": "12fd25f77366fa6b3b4b768ec3050bf629380bac",
+  "source_digest": "6e652daccf478a2e29aeb4da9a984a4cfc9d493f77736ef7043e4ad0d4ec1b37",
+  "aether_revision": "27426ab520bd0ff6ee67bb755fe9fb02acee0206",
+  "artifact_digest": "3535175ee173699d96bbef4f0eaceb89523198d9616d2ed25d91c48054953dce",
+  "loading": {
+    "seconds": 1.016483829000009,
+    "before": {
+      "rss": 299659264
+    },
+    "after": {
+      "rss": 850472960
+    },
+    "peak_rss": 855343104,
+    "tree_rss_upper": 906604544,
+    "samples": 45,
+    "nvml_samples": [],
+    "nvml_error": null
+  },
+  "engine_info": {
+    "precision": "float32",
+    "device": "cpu",
+    "model": "CPUExecutionEngine",
+    "kernels": "NativeCPUKernels"
+  }
+}

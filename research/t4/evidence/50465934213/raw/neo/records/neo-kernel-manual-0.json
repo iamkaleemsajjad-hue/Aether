@@ -1,0 +1,88 @@
+{
+  "work": "/home/runner/work/_temp/t4",
+  "out": "/home/runner/work/_temp/results",
+  "model": "neo",
+  "stage": "kernel",
+  "engine": "manual",
+  "block": 0,
+  "cpu": true,
+  "record": "/home/runner/work/_temp/results/records/neo-kernel-manual-0.json",
+  "commit": "224c660c90d07176162bc531bf60a7cd28721a53",
+  "status": "ok",
+  "pid": 2417,
+  "revision": "41ffbc30deb85c1f54a12f95dccc197642cf8752",
+  "source_digest": "4047d45b6821c18c37f228ad4eced348cff0b3f6dbff9f30917fb7017dc8a676",
+  "loading": {
+    "seconds": 1.8511041669999884,
+    "before": {
+      "rss": 282423296
+    },
+    "after": {
+      "rss": 913895424
+    },
+    "peak_rss": 913895424,
+    "tree_rss_upper": 913895424,
+    "samples": 31,
+    "nvml_samples": [],
+    "nvml_error": null
+  },
+  "engine_info": {
+    "precision": "float32",
+    "device": "cpu",
+    "model": "GPTNeoForCausalLM",
+    "resolved_attention": "eager",
+    "last_only": false,
+    "weight_bytes": 1423192064
+  },
+  "profile": {
+    "events": {
+      "aether-study/generation": 1,
+      "aether-study/prefill": 1,
+      "aether-study/attention": 192,
+      "aether-study/q_proj": 192,
+      "aether-study/k_proj": 192,
+      "aether-study/v_proj": 192,
+      "aether-study/mlp": 192,
+      "aether-study/lm_head": 8,
+      "aether-study/decode": 7
+    },
+    "sum_us": {
+      "aether-study/generation": 1786590.266,
+      "aether-study/prefill": 1238887.23,
+      "aether-study/attention": 578031.5669999999,
+      "aether-study/q_proj": 109637.57900000003,
+      "aether-study/k_proj": 107135.03600000001,
+      "aether-study/v_proj": 107005.41100000002,
+      "aether-study/mlp": 895724.3530000005,
+      "aether-study/lm_head": 279190.26099999994,
+      "aether-study/decode": 543045.395
+    },
+    "kernels_visible": false,
+    "launch_start_intervals_us": [],
+    "positive_cpu_self_bytes": {
+      "aten::empty": 78566960,
+      "aten::arange": 6200,
+      "aten::resize_": 14616,
+      "aten::index_select": 2154496,
+      "aten::full": 1052,
+      "aten::triu": 262144,
+      "aten::gt": 67356,
+      "aten::_to_copy": 276,
+      "aten::empty_strided": 549980,
+      "aten::add": 363336124,
+      "aten::eq": 67332,
+      "aten::native_layer_norm": 44280,
+      "aten::mm": 130432220,
+      "aten::cat": 408158272,
+      "aten::bmm": 129312768,
+      "aten::where": 103458816,
+      "aten::_softmax": 103458816,
+      "aten::addmm": 155123712,
+      "aten::mul": 413661320,
+      "aten::pow": 103415808,
+      "aten::tanh": 103415808,
+      "aten::argmax": 64
+    },
+    "trace": "generation.json.gz"
+  }
+}

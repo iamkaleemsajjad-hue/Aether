@@ -1,0 +1,44 @@
+2026-12-19 08:52:07 [info     ] Aether compiler initialized    aether_version=1.3.0 optimization_level=2 targets=['cpu_avx2']
+2026-12-19 08:52:40 [info     ] Numerical quality worker hf: seconds=32.285376 worker_peak_rss=2118832128 tree_peak_rss=2118832128 available_min=14506254336 estimated_reserve=6644096496 identity={'create_time': 1797670327.66, 'pid': 2265}
+2026-12-19 08:52:41 [info     ] Starting compilation           architecture=gpt_family model_id=neo params_billion=0.454165504
+2026-12-19 08:52:41 [info     ] Ingestion pipeline initialized
+2026-12-19 08:52:41 [info     ] Ingesting model /home/runner/work/_temp/t4/sources/neo (format: safetensors)
+2026-12-19 08:52:41 [info     ] Ingesting SafeTensors weights for 0.454165504B model
+2026-12-19 08:52:41 [info     ] Built graph with 223 nodes, 271 edges
+2026-12-19 08:52:42 [info     ] Loaded SafeTensors             path=/home/runner/work/_temp/t4/sources/neo tensors=364
+2026-12-19 08:52:44 [info     ] Attached 148/364 weight tensors to graph nodes
+2026-12-19 08:52:45 [debug    ] Pass 'operator_fusion' skipped (disabled)
+2026-12-19 08:52:45 [debug    ] Pass 'sensitivity_analysis' skipped (disabled)
+2026-12-19 08:52:45 [info     ] Running pass: precision_assignment
+2026-12-19 08:52:45 [info     ] Pass 3: Assigned precision to 26 layers
+2026-12-19 08:52:45 [debug    ] Pass 'kv_cache_structuring' skipped (disabled)
+2026-12-19 08:52:45 [debug    ] Pass 'moe_routing' skipped (disabled)
+2026-12-19 08:52:45 [debug    ] Pass 'parallelism_discovery' skipped (disabled)
+2026-12-19 08:52:45 [debug    ] Pass 'reasoning_graph' skipped (disabled)
+2026-12-19 08:52:45 [debug    ] Pass 'sparse_attention' skipped (disabled)
+2026-12-19 08:52:45 [debug    ] Pass 'pruning_sparsity' skipped (disabled)
+2026-12-19 08:52:45 [debug    ] Pass 'mtp_head_compilation' skipped (disabled)
+2026-12-19 08:52:45 [debug    ] Pass 'grammar_constraint_compilation' skipped (disabled)
+2026-12-19 08:52:45 [debug    ] Pass 'model_merging' skipped (disabled)
+2026-12-19 08:52:45 [debug    ] Pass 'ttt_fast_weight_injection' skipped (disabled)
+2026-12-19 08:52:45 [debug    ] Pass 'semantic_kv_compression' skipped (disabled)
+2026-12-19 08:52:45 [debug    ] Pass 'cross_layer_kv_sharing' skipped (disabled)
+2026-12-19 08:52:45 [debug    ] Pass 'green_energy_compilation' skipped (disabled)
+2026-12-19 08:52:45 [debug    ] Pass 'tee_kernel_wrapping' skipped (disabled)
+2026-12-19 08:52:45 [debug    ] Pass 'mdlm_drafter_compilation' skipped (disabled)
+2026-12-19 08:52:45 [debug    ] Pass 'sub2bit_quantization' skipped (disabled)
+2026-12-19 08:52:45 [debug    ] Pass 'video_token_compression' skipped (disabled)
+2026-12-19 08:52:45 [debug    ] Pass 'advanced_peft_compilation' skipped (disabled)
+2026-12-19 08:52:45 [debug    ] Pass 'rlvr_verifier_head_injection' skipped (disabled)
+2026-12-19 08:52:45 [info     ] Target registry loaded with 32 profiles
+2026-12-19 08:52:46 [debug    ] Skipping unrecognised node 'embedding_with_position' (op=add)
+2026-12-19 08:52:46 [info     ] GraphWeightQuantizer: 316 tensors quantized, 1423192064 bytes
+2026-12-19 08:52:46 [info     ] Quantized 316 weight tensors (1423192064 bytes) for neo
+2026-12-19 08:52:49 [debug    ] Using C++ toolchain: g++ (/usr/bin/g++)
+2026-12-19 08:52:49 [info     ] Native CPU kernels loaded from aether_cpu_6de6cf90d0a303f6.so
+2026-12-19 08:52:50 [info     ] Wrote 316 weight tensors (1423192064 bytes) to model.aeg-quant
+2026-12-19 08:52:59 [info     ] Wrote 316 weight tensors (1423192064 bytes) to model.aeg-quant
+2026-12-19 08:53:17 [info     ] Numerical quality worker cpu: seconds=15.700368 worker_peak_rss=1563480064 tree_peak_rss=1563480064 available_min=11903115264 estimated_reserve=6375661040 identity={'create_time': 1797670381.11, 'pid': 2291}
+2026-12-19 08:53:36 [info     ] Numerical quality worker torch_cpu: seconds=18.603135 worker_peak_rss=2944188416 tree_peak_rss=2944188416 available_min=10771202048 estimated_reserve=6644096496 identity={'create_time': 1797670396.81, 'pid': 2301}
+2026-12-19 08:53:44 [info     ] Wrote 316 weight tensors (1423192064 bytes) to model.aeg-quant
+2026-12-19 08:53:47 [info     ] Compilation complete           model_id=neo package_path=/home/runner/work/_temp/t4/aeg/neo.aeg

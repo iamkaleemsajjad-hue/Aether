@@ -72,10 +72,11 @@ def check_device():
         raise RuntimeError("Worker must see exactly one GPU")
     prop = torch.cuda.get_device_properties(0)
     uuid = str(getattr(prop, "uuid", "")).removeprefix("GPU-").lower()
-    requested = os.environ.get("CUDA_VISIBLE_DEVICES", "")
+    mask = os.environ.get("CUDA_VISIBLE_DEVICES", "")
+    requested = os.environ.get("T4_UUID", mask)
     if (
         not requested.startswith("GPU-")
-        or "," in requested
+        or not (mask == requested or mask.isdecimal())
         or requested[4:].lower() != uuid
         or prop.name not in ("Tesla T4", "NVIDIA Tesla T4", "NVIDIA T4")
         or (prop.major, prop.minor) != (7, 5)

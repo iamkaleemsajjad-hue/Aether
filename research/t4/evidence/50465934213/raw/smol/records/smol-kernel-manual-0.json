@@ -1,0 +1,98 @@
+{
+  "work": "/home/runner/work/_temp/t4",
+  "out": "/home/runner/work/_temp/results",
+  "model": "smol",
+  "stage": "kernel",
+  "engine": "manual",
+  "block": 0,
+  "cpu": true,
+  "record": "/home/runner/work/_temp/results/records/smol-kernel-manual-0.json",
+  "commit": "224c660c90d07176162bc531bf60a7cd28721a53",
+  "status": "ok",
+  "pid": 2625,
+  "revision": "12fd25f77366fa6b3b4b768ec3050bf629380bac",
+  "source_digest": "6e652daccf478a2e29aeb4da9a984a4cfc9d493f77736ef7043e4ad0d4ec1b37",
+  "loading": {
+    "seconds": 2.6012357390000034,
+    "before": {
+      "rss": 282329088
+    },
+    "after": {
+      "rss": 936468480
+    },
+    "peak_rss": 1163964416,
+    "tree_rss_upper": 1163964416,
+    "samples": 34,
+    "nvml_samples": [],
+    "nvml_error": null
+  },
+  "engine_info": {
+    "precision": "float32",
+    "device": "cpu",
+    "model": "LlamaForCausalLM",
+    "resolved_attention": "sdpa",
+    "last_only": true,
+    "weight_bytes": 538060032
+  },
+  "profile": {
+    "events": {
+      "aether-study/generation": 1,
+      "aether-study/prefill": 1,
+      "aether-study/self_attn": 240,
+      "aether-study/q_proj": 240,
+      "aether-study/k_proj": 240,
+      "aether-study/v_proj": 240,
+      "aten::scaled_dot_product_attention": 240,
+      "aten::_scaled_dot_product_attention_math": 240,
+      "aether-study/o_proj": 240,
+      "aether-study/mlp": 240,
+      "aether-study/lm_head": 8,
+      "aether-study/decode": 7
+    },
+    "sum_us": {
+      "aether-study/generation": 958553.605,
+      "aether-study/prefill": 499508.745,
+      "aether-study/self_attn": 400385.6770000002,
+      "aether-study/q_proj": 60793.98399999995,
+      "aether-study/k_proj": 25749.364999999987,
+      "aether-study/v_proj": 24967.90399999999,
+      "aten::scaled_dot_product_attention": 144788.05500000008,
+      "aten::_scaled_dot_product_attention_math": 144028.67799999996,
+      "aether-study/o_proj": 62690.61999999996,
+      "aether-study/mlp": 428095.29899999994,
+      "aether-study/lm_head": 65018.127,
+      "aether-study/decode": 456957.38100000005
+    },
+    "kernels_visible": false,
+    "launch_start_intervals_us": [],
+    "positive_cpu_self_bytes": {
+      "aten::empty": 306066656,
+      "aten::arange": 2072,
+      "aten::resize_": 2136,
+      "aten::index_select": 605952,
+      "aten::_to_copy": 176,
+      "aten::empty_strided": 8840,
+      "aten::all": 71018,
+      "aten::bmm": 90956704,
+      "aten::cat": 119967552,
+      "aten::cos": 67328,
+      "aten::mul": 332683864,
+      "aten::sin": 67328,
+      "aten::pow": 36963072,
+      "aten::mean": 63020,
+      "aten::add": 60657792,
+      "aten::rsqrt": 64172,
+      "aten::mm": 165179904,
+      "aten::neg": 12119040,
+      "aten::tril": 1966080,
+      "aten::scalar_tensor": 1192,
+      "aten::where": 7864216,
+      "aten::empty_like": 599040,
+      "aten::_softmax": 72744480,
+      "aten::isneginf": 18186120,
+      "aten::silu": 48476160,
+      "aten::argmax": 64
+    },
+    "trace": "generation.json.gz"
+  }
+}

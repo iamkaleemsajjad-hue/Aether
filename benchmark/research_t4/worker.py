@@ -117,7 +117,7 @@ def run(job, record, commit):
 
     if stage == "quality":
         for n, k in [(32, 4)] if cpu else [(32, 4), (256, 8), (1024, 4)]:
-            capture(impl, prompt(n), meta["labels"][:k], work / "traces" / model / engine / str(n))
+            capture(impl, prompt(n), meta["labels"][:k], out / "traces" / model / engine / str(n))
         return
     if stage == "kernel":
         path = out / "kernel_profiles" / f"{model}-{engine}"

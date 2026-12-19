@@ -1,0 +1,200 @@
+{
+  "work": "/home/runner/work/_temp/t4",
+  "out": "/home/runner/work/_temp/results",
+  "model": "neo",
+  "stage": "time",
+  "engine": "prior",
+  "block": 0,
+  "cpu": true,
+  "record": "/home/runner/work/_temp/results/records/neo-time-prior-0.json",
+  "commit": "f49e073e8832fe8ace6cd9c55c36af42914e1e4a",
+  "status": "ok",
+  "pid": 2401,
+  "revision": "41ffbc30deb85c1f54a12f95dccc197642cf8752",
+  "source_digest": "4047d45b6821c18c37f228ad4eced348cff0b3f6dbff9f30917fb7017dc8a676",
+  "aether_revision": "27426ab520bd0ff6ee67bb755fe9fb02acee0206",
+  "artifact_digest": "13e06d8a7c5c5ff2dce4283d5e6530ce9a74f0bced0adfe57eabf02893c95c2d",
+  "loading": {
+    "seconds": 1.791778303000001,
+    "before": {
+      "rss": 296091648
+    },
+    "after": {
+      "rss": 1730289664
+    },
+    "peak_rss": 1767747584,
+    "tree_rss_upper": 1795633152,
+    "samples": 83,
+    "nvml_samples": [],
+    "nvml_error": null
+  },
+  "engine_info": {
+    "precision": "float32",
+    "device": "cpu",
+    "model": "CPUExecutionEngine",
+    "kernels": "NativeCPUKernels"
+  },
+  "cells": [
+    {
+      "batch": 1,
+      "prompt": 32,
+      "output": 8,
+      "samples": [
+        {
+          "ms": 1034.233378,
+          "ids": [
+            [
+              11,
+              290,
+              584,
+              3033,
+              284,
+              27183,
+              262,
+              12660
+            ]
+          ]
+        },
+        {
+          "ms": 1034.108817,
+          "ids": [
+            [
+              11,
+              290,
+              584,
+              3033,
+              284,
+              27183,
+              262,
+              12660
+            ]
+          ]
+        },
+        {
+          "ms": 1032.523095,
+          "ids": [
+            [
+              11,
+              290,
+              584,
+              3033,
+              284,
+              27183,
+              262,
+              12660
+            ]
+          ]
+        }
+      ],
+      "status": "ok",
+      "process_first_request": true,
+      "cold_shape": {
+        "ms": 1020.912349,
+        "ids": [
+          [
+            11,
+            290,
+            584,
+            3033,
+            284,
+            27183,
+            262,
+            12660
+          ]
+        ]
+      },
+      "warmups": [
+        {
+          "ms": 1047.354715,
+          "ids": [
+            [
+              11,
+              290,
+              584,
+              3033,
+              284,
+              27183,
+              262,
+              12660
+            ]
+          ]
+        }
+      ],
+      "one_token": [
+        {
+          "ms": 636.709979,
+          "ids": [
+            [
+              11
+            ]
+          ]
+        },
+        {
+          "ms": 579.304892,
+          "ids": [
+            [
+              11
+            ]
+          ]
+        },
+        {
+          "ms": 575.288934,
+          "ids": [
+            [
+              11
+            ]
+          ]
+        }
+      ],
+      "prefill_with_host_logits_ms": 509.719875,
+      "cached_step_with_host_logits_ms": [
+        64.791463,
+        63.336493,
+        63.550549,
+        63.513279,
+        63.2536,
+        63.152447,
+        63.42785
+      ],
+      "probe": {
+        "ms": 1058.890005,
+        "ids": [
+          [
+            11,
+            290,
+            584,
+            3033,
+            284,
+            27183,
+            262,
+            12660
+          ]
+        ]
+      },
+      "memory": {
+        "seconds": 1.0590117980000002,
+        "before": {
+          "rss": 1743646720
+        },
+        "after": {
+          "rss": 1744269312
+        },
+        "peak_rss": 1744273408,
+        "tree_rss_upper": 1744273408,
+        "samples": 47,
+        "nvml_samples": [],
+        "nvml_error": null
+      },
+      "phases": {
+        "prefill": {
+          "rss": 1744269312
+        },
+        "kv_storage_bytes": 7864320,
+        "traced_peak_bytes": 11315103,
+        "decode": {
+          "rss": 1744269312
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+# Preserve downloaded evidence byte for byte, including native profiler/log line endings.
+**/*.gz binary
+**/*.json -text
+**/*.csv -text
+**/benchmark_logs/*.txt -text

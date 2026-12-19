@@ -1,0 +1,59 @@
+{
+  "work": "/home/runner/work/_temp/t4",
+  "out": "/home/runner/work/_temp/results",
+  "model": "smol",
+  "stage": "kernel",
+  "engine": "prior",
+  "block": 0,
+  "cpu": true,
+  "record": "/home/runner/work/_temp/results/records/smol-kernel-prior-0.json",
+  "commit": "f49e073e8832fe8ace6cd9c55c36af42914e1e4a",
+  "status": "ok",
+  "pid": 2432,
+  "revision": "12fd25f77366fa6b3b4b768ec3050bf629380bac",
+  "source_digest": "6e652daccf478a2e29aeb4da9a984a4cfc9d493f77736ef7043e4ad0d4ec1b37",
+  "aether_revision": "27426ab520bd0ff6ee67bb755fe9fb02acee0206",
+  "artifact_digest": "3535175ee173699d96bbef4f0eaceb89523198d9616d2ed25d91c48054953dce",
+  "loading": {
+    "seconds": 0.9644604149999907,
+    "before": {
+      "rss": 295952384
+    },
+    "after": {
+      "rss": 845094912
+    },
+    "peak_rss": 849895424,
+    "tree_rss_upper": 904740864,
+    "samples": 45,
+    "nvml_samples": [],
+    "nvml_error": null
+  },
+  "engine_info": {
+    "precision": "float32",
+    "device": "cpu",
+    "model": "CPUExecutionEngine",
+    "kernels": "NativeCPUKernels"
+  },
+  "profile": {
+    "events": {
+      "aether-study/generation": 1,
+      "aether-study/prefill": 1,
+      "aether-study/projection": 1899,
+      "aether-study/attention": 30,
+      "aether-study/activation": 270,
+      "aether-study/decode": 8
+    },
+    "sum_us": {
+      "aether-study/generation": 686234.413,
+      "aether-study/prefill": 427029.397,
+      "aether-study/projection": 436880.79500000004,
+      "aether-study/attention": 116991.53799999996,
+      "aether-study/activation": 36256.079000000005,
+      "aether-study/decode": 258008.483
+    },
+    "kernels_visible": false,
+    "launch_start_intervals_us": [],
+    "positive_cpu_self_bytes": {},
+    "trace": "generation.json.gz"
+  }
+}

@@ -1,0 +1,200 @@
+{
+  "work": "/home/runner/work/_temp/t4",
+  "out": "/home/runner/work/_temp/results",
+  "model": "neo",
+  "stage": "time",
+  "engine": "manual",
+  "block": 0,
+  "cpu": true,
+  "record": "/home/runner/work/_temp/results/records/neo-time-manual-0.json",
+  "commit": "f49e073e8832fe8ace6cd9c55c36af42914e1e4a",
+  "status": "ok",
+  "pid": 2367,
+  "revision": "41ffbc30deb85c1f54a12f95dccc197642cf8752",
+  "source_digest": "4047d45b6821c18c37f228ad4eced348cff0b3f6dbff9f30917fb7017dc8a676",
+  "loading": {
+    "seconds": 1.655183844000021,
+    "before": {
+      "rss": 282443776
+    },
+    "after": {
+      "rss": 969416704
+    },
+    "peak_rss": 969416704,
+    "tree_rss_upper": 969416704,
+    "samples": 26,
+    "nvml_samples": [],
+    "nvml_error": null
+  },
+  "engine_info": {
+    "precision": "float32",
+    "device": "cpu",
+    "model": "GPTNeoForCausalLM",
+    "resolved_attention": "eager",
+    "last_only": false,
+    "weight_bytes": 1423192064
+  },
+  "cells": [
+    {
+      "batch": 1,
+      "prompt": 32,
+      "output": 8,
+      "samples": [
+        {
+          "ms": 553.892912,
+          "ids": [
+            [
+              11,
+              290,
+              584,
+              3033,
+              284,
+              27183,
+              262,
+              12660
+            ]
+          ]
+        },
+        {
+          "ms": 555.550372,
+          "ids": [
+            [
+              11,
+              290,
+              584,
+              3033,
+              284,
+              27183,
+              262,
+              12660
+            ]
+          ]
+        },
+        {
+          "ms": 554.888071,
+          "ids": [
+            [
+              11,
+              290,
+              584,
+              3033,
+              284,
+              27183,
+              262,
+              12660
+            ]
+          ]
+        }
+      ],
+      "status": "ok",
+      "process_first_request": true,
+      "cold_shape": {
+        "ms": 562.464948,
+        "ids": [
+          [
+            11,
+            290,
+            584,
+            3033,
+            284,
+            27183,
+            262,
+            12660
+          ]
+        ]
+      },
+      "warmups": [
+        {
+          "ms": 555.559009,
+          "ids": [
+            [
+              11,
+              290,
+              584,
+              3033,
+              284,
+              27183,
+              262,
+              12660
+            ]
+          ]
+        }
+      ],
+      "one_token": [
+        {
+          "ms": 168.079601,
+          "ids": [
+            [
+              11
+            ]
+          ]
+        },
+        {
+          "ms": 169.355282,
+          "ids": [
+            [
+              11
+            ]
+          ]
+        },
+        {
+          "ms": 169.62271,
+          "ids": [
+            [
+              11
+            ]
+          ]
+        }
+      ],
+      "prefill_with_host_logits_ms": 169.538183,
+      "cached_step_with_host_logits_ms": [
+        56.164276,
+        54.729256,
+        54.547423,
+        54.581865,
+        54.175068,
+        54.623044,
+        54.482209
+      ],
+      "probe": {
+        "ms": 584.715747,
+        "ids": [
+          [
+            11,
+            290,
+            584,
+            3033,
+            284,
+            27183,
+            262,
+            12660
+          ]
+        ]
+      },
+      "memory": {
+        "seconds": 0.5848336189999941,
+        "before": {
+          "rss": 2098335744
+        },
+        "after": {
+          "rss": 2098352128
+        },
+        "peak_rss": 2098356224,
+        "tree_rss_upper": 2098356224,
+        "samples": 25,
+        "nvml_samples": [],
+        "nvml_error": null
+      },
+      "phases": {
+        "prefill": {
+          "rss": 2098356224
+        },
+        "kv_storage_bytes": 7667712,
+        "traced_peak_bytes": 57762,
+        "decode": {
+          "rss": 2098356224
+        }
+      }
+    }
+  ]
+}

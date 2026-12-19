@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/runner/work/Aether/Aether/benchmark/research_t4/worker.py", line 241, in <module>
+    main()
+  File "/home/runner/work/Aether/Aether/benchmark/research_t4/worker.py", line 229, in main
+    run(job, record, commit)
+  File "/home/runner/work/Aether/Aether/benchmark/research_t4/worker.py", line 80, in run
+    raise RuntimeError("no admitted AEG for this model")
+RuntimeError: no admitted AEG for this model

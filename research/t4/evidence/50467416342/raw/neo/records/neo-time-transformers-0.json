@@ -1,0 +1,200 @@
+{
+  "work": "/home/runner/work/_temp/t4",
+  "out": "/home/runner/work/_temp/results",
+  "model": "neo",
+  "stage": "time",
+  "engine": "transformers",
+  "block": 0,
+  "cpu": true,
+  "record": "/home/runner/work/_temp/results/records/neo-time-transformers-0.json",
+  "commit": "f49e073e8832fe8ace6cd9c55c36af42914e1e4a",
+  "status": "ok",
+  "pid": 2392,
+  "revision": "41ffbc30deb85c1f54a12f95dccc197642cf8752",
+  "source_digest": "4047d45b6821c18c37f228ad4eced348cff0b3f6dbff9f30917fb7017dc8a676",
+  "loading": {
+    "seconds": 1.6343714470000066,
+    "before": {
+      "rss": 282484736
+    },
+    "after": {
+      "rss": 915038208
+    },
+    "peak_rss": 915038208,
+    "tree_rss_upper": 915038208,
+    "samples": 25,
+    "nvml_samples": [],
+    "nvml_error": null
+  },
+  "engine_info": {
+    "precision": "float32",
+    "device": "cpu",
+    "model": "GPTNeoForCausalLM",
+    "resolved_attention": "eager",
+    "last_only": false,
+    "weight_bytes": 1423192064
+  },
+  "cells": [
+    {
+      "batch": 1,
+      "prompt": 32,
+      "output": 8,
+      "samples": [
+        {
+          "ms": 575.804722,
+          "ids": [
+            [
+              11,
+              290,
+              584,
+              3033,
+              284,
+              27183,
+              262,
+              12660
+            ]
+          ]
+        },
+        {
+          "ms": 576.675968,
+          "ids": [
+            [
+              11,
+              290,
+              584,
+              3033,
+              284,
+              27183,
+              262,
+              12660
+            ]
+          ]
+        },
+        {
+          "ms": 575.30726,
+          "ids": [
+            [
+              11,
+              290,
+              584,
+              3033,
+              284,
+              27183,
+              262,
+              12660
+            ]
+          ]
+        }
+      ],
+      "status": "ok",
+      "process_first_request": true,
+      "cold_shape": {
+        "ms": 581.448556,
+        "ids": [
+          [
+            11,
+            290,
+            584,
+            3033,
+            284,
+            27183,
+            262,
+            12660
+          ]
+        ]
+      },
+      "warmups": [
+        {
+          "ms": 576.68718,
+          "ids": [
+            [
+              11,
+              290,
+              584,
+              3033,
+              284,
+              27183,
+              262,
+              12660
+            ]
+          ]
+        }
+      ],
+      "one_token": [
+        {
+          "ms": 187.302207,
+          "ids": [
+            [
+              11
+            ]
+          ]
+        },
+        {
+          "ms": 186.610628,
+          "ids": [
+            [
+              11
+            ]
+          ]
+        },
+        {
+          "ms": 185.87431,
+          "ids": [
+            [
+              11
+            ]
+          ]
+        }
+      ],
+      "prefill_with_host_logits_ms": 185.174268,
+      "cached_step_with_host_logits_ms": [
+        57.942794,
+        57.138556,
+        54.992594,
+        55.09786,
+        54.921776,
+        54.461214,
+        54.740993
+      ],
+      "probe": {
+        "ms": 614.101242,
+        "ids": [
+          [
+            11,
+            290,
+            584,
+            3033,
+            284,
+            27183,
+            262,
+            12660
+          ]
+        ]
+      },
+      "memory": {
+        "seconds": 0.6142313189999982,
+        "before": {
+          "rss": 2058461184
+        },
+        "after": {
+          "rss": 2058465280
+        },
+        "peak_rss": 2058469376,
+        "tree_rss_upper": 2058469376,
+        "samples": 26,
+        "nvml_samples": [],
+        "nvml_error": null
+      },
+      "phases": {
+        "prefill": {
+          "rss": 2058465280
+        },
+        "kv_storage_bytes": 7667712,
+        "traced_peak_bytes": 61307,
+        "decode": {
+          "rss": 2058465280
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "commit": "224c660c90d07176162bc531bf60a7cd28721a53",
+  "base": "27426ab520bd0ff6ee67bb755fe9fb02acee0206",
+  "cpu": true,
+  "models": [
+    "neo"
+  ],
+  "seed": 1234
+}

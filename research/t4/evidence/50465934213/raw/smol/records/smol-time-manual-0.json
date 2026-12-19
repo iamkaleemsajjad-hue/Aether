@@ -1,0 +1,200 @@
+{
+  "work": "/home/runner/work/_temp/t4",
+  "out": "/home/runner/work/_temp/results",
+  "model": "smol",
+  "stage": "time",
+  "engine": "manual",
+  "block": 0,
+  "cpu": true,
+  "record": "/home/runner/work/_temp/results/records/smol-time-manual-0.json",
+  "commit": "224c660c90d07176162bc531bf60a7cd28721a53",
+  "status": "ok",
+  "pid": 2585,
+  "revision": "12fd25f77366fa6b3b4b768ec3050bf629380bac",
+  "source_digest": "6e652daccf478a2e29aeb4da9a984a4cfc9d493f77736ef7043e4ad0d4ec1b37",
+  "loading": {
+    "seconds": 2.4965271610000173,
+    "before": {
+      "rss": 282238976
+    },
+    "after": {
+      "rss": 936361984
+    },
+    "peak_rss": 1158598656,
+    "tree_rss_upper": 1158598656,
+    "samples": 34,
+    "nvml_samples": [],
+    "nvml_error": null
+  },
+  "engine_info": {
+    "precision": "float32",
+    "device": "cpu",
+    "model": "LlamaForCausalLM",
+    "resolved_attention": "sdpa",
+    "last_only": true,
+    "weight_bytes": 538060032
+  },
+  "cells": [
+    {
+      "batch": 1,
+      "prompt": 32,
+      "output": 8,
+      "samples": [
+        {
+          "ms": 433.191846,
+          "ids": [
+            [
+              20270,
+              30,
+              378,
+              808,
+              5530,
+              592,
+              2724,
+              288
+            ]
+          ]
+        },
+        {
+          "ms": 447.295103,
+          "ids": [
+            [
+              20270,
+              30,
+              378,
+              808,
+              5530,
+              592,
+              2724,
+              288
+            ]
+          ]
+        },
+        {
+          "ms": 454.469988,
+          "ids": [
+            [
+              20270,
+              30,
+              378,
+              808,
+              5530,
+              592,
+              2724,
+              288
+            ]
+          ]
+        }
+      ],
+      "status": "ok",
+      "process_first_request": true,
+      "cold_shape": {
+        "ms": 424.702671,
+        "ids": [
+          [
+            20270,
+            30,
+            378,
+            808,
+            5530,
+            592,
+            2724,
+            288
+          ]
+        ]
+      },
+      "warmups": [
+        {
+          "ms": 436.935022,
+          "ids": [
+            [
+              20270,
+              30,
+              378,
+              808,
+              5530,
+              592,
+              2724,
+              288
+            ]
+          ]
+        }
+      ],
+      "one_token": [
+        {
+          "ms": 105.224751,
+          "ids": [
+            [
+              20270
+            ]
+          ]
+        },
+        {
+          "ms": 101.175069,
+          "ids": [
+            [
+              20270
+            ]
+          ]
+        },
+        {
+          "ms": 98.243789,
+          "ids": [
+            [
+              20270
+            ]
+          ]
+        }
+      ],
+      "prefill_with_host_logits_ms": 98.609402,
+      "cached_step_with_host_logits_ms": [
+        47.633357,
+        47.701474,
+        49.157325,
+        50.030919,
+        48.471864,
+        50.34166,
+        54.056987
+      ],
+      "probe": {
+        "ms": 478.02115,
+        "ids": [
+          [
+            20270,
+            30,
+            378,
+            808,
+            5530,
+            592,
+            2724,
+            288
+          ]
+        ]
+      },
+      "memory": {
+        "seconds": 0.4784916590000421,
+        "before": {
+          "rss": 949420032
+        },
+        "after": {
+          "rss": 949690368
+        },
+        "peak_rss": 949694464,
+        "tree_rss_upper": 949694464,
+        "samples": 19,
+        "nvml_samples": [],
+        "nvml_error": null
+      },
+      "phases": {
+        "prefill": {
+          "rss": 950108160
+        },
+        "kv_storage_bytes": 1797120,
+        "traced_peak_bytes": 64134,
+        "decode": {
+          "rss": 950108160
+        }
+      }
+    }
+  ]
+}
