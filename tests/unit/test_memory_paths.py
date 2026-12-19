@@ -161,3 +161,43 @@ def test_invalid_norms_are_never_synthesized(width):
     value = None if width is None else np.ones(width, dtype=np.float32)
     with pytest.raises(AEGLoadError, match="normalization tensor"):
         _norm_vector(value, 4)
+
+
+@pytest.mark.parametrize("heads", [1, 2, 8])
+def test_private_tiles_preserve_full_rows_and_inputs(heads):
+    engine = fixture(heads, 128)
+    rng = np.random.default_rng(79)
+    q = rng.standard_normal((67, 8, 16), dtype=np.float32)
+    k, v = rng.standard_normal((2, 321, heads, 16), dtype=np.float32)
+    copies = [a.copy() for a in (q, k, v)]
+    engine._SCORE_TILE_ELEMENTS = 33 * 8 * len(k)
+    engine.reuse_prefill_buffers = False
+    original = engine._attention(q, k, v, 254, window_size=48, scale=1.0)
+    engine.reuse_prefill_buffers = True
+    actual = engine._attention(q, k, v, 254, window_size=48, scale=1.0)
+    np.testing.assert_array_equal(original, actual)
+    for x, y in zip(copies, (q, k, v), strict=True):
+        np.testing.assert_array_equal(x, y)
+
+
+def test_native_owned_paths_and_alias_fallback():
+    from aether.kernels.native_cpu import get_native_kernels
+
+    kernels = get_native_kernels()
+    gen = np.random.default_rng(19)
+    x = gen.standard_normal((213, 501), dtype=np.float32)
+    up = gen.standard_normal(x.shape, dtype=np.float32)
+    expected = kernels.swiglu(x, up)
+    gate = x.copy()
+    got = kernels.swiglu_owned(gate, up)
+    if kernels.is_native:
+        assert got is gate
+    np.testing.assert_array_equal(got, expected)
+    backup = x.copy()
+    np.testing.assert_array_equal(kernels.swiglu_owned(x, x), kernels.swiglu(x, x))
+    np.testing.assert_array_equal(x, backup)
+    scores = x.copy()
+    scores[:, 1::3] = -np.inf
+    ref = kernels.softmax(scores)
+    assert kernels.softmax_owned(scores) is scores
+    np.testing.assert_array_equal(scores, ref)

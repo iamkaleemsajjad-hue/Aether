@@ -835,10 +835,21 @@ AETHER_EXPORT void aether_swiglu(
         out[i] = silu_f(gate[i]) * up[i];
 }
 
+// A private gate is dead after the product. Do not alias the restrict-qualified
+// pointers in aether_swiglu. This ABI has just one read/write pointer.
+AETHER_EXPORT void aether_swiglu_owned(float* gate, const float* up, int64_t n)
+{
+#if defined(_OPENMP)
+    #pragma omp parallel for schedule(static)
+#endif
+    for (int64_t i = 0; i < n; ++i)
+        gate[i] = silu_f(gate[i]) * up[i];
+}
+
 // ── Softmax ───────────────────────────────────────────────────────────────────
 // Row-wise numerically stable softmax. Rows parallelised with OpenMP.
-AETHER_EXPORT void aether_softmax(
-    const float* __restrict x, float* __restrict out, int rows, int cols)
+static inline void softmax_rows(
+    const float* x, float* out, int rows, int cols)
 {
 #if defined(_OPENMP)
     #pragma omp parallel for schedule(static)
@@ -858,6 +869,18 @@ AETHER_EXPORT void aether_softmax(
         for (int c = 0; c < cols; ++c)
             dst[c] *= inv;
     }
+}
+
+AETHER_EXPORT void aether_softmax(const float* x, float* out, int rows, int cols)
+{
+    softmax_rows(x, out, rows, cols);
+}
+
+AETHER_EXPORT void aether_softmax_owned(float* x, int rows, int cols)
+{
+    // Each row's maximum is read before the first write. A column is consumed
+    // before its own value is overwritten, with no cross-row dependencies.
+    softmax_rows(x, x, rows, cols);
 }
 
 // ── SGEMM — OpenMP parallel, cache-blocked (BLIS-style) ───────────────────────
@@ -1268,6 +1291,8 @@ _SIGNATURES: dict[str, tuple[type | object, list[type | object]]] = {
     "aether_silu": (None, [_F32, _F32, ctypes.c_int64]),
     "aether_swiglu": (None, [_F32, _F32, _F32, ctypes.c_int64]),
     "aether_softmax": (None, [_F32, _F32, ctypes.c_int, ctypes.c_int]),
+    "aether_softmax_owned": (None, [_F32, ctypes.c_int, ctypes.c_int]),
+    "aether_swiglu_owned": (None, [_F32, _F32, ctypes.c_int64]),
     "aether_sgemm": (None, [_F32, _F32, _F32, ctypes.c_int, ctypes.c_int, ctypes.c_int]),
     # Fast M=1 decode path: avoids tile setup overhead of full SGEMM.
     "aether_sgemv": (None, [_F32, _F32, _F32, ctypes.c_int, ctypes.c_int]),
@@ -1725,6 +1750,33 @@ class NativeCPUKernels:
         out = np.empty_like(g)
         self._lib.aether_swiglu(g.reshape(-1), u.reshape(-1), out.reshape(-1), g.size)  # type: ignore[union-attr]
         return out
+
+    def swiglu_owned(self, gate: np.ndarray, up: np.ndarray) -> np.ndarray:
+        """Consume the private output of a dense projection. Keep views read-only."""
+        if not (
+            gate.dtype == up.dtype == np.float32 and gate.shape == up.shape
+            and gate.flags.c_contiguous and up.flags.c_contiguous
+            and gate.flags.owndata and gate.flags.writeable
+            and not np.may_share_memory(gate, up) and self.ensure_compiled()
+        ):
+            return self.swiglu(gate, up)
+        self._lib.aether_swiglu_owned(gate.reshape(-1), up.reshape(-1), gate.size)
+        return gate
+
+    def softmax_owned(self, scores: np.ndarray) -> np.ndarray:
+        """Reuse a private FP32 score tile after masking has finished."""
+        if not (scores.dtype == np.float32 and scores.flags.c_contiguous and scores.flags.writeable):
+            return self.softmax(scores)
+        cols = scores.shape[-1]
+        if not cols:
+            raise ValueError("empty attention rows")
+        if self.ensure_compiled():
+            self._lib.aether_softmax_owned(scores.reshape(-1), scores.size // cols, cols)
+        else:
+            scores -= scores.max(axis=-1, keepdims=True)
+            np.exp(scores, out=scores)
+            scores /= scores.sum(axis=-1, keepdims=True)
+        return scores
 
     def softmax(self, x: np.ndarray) -> np.ndarray:
         """Numerically stable row-wise softmax over the last axis."""

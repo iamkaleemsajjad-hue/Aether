@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import hashlib
 import itertools
 import os
 import random
@@ -16,6 +17,7 @@ import subprocess
 import sys
 import time
 import traceback
+import tracemalloc
 from collections import Counter
 from pathlib import Path
 from unittest.mock import patch
@@ -36,6 +38,7 @@ from .research_t4.run import launch
 BASE = "e96aaa3b97f7f2bfb15dec604b626bc615bcbbf8"
 # No padding. Each pair is (input tokens, newly generated IDs).
 SHAPES = ((32, 8), (256, 16), (32, 64), (1024, 8))
+SCRATCH = ("separate", "reuse", "separate_again")
 
 
 def probe(engine, ids, n):
@@ -102,6 +105,9 @@ def probe(engine, ids, n):
             intercept(engine, name, name.lstrip("_"), stack)
         intercept(KVCache, "append", "kv", stack)
         intercept(engine.kernels, "flash_attn", "native_attention", stack)
+        for op in ("softmax_owned", "swiglu_owned", "softmax", "swiglu"):
+            if hasattr(engine.kernels, op):
+                intercept(engine.kernels, op, op, stack)
         tokens = list(map(int, engine.generate_iter(ids, max_tokens=n)))
     report = dict(
         elapsed_ns=totals,
@@ -170,6 +176,9 @@ def execute(model, work, out, variant, rec, baseline):
     rec.update(loading=meter.result, engine_info=adapter.metadata(), cells=[])
     if not source:
         engine = adapter.engine
+        if variant in SCRATCH:
+            engine.reuse_prefill_buffers = variant == "reuse"
+            rec["reuse"] = engine.reuse_prefill_buffers
         rec["native"] = engine.kernels.is_native
         rec["cpu_features"] = {
             k: bool(v)
@@ -224,7 +233,24 @@ def execute(model, work, out, variant, rec, baseline):
             with Meter() as meter:
                 cell["probe"] = request(ids, n)
             cell["memory"] = meter.result
-            if not source and p in (32, 256) and n < 32:
+            if variant in SCRATCH:
+                # Hash all logits at all sampled greedy histories, including
+                # prefill. Independent from the timed generator and profiler.
+                cache = None
+                cell["logit_digests"] = []
+                for i, token in enumerate(cell["cold"]["ids"]):
+                    inputs = ids if not i else [cell["cold"]["ids"][i - 1]]
+                    logits, cache = engine.forward(np.array(inputs), cache, last_only=True)
+                    assert np.isfinite(logits).all() and int(logits[-1].argmax()) == token
+                    cell["logit_digests"].append(hashlib.sha256(logits.tobytes()).hexdigest())
+                del cache, logits
+                tracemalloc.start()
+                try:
+                    cell["traced"] = request(ids, n)
+                    cell["traced_peak"] = tracemalloc.get_traced_memory()[1]
+                finally:
+                    tracemalloc.stop()
+            if not source and (p in (32, 256) or variant in SCRATCH) and n < 32:
                 cell["profile"] = probe(engine, np.asarray(ids), n)
             if baseline and n == 8 and p == 32:
                 cell["stop_at_yield"] = [request(ids, n, stop_at_yield=True) for _ in range(5)]
@@ -255,7 +281,7 @@ def execute(model, work, out, variant, rec, baseline):
         except Exception:
             cell.update(status="failed", error=traceback.format_exc())
         save(out / (variant + ".json"), rec)
-    if variant != "repeat":
+    if variant != "repeat" and variant not in SCRATCH:
         for p in dict.fromkeys(p for p, _ in SHAPES):
             # Align the free and teacher histories before comparing logits.
             capture(adapter, prompt(p), meta["labels"][:8], out / "traces" / variant / str(p))
@@ -284,7 +310,8 @@ def evaluate(out, variants):
 
     issues, rows, quality = [], [], {}
     jobs = {v: data(out / (v + ".json")) for v in variants if (out / (v + ".json")).exists()}
-    ref = jobs.get("transformers", {})
+    scratch = tuple(variants) == SCRATCH
+    ref = jobs.get("separate" if scratch else "transformers", {})
     for v in variants:
         job = jobs.get(v, {})
         if job.get("status") != "ok":
@@ -292,7 +319,7 @@ def evaluate(out, variants):
         if job.get("source_digest") != ref.get("source_digest"):
             issues.append(f"{v} checkpoint mismatch")
         if v not in HF_ENGINES and job.get("artifact") != jobs.get(
-            "before", jobs.get("candidate", {})
+            "before", jobs.get("candidate", ref)
         ).get("artifact"):
             issues.append(f"{v} artifact mismatch")
         for i, (p, n) in enumerate(SHAPES):
@@ -314,6 +341,15 @@ def evaluate(out, variants):
                     ]
                 )
                 exact &= all(r["ids"] == expected[:1] for r in c["one"])
+                if scratch:
+                    exact &= c["traced"]["ids"] == expected
+                    exact &= c["logit_digests"] == ref["cells"][i]["logit_digests"]
+                    if (
+                        v == "reuse"
+                        and p >= 256
+                        and not c["profile"]["calls"].get("prefill/softmax_owned")
+                    ):
+                        issues.append(f"scratch dispatch missing {p}/{n}")
                 if "profile" in c:
                     exact &= c["profile"]["ids"] == expected
                 for trials in c.get("ablations", {}).values():
@@ -341,7 +377,7 @@ def evaluate(out, variants):
                 )
             except Exception:
                 issues.append(f"{v} {p}/{n} incomplete: {traceback.format_exc()}")
-        if v == "repeat":
+        if v == "repeat" or scratch:
             continue
         for p in dict.fromkeys(p for p, _ in SHAPES):
             try:
@@ -367,10 +403,13 @@ def main():
     parser.add_argument("out", type=Path)
     parser.add_argument("--variant")
     parser.add_argument("--baseline-only", action="store_true")
+    parser.add_argument("--scratch", action="store_true")
     parser.add_argument("--controls", action="store_true", help="32/8 compiled PyTorch comparison")
     args = parser.parse_args()
     if args.controls:
         SHAPES = SHAPES[:1]
+    if args.scratch:
+        SHAPES = (SHAPES[0], SHAPES[1], SHAPES[3])
     os.environ.update(
         CUDA_VISIBLE_DEVICES="",
         OMP_NUM_THREADS="2",
@@ -405,6 +444,8 @@ def main():
     if args.controls:
         variants = [*HF_ENGINES, "candidate"]
         random.Random(713 + list(MODELS).index(m)).shuffle(variants)
+    if args.scratch:
+        variants = list(SCRATCH)
     save(out / "order.json", variants)
     for v in variants:
         src = work / "baseline" / "src" if v in ("before", "repeat") else ROOT / "src"
@@ -429,6 +470,7 @@ def main():
                     "--variant",
                     v,
                     *(["--controls"] if args.controls else []),
+                    *(["--scratch"] if args.scratch else []),
                 ],
                 cwd=ROOT,
                 env=child_env,

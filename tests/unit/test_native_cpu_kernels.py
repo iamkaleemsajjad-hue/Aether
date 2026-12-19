@@ -100,11 +100,12 @@ class TestCompilation:
     def test_all_declared_symbols_are_present(self, native: NativeCPUKernels) -> None:
         """_bind_signatures raises if a symbol is missing, so this must pass.
 
-        Expected symbols (13):
+        Expected symbols (18):
           aether_rmsnorm, aether_rmsnorm_linear (fused Pass-1 kernel),
           aether_silu, aether_swiglu, aether_softmax,
+          aether_swiglu_owned, aether_softmax_owned,
           aether_sgemm, aether_sgemv (M=1 decode fast path),
-          aether_flash_attn (FlashAttention-2 online softmax),
+          aether_flash_attn (one-row streaming attention),
           aether_rope,
           aether_dequantize_symmetric, aether_dequantize_affine,
           aether_qgemv_affine, aether_argmax,
@@ -112,7 +113,7 @@ class TestCompilation:
           aether_geglu (GeGLU for Gemma-family FFN),
           aether_rmsnorm_swiglu_linear (fused RMSNorm+SwiGLU+Linear).
         """
-        assert len(native.available_kernels()) == 16
+        assert len(native.available_kernels()) == 18
 
     @requires_compiler
     def test_repeated_calls_reuse_the_cached_library(self, native: NativeCPUKernels) -> None:

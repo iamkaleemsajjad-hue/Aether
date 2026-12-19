@@ -1325,6 +1325,10 @@ class CPUExecutionEngine:
     # Target at most 4 MiB of FP32 scores per query tile. Each softmax still
     # sees every key and the original positions, including compressed prefixes.
     _SCORE_TILE_ELEMENTS = 1 << 20
+    # Only intermediate matrices owned by the current forward are candidates.
+    # Small decode operations take the existing path without ownership checks.
+    reuse_prefill_buffers = True
+    _MIN_SCRATCH_ELEMENTS = 65536
 
     def _attention(
         self,
@@ -1361,11 +1365,17 @@ class CPUExecutionEngine:
         tile = max(2, self._SCORE_TILE_ELEMENTS // max(1, total * self.num_heads))
         if seq_len > tile:
             result = np.empty_like(query, dtype=np.float32)
+            layout = None
+            if self.reuse_prefill_buffers:
+                # Every query tile attends to the same keys and values. Keep
+                # one pair of compact head-major matrices for this call only.
+                layout = (np.ascontiguousarray(keys.transpose(1, 2, 0), dtype=np.float32),
+                          np.ascontiguousarray(values.transpose(1, 0, 2), dtype=np.float32))
             for start in range(0, seq_len, tile):
                 stop = min(start + tile, seq_len)
                 result[start:stop] = self._attention_block(
                     query[start:stop], keys, values, causal_offset + start,
-                    key_positions, query_positions[start:stop], window_size, scale,
+                    key_positions, query_positions[start:stop], window_size, scale, layout=layout,
                 )
             return result
         return self._attention_block(
@@ -1377,6 +1387,7 @@ class CPUExecutionEngine:
         self, query: np.ndarray, keys: np.ndarray, values: np.ndarray, causal_offset: int,
         key_positions: np.ndarray, query_positions: np.ndarray,
         window_size: int | None, scale: float | None, *, decode: bool = False,
+        layout: tuple[np.ndarray, np.ndarray] | None = None,
     ) -> np.ndarray:
         """Use one K/V matrix per existing checkpoint group, including a short tail tile."""
         seq_len, total = query.shape[0], keys.shape[0]
@@ -1401,9 +1412,14 @@ class CPUExecutionEngine:
         else:
             # (heads, seq, dim) @ (heads, dim, total) -> (heads, seq, total)
             q = np.ascontiguousarray(query.transpose(1, 0, 2), dtype=np.float32)
-            k = np.ascontiguousarray(keys.transpose(1, 2, 0), dtype=np.float32)
+            k = layout[0] if layout is not None else np.ascontiguousarray(keys.transpose(1, 2, 0), dtype=np.float32)
             grouped = q.reshape(self.num_kv_heads, repeats, seq_len, self.head_dim)
-            scores = np.matmul(grouped, k[:, None]).reshape(self.num_heads, seq_len, total) * scale
+            scores = np.matmul(grouped, k[:, None]).reshape(self.num_heads, seq_len, total)
+            if (self.reuse_prefill_buffers and scores.size >= self._MIN_SCRATCH_ELEMENTS
+                    and np.result_type(scores, scale) == scores.dtype):
+                scores *= scale
+            else:
+                scores = scores * scale
 
         if str(self.weights.position_type or "RoPE").lower() in {"alibi", "alibi_bias"}:
             # ALiBi's causal bias is slope * (key_position - query_position),
@@ -1438,7 +1454,10 @@ class CPUExecutionEngine:
             allowed = allowed[None, :, :]
         np.copyto(scores, np.float32(-np.inf), where=~allowed)
 
-        weights = self.kernels.softmax(scores.reshape(-1, total)).reshape(scores.shape)
+        if self.reuse_prefill_buffers and scores.size >= self._MIN_SCRATCH_ELEMENTS and hasattr(self.kernels, "softmax_owned"):
+            weights = self.kernels.softmax_owned(scores)
+        else:
+            weights = self.kernels.softmax(scores.reshape(-1, total)).reshape(scores.shape)
         if decode and repeats > 1:
             weights_grouped = weights.reshape(self.num_kv_heads, repeats, 1, total)[:, :, 0, :]
             context_grouped = np.einsum(
@@ -1446,7 +1465,7 @@ class CPUExecutionEngine:
                 optimize=True,
             )
             return context_grouped.reshape(1, self.num_heads, self.head_dim)
-        v = np.ascontiguousarray(values.transpose(1, 0, 2), dtype=np.float32)
+        v = layout[1] if layout is not None else np.ascontiguousarray(values.transpose(1, 0, 2), dtype=np.float32)
         grouped_weights = weights.reshape(self.num_kv_heads, repeats, seq_len, total)
         context = np.matmul(grouped_weights, v[:, None]).reshape(self.num_heads, seq_len, -1)
         return context.transpose(1, 0, 2)
@@ -1757,10 +1776,15 @@ class CPUExecutionEngine:
                     if layer.up_proj is not None
                     else None
                 )
-                ffn_out = self._linear(
-                    self._ffn_activation(gate, up), layer.down_proj, (index, "down_proj"), layer.down_proj_bias
-                )
+                if (self.reuse_prefill_buffers and up is not None and gate.size >= self._MIN_SCRATCH_ELEMENTS
+                        and str(self.weights.ffn_type).lower() == "swiglu"
+                        and hasattr(self.kernels, "swiglu_owned")):
+                    activated = self.kernels.swiglu_owned(gate, up)
+                else:
+                    activated = self._ffn_activation(gate, up)
                 del gate, up
+                ffn_out = self._linear(activated, layer.down_proj, (index, "down_proj"), layer.down_proj_bias)
+                del activated
             if layer.post_ffn_norm is not None:
                 ffn_out = self._norm(ffn_out, layer.post_ffn_norm, layer.post_ffn_norm_bias)
             elif post_norm:
