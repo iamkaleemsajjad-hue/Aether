@@ -1714,8 +1714,14 @@ class NativeCPUKernels:
             msg = f"gate shape {g.shape} does not match up shape {u.shape}"
             raise ValueError(msg)
         if not self.ensure_compiled():
-            activated = g / (1.0 + np.exp(-g.astype(np.float64)))
-            return (activated * u).astype(np.float32)
+            # Preserve the reference's FP64 evaluation and single final cast.
+            # Only the private conversion buffer is writable, even if g and u alias.
+            scratch = np.negative(g, dtype=np.float64)
+            np.exp(scratch, out=scratch)
+            np.add(scratch, 1.0, out=scratch)
+            np.divide(g, scratch, out=scratch)
+            np.multiply(scratch, u, out=scratch)
+            return scratch.astype(np.float32)
         out = np.empty_like(g)
         self._lib.aether_swiglu(g.reshape(-1), u.reshape(-1), out.reshape(-1), g.size)  # type: ignore[union-attr]
         return out

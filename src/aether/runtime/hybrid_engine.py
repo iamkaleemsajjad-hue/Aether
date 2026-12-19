@@ -231,7 +231,8 @@ class HybridExecutionEngine:
             layer.down_proj, (weight_index, "down_proj"), layer.down_proj_bias,
         )
 
-    def forward(self, token_ids: np.ndarray, cache: HybridCache | None = None) -> tuple[np.ndarray, HybridCache]:
+    def forward(self, token_ids: np.ndarray, cache: HybridCache | None = None, *,
+                last_only: bool = False) -> tuple[np.ndarray, HybridCache]:
         ids = np.asarray(token_ids, dtype=np.int64).reshape(-1)
         if ids.size == 0:
             raise ValueError("forward() requires at least one token")
@@ -247,7 +248,7 @@ class HybridExecutionEngine:
                     f"sequence end {end} exceeds learned position embedding capacity {capacity}"
                 )
         outputs: list[np.ndarray] = []
-        for token in ids:
+        for offset, token in enumerate(ids):
             past = cache.length
             hidden = self.weights.embedding[int(token)].astype(np.float32, copy=False)[None, :]
             if self.weights.embedding_norm is not None:
@@ -261,12 +262,14 @@ class HybridExecutionEngine:
                     )
                 else:
                     hidden = self._attention_step(hidden, index, cache, past)
-            hidden = self._transformer._norm(hidden, self.weights.final_norm, self.weights.final_norm_bias)
-            logits = self._transformer._linear(hidden, self.weights.lm_head)
-            outputs.append(logits[0])
             cache.kv.advance(1)
             cache.ssm.length += 1
             cache.length += 1
+            if last_only and offset + 1 < ids.size:
+                continue
+            hidden = self._transformer._norm(hidden, self.weights.final_norm, self.weights.final_norm_bias)
+            logits = self._transformer._linear(hidden, self.weights.lm_head)
+            outputs.append(logits[0])
             cache.last_hidden = hidden[0].copy()
             cache.last_logits = logits[0].copy()
         return np.stack(outputs, axis=0), cache
@@ -309,7 +312,7 @@ class HybridExecutionEngine:
             raise ValueError("max_tokens must be positive")
         prompt = np.asarray(prompt_ids, dtype=np.int64).reshape(-1)
         if prompt.size:
-            logits, cache = self.forward(prompt, cache)
+            logits, cache = self.forward(prompt, cache, last_only=True)
             next_logits = logits[-1]
         elif cache is not None and cache.last_logits is not None:
             next_logits = cache.last_logits

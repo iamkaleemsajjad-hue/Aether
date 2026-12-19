@@ -227,12 +227,13 @@ class PagedKVPool:
         # seq_id → {layer_idx → [KVPageRef, ...]}
         self._page_table: dict[str, dict[int, list[KVPageRef]]] = {}
         # prefix_hash → list of page_ids (shared, read-only)
-        self._prefix_cache: dict[str, list[int]] = {}
+        self._prefix_cache: dict[tuple[str, int], list[tuple[int, int]]] = {}
         self._prefix_token_map: dict[str, list[int]] = {}
         self._cpu_offloaded: set[int] = set()
         self._lock = threading.Lock()
 
         # Allocate the pool tensor
+        self._shared_cpu_storage = False
         self._pool, self._np_pool = self._allocate_pool()
 
     # ------------------------------------------------------------------
@@ -263,7 +264,13 @@ class PagedKVPool:
                 "bfloat16": torch.bfloat16,
                 "float32": torch.float32,
             }.get(self.dtype_str, torch.float16)
-            pool = torch.zeros(shape, dtype=torch_dtype, device=self.device_str)
+            if torch.device(self.device_str).type == "cpu" and torch_dtype != torch.bfloat16:
+                # Aliasing is exact only for matching dtypes. BF16 needs its
+                # own representation because its NumPy mirror is FP32.
+                pool = torch.from_numpy(np_pool)
+                self._shared_cpu_storage = True
+            else:
+                pool = torch.zeros(shape, dtype=torch_dtype, device=self.device_str)
             logger.debug(
                 "PagedKVPool: allocated %s pool (%.1f MB, device=%s)",
                 shape, np_pool.nbytes / 1e6, self.device_str
@@ -295,8 +302,8 @@ class PagedKVPool:
         all_pages: list[int] = []
         for refs in layer_map.values():
             for ref in refs:
-                if not ref.prefix_shared:
-                    all_pages.append(ref.page_id)
+                # attach_prefix retained one reference per attached page.
+                all_pages.append(ref.page_id)
         if all_pages:
             self._allocator.free(all_pages)
 
@@ -339,7 +346,7 @@ class PagedKVPool:
         self._np_pool[page_id, slot, layer_idx, 0] = k_np
         self._np_pool[page_id, slot, layer_idx, 1] = v_np
 
-        if self._uses_torch:
+        if self._uses_torch and not self._shared_cpu_storage:
             import torch
             pool = self._pool
             pool[page_id, slot, layer_idx, 0] = torch.as_tensor(
@@ -419,12 +426,30 @@ class PagedKVPool:
         prefix_hash = PrefixHash.of(token_ids)
         with self._lock:
             refs = self._page_table.get(seq_id, {}).get(layer_idx, [])
-            page_ids = [r.page_id for r in refs]
-            for pid in page_ids:
+            if not token_ids or len(token_ids) > sum(ref.write_pos for ref in refs):
+                raise ValueError("prefix must contain populated KV rows")
+            pages = []
+            remaining = len(token_ids)
+            for ref in refs:
+                if not remaining:
+                    break
+                count = min(remaining, ref.write_pos)
+                pages.append((ref.page_id, count))
+                remaining -= count
+            key = (prefix_hash, layer_idx)
+            for pid, _ in pages:
                 self._allocator.retain(pid)
-            self._prefix_cache[prefix_hash] = page_ids
+            self._allocator.free([pid for pid, _ in self._prefix_cache.get(key, [])])
+            self._prefix_cache[key] = pages
             self._prefix_token_map[prefix_hash] = list(token_ids)
         return prefix_hash
+
+    def evict_prefix(self, prefix_hash: str) -> None:
+        """Release the cache's references. Live sequences keep their own."""
+        with self._lock:
+            self._prefix_token_map.pop(prefix_hash, None)
+            for key in [key for key in self._prefix_cache if key[0] == prefix_hash]:
+                self._allocator.free([pid for pid, _ in self._prefix_cache.pop(key)])
 
     def lookup_prefix(
         self, token_ids: list[int]
@@ -440,8 +465,8 @@ class PagedKVPool:
         best_len = 0
         with self._lock:
             for phash, ptokens in self._prefix_token_map.items():
-                n = min(len(ptokens), len(token_ids))
-                if list(token_ids[:n]) == ptokens[:n] and n > best_len:
+                n = len(ptokens)
+                if list(token_ids[:n]) == ptokens and n > best_len:
                     best_len = n
                     best_hash = phash
         return best_hash, best_len
@@ -455,17 +480,17 @@ class PagedKVPool:
         Returns the number of tokens prefilled from cache.
         """
         with self._lock:
-            page_ids = self._prefix_cache.get(prefix_hash, [])
+            page_ids = self._prefix_cache.get((prefix_hash, layer_idx), [])
             ptokens = self._prefix_token_map.get(prefix_hash, [])
             n_tokens = len(ptokens)
             if not page_ids:
                 return 0
             refs = self._page_table.setdefault(seq_id, {}).setdefault(layer_idx, [])
-            for pid in page_ids:
+            for pid, count in page_ids:
                 self._allocator.retain(pid)
                 refs.append(KVPageRef(
                     page_id=pid, layer_idx=layer_idx, seq_id=seq_id,
-                    write_pos=self.page_size,  # mark full (shared page)
+                    write_pos=count,
                     prefix_shared=True,
                 ))
         return n_tokens
@@ -495,7 +520,10 @@ class PagedKVPool:
         offloaded = 0
         for ref in all_refs:
             if ref.page_id not in self._cpu_offloaded:
-                cpu_data = self._pool[ref.page_id].cpu().numpy()
+                cpu_data = self._pool[ref.page_id].cpu()
+                if cpu_data.dtype == torch.bfloat16:
+                    cpu_data = cpu_data.float()
+                cpu_data = cpu_data.numpy()
                 self._np_pool[ref.page_id] = cpu_data
                 self._cpu_offloaded.add(ref.page_id)
                 offloaded += 1

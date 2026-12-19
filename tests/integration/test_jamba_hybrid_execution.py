@@ -137,6 +137,22 @@ def test_jamba_hybrid_compiles_reloads_and_reuses_cache(
     from aether.runtime.torch_engine import TorchHybridAEGEngine
 
     portable = TorchHybridAEGEngine(engine, "cpu")
+    longer = np.arange(19) % vocab
+    host_full, _ = engine.forward(longer)
+    host_last, _ = engine.forward(longer, last_only=True)
+    np.testing.assert_array_equal(host_full[-1:], host_last)
+    projected, history = portable.forward(longer)
+    last, compact = portable._advance(longer, None, all_logits=False)
+    np.testing.assert_array_equal(last.numpy(), projected[-1])
+    assert compact.length == history.length == 19
+    assert compact.keys[1].shape[0] >= 19
+    clone = compact.clone()
+    assert clone.keys[1].shape[0] == 19
+    assert clone.keys[1].data_ptr() != compact.keys[1].data_ptr()
+    next_logits, _ = portable.forward([1], clone)
+    fresh, _ = portable.forward(np.append(longer, 1))
+    np.testing.assert_array_equal(next_logits[-1], fresh[-1])
+    assert list(portable.generate_iter(longer, max_tokens=1)) == [int(projected[-1].argmax())]
     assert all(key.startswith("ssm_") for key in portable.layers[0])
     assert all(not key.startswith("ssm_") for key in portable.layers[1])
     portable_logits, _ = portable.forward(np.asarray([1, 2, 3], dtype=np.int64))

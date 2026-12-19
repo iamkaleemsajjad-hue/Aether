@@ -1360,9 +1360,13 @@ class TorchAEGEngine:
             if self.ffn_is_relu2:
                 return torch.relu(gate).pow(2)
             return self._gelu(gate)
-        if self.ffn_is_gelu:
-            return self._gelu(gate) * up
-        return torch.nn.functional.silu(gate) * up
+        # Both projection views can share one packed buffer. Only the fresh
+        # activation is private. Retain type promotion and autograd behavior.
+        activated = self._gelu(gate) if self.ffn_is_gelu else torch.nn.functional.silu(gate)
+        if (not torch.is_grad_enabled() and activated.dtype == up.dtype
+                and activated.shape == up.shape and activated.device.type in {"cpu", "cuda"}):
+            return activated.mul_(up)
+        return activated * up
 
     def _gelu(self, value: Any) -> Any:
         """Evaluate GELU in the form the source architecture declares."""
@@ -3025,8 +3029,8 @@ class TorchHybridCache:
 
     def clone(self) -> "TorchHybridCache":
         return TorchHybridCache(
-            keys=[None if value is None else value.clone() for value in self.keys],
-            values=[None if value is None else value.clone() for value in self.values],
+            keys=[None if value is None else value[:self.length].clone() for value in self.keys],
+            values=[None if value is None else value[:self.length].clone() for value in self.values],
             states=[value.clone() for value in self.states],
             conv_history=[value.clone() for value in self.conv_history],
             length=self.length,
@@ -3307,12 +3311,11 @@ class TorchHybridAEGEngine:
         if uses_rope:
             self._ensure_rope(past + 1, hidden.device)
             query, key = self._rope(query, positions), self._rope(key, positions)
-        if cache.keys[index] is None:
-            keys, values = key, value
-        else:
-            keys = torch.cat((cache.keys[index], key), dim=0)
-            values = torch.cat((cache.values[index], value), dim=0)
-        cache.keys[index], cache.values[index] = keys.detach(), values.detach()
+        # Reserve geometrically as in dense decode. Use only populated rows.
+        end = past + 1
+        cache.keys[index] = TorchAEGEngine._append_kv(self, cache.keys[index], key, past, end)
+        cache.values[index] = TorchAEGEngine._append_kv(self, cache.values[index], value, past, end)
+        keys, values = cache.keys[index][:end], cache.values[index][:end]
         repeats = self.num_heads // self.num_kv_heads
         scores = _group_scores(torch, query, keys, repeats) / np.sqrt(self.head_dim)
         key_positions = torch.arange(past + 1, device=self.device, dtype=torch.long)
@@ -3354,6 +3357,11 @@ class TorchHybridAEGEngine:
         )
 
     def forward(self, token_ids: np.ndarray | Any, cache: TorchHybridCache | None = None) -> tuple[np.ndarray, TorchHybridCache]:
+        logits, cache = self._advance(token_ids, cache, all_logits=True)
+        return logits.float().cpu().numpy(), cache
+
+    def _advance(self, token_ids: Any, cache: TorchHybridCache | None, *, all_logits: bool) -> tuple[Any, TorchHybridCache]:
+        """Update every state, projecting only requested positions on the device."""
         torch = self.torch
         ids = torch.as_tensor(np.asarray(token_ids, dtype=np.int64).reshape(-1), device=self.device)
         if ids.numel() == 0:
@@ -3370,7 +3378,7 @@ class TorchHybridAEGEngine:
                 )
         outputs: list[Any] = []
         with torch.no_grad():
-            for token in ids:
+            for offset, token in enumerate(ids):
                 past = int(cache.length)
                 hidden = self.embedding.index_select(0, token.reshape(1))
                 if self.embedding_norm is not None:
@@ -3380,13 +3388,16 @@ class TorchHybridAEGEngine:
                 for index, kind in enumerate(self.layer_types):
                     hidden = hidden.to(self.layer_devices[index])
                     hidden = self._ssm_step(hidden, index, cache) if kind == "ssm" else self._attention_step(hidden, index, cache, past)
+                cache.length += 1
+                if not all_logits and offset + 1 < ids.numel():
+                    continue
                 hidden = self._norm(hidden.to(self.device), self.final_norm, self.final_norm_bias)
                 logits = self._linear(hidden, self.lm_head)
-                outputs.append(logits[0])
-                cache.length += 1
+                if all_logits:
+                    outputs.append(logits[0])
                 cache.last_hidden = hidden[0].detach()
                 cache.last_logits = logits[0].detach()
-        return torch.stack(outputs).float().cpu().numpy(), cache
+        return (torch.stack(outputs) if all_logits else cache.last_logits), cache
 
     def _sample(self, logits: Any, temperature: float, top_k: int, top_p: float) -> int:
         if temperature <= 0:
@@ -3416,8 +3427,7 @@ class TorchHybridAEGEngine:
             raise ValueError("max_tokens must be positive")
         prompt = np.asarray(prompt_ids, dtype=np.int64).reshape(-1)
         if prompt.size:
-            logits, cache = self.forward(prompt, cache)
-            next_logits = self.torch.as_tensor(logits[-1], device=self.device)
+            next_logits, cache = self._advance(prompt, cache, all_logits=False)
         elif cache is not None and cache.last_logits is not None:
             next_logits = cache.last_logits
         else:
@@ -3444,7 +3454,7 @@ class TorchHybridAEGEngine:
                 break
             if token in stops:
                 break
-            _, cache = self.forward(np.asarray([token], dtype=np.int64), cache)
+            _, cache = self._advance(np.asarray([token], dtype=np.int64), cache, all_logits=False)
             next_logits = cache.last_logits
         if cache_callback is not None and cache is not None:
             cache_callback(cache)

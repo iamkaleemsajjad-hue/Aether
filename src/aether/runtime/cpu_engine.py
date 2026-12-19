@@ -1738,6 +1738,7 @@ class CPUExecutionEngine:
                 ffn_out = self._linear(
                     self._ffn_activation(gate, up), layer.down_proj, (index, "down_proj"), layer.down_proj_bias
                 )
+                del gate, up
             if layer.post_ffn_norm is not None:
                 ffn_out = self._norm(ffn_out, layer.post_ffn_norm, layer.post_ffn_norm_bias)
             elif post_norm:
