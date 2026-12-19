@@ -574,9 +574,9 @@ class IngestionPipeline:
                     name = item[0].lower()
                     return (
                         0
-                        if "q_proj" in name or "attn_q" in name or name.endswith("_q")
+                        if "q_proj" in name or "attn_q" in name or name.endswith("_q") or ".query." in name
                         else 1
-                        if "k_proj" in name or "attn_k" in name or name.endswith("_k")
+                        if "k_proj" in name or "attn_k" in name or name.endswith("_k") or ".key." in name
                         else 2
                     )
 
@@ -608,15 +608,10 @@ class IngestionPipeline:
                         self._attach_projection_biases(node, bias_candidates)
                         attached += 1
                         continue  # Skip the generic node.add_attribute("weight", ...) below
-                except (ValueError, Exception) as qkv_exc:
-                    # Last resort: store first available array and log the issue.
-                    logger.debug(
-                        "QKV fusion failed for node %s (%s); storing Q projection only: %s",
-                        getattr(node, "id", "?"),
-                        source_name,
-                        qkv_exc,
-                    )
-                    value = arrays[0]
+                except (ValueError, TypeError, IndexError) as qkv_exc:
+                    raise ValueError(
+                        f"Cannot bind complete Q/K/V weights for {node.id} from {source_name}"
+                    ) from qkv_exc
 
             else:
                 # Prefer the matrix/scale tensor over a same-key bias.  A

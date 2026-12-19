@@ -118,7 +118,7 @@ class TorchEncoderAEGEngine:
                 k = self._linear(hidden, layer["k_proj"], layer["k_proj_bias"]).reshape(batch, sequence, self.num_heads, self.head_dim).transpose(1, 2)
                 v = self._linear(hidden, layer["v_proj"], layer["v_proj_bias"]).reshape(batch, sequence, self.num_heads, self.head_dim).transpose(1, 2)
                 scores = torch.matmul(q, k.transpose(-1, -2)) / np.sqrt(self.head_dim)
-                scores = scores.masked_fill(~layer_mask[:, None, None, :], -torch.inf)
+                scores.masked_fill_(~layer_mask[:, None, None, :], torch.finfo(scores.dtype).min)
                 attended = torch.matmul(torch.softmax(scores, dim=-1), v).transpose(1, 2).reshape(batch, sequence, -1)
                 attention = self._linear(attended, layer["o_proj"], layer["o_proj_bias"])
                 hidden = self._norm(hidden + attention, layer["attention_norm"], layer["attention_norm_bias"])

@@ -172,7 +172,12 @@ def execute(model, work, out, variant, rec, baseline):
         artifact=None if source else digest(artifact / "manifest.json"),
     )
     with Meter() as meter:
-        adapter = HF(path, "cpu", variant=variant) if source else Aether(artifact, "cpu")
+        capacity = 40 if variant == "inductor" and model in ("smol", "qwen") else None
+        adapter = (
+            HF(path, "cpu", variant=variant, static_capacity=capacity)
+            if source
+            else Aether(artifact, "cpu")
+        )
     rec.update(loading=meter.result, engine_info=adapter.metadata(), cells=[])
     if not source:
         engine = adapter.engine

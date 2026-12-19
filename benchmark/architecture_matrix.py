@@ -134,6 +134,7 @@ def probe(key, record, folder):
     from aether import Compiler, CompilerConfig
     from aether.runtime.aeg_loader import load_engine_from_path, _architecture_dict
     from aether.runtime.torch_engine import TorchAEGEngine
+    from aether.runtime.torch_transformer_engine import TorchEncoderAEGEngine, TorchSeq2SeqAEGEngine
 
     src, aeg = folder / "src", folder / "out.aeg"
     record["stage"] = "fixture"
@@ -181,6 +182,8 @@ def probe(key, record, folder):
                 return np.asarray(cpu.encode(ids)).reshape(len(ids), -1)
 
             record["encoder"] = compare_array(ref, encode())
+            portable = TorchEncoderAEGEngine(cpu, "cpu")
+            record["portable"] = compare_array(ref, portable.encode(ids)[0])
             record["encode_cost"] = timing(encode)
         elif key == "t5":
             ref = hf(tokens, decoder_input_ids=torch.tensor([[0]])).logits[0].numpy()
@@ -189,6 +192,8 @@ def probe(key, record, folder):
                 return cpu.decode(np.array([0]), cpu.encode(ids))
 
             record["decoder"] = compare_array(ref, decode())
+            portable = TorchSeq2SeqAEGEngine(cpu, "cpu")
+            record["portable"] = compare_array(ref, portable.forward(ids)[0])
             record["first_token_cost"] = timing(decode)
         else:
             ref = hf(tokens).logits[0].numpy()

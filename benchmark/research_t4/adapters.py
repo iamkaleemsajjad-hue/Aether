@@ -13,13 +13,16 @@ from .protocol import SEED
 
 
 class HF:
-    def __init__(self, path, device, manual=False, *, variant=None):
+    def __init__(self, path, device, manual=False, *, variant=None, static_capacity=None):
         from transformers import AutoModelForCausalLM, GenerationConfig
 
         self.device = device
         self.variant = variant or ("manual" if manual else "transformers")
         self.manual = self.variant != "transformers"
         self.compiled = self.variant == "inductor"
+        self.static_capacity = static_capacity
+        if static_capacity is not None and (not self.compiled or static_capacity < 1):
+            raise ValueError("static capacity requires an explicit Inductor workload")
         options = {"attn_implementation": "eager"} if self.variant == "reference" else {}
         self.model = (
             AutoModelForCausalLM.from_pretrained(
@@ -60,14 +63,24 @@ class HF:
             config.suppress_errors = False
             config.fail_on_recompile_limit_hit = True
             config.recompile_limit = 32
-            self.options = dict(backend="inductor", dynamic=True, fullgraph=True, mode="default")
-            self.model.forward = torch.compile(self.model.forward, **self.options)
+            self.options = dict(
+                backend="inductor", dynamic=static_capacity is None, fullgraph=True, mode="default"
+            )
+            compiled = torch.compile(self.model.forward, **self.options)
+            if static_capacity is None:
+                self.model.forward = compiled
+            else:
+                # Fixed CPU workload only. Let eager prefill initialize the
+                # static layers before tracing a single decode graph.
+                self.compiled_decode = compiled
 
     def compilation(self):
         from torch._dynamo.utils import counters
 
         return dict(
             **self.options,
+            scope="decode" if self.static_capacity else "forward",
+            static_capacity=self.static_capacity,
             recompile_limit=32,
             graphs=int(counters["stats"]["unique_graphs"]),
             breaks=sum(counters["graph_break"].values()),
@@ -83,7 +96,9 @@ class HF:
             raise RuntimeError("reference requested eager attention but got a different backend")
         return dict(
             generation=self.variant,
-            cache="model default, fresh per request",
+            cache=f"static {self.static_capacity}, fresh per request"
+            if self.static_capacity
+            else "model default, fresh per request",
             precision=dtypes[0].split(".")[-1],
             device=self.device,
             model=type(self.model).__name__,
@@ -94,12 +109,27 @@ class HF:
 
     def forward(self, x, cache, past):
         b, n = x.shape
-        return self.model(
+        call = self.model
+        extra = {}
+        width = past + n
+        if self.static_capacity:
+            from transformers import StaticCache
+
+            if width > self.static_capacity:
+                raise ValueError("sequence exceeds the compiled control's KV capacity")
+            if cache is None:
+                cache = StaticCache(config=self.model.config, max_cache_len=self.static_capacity)
+            else:
+                call = self.compiled_decode
+            width = self.static_capacity
+            extra["cache_position"] = torch.arange(past, past + n, device=self.device)
+        return call(
             input_ids=x,
             past_key_values=cache,
             use_cache=True,
-            attention_mask=torch.ones(b, past + n, device=self.device, dtype=torch.long),
+            attention_mask=torch.ones(b, width, device=self.device, dtype=torch.long),
             position_ids=torch.arange(past, past + n, device=self.device).expand(b, -1),
+            **extra,
             **self.keep,
         )
 

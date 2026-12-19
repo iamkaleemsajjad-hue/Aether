@@ -158,9 +158,11 @@ class EncoderExecutionEngine:
             k = self._linear(hidden, layer.k_proj, layer.k_bias).reshape(batch, sequence, self.num_heads, self.head_dim)
             v = self._linear(hidden, layer.v_proj, layer.v_bias).reshape(batch, sequence, self.num_heads, self.head_dim)
             scores = np.einsum("bqhd,bkhd->bhqk", q, k) / np.sqrt(self.head_dim)
-            scores = np.where(mask[:, None, None, :], scores, -np.inf)
-            scores = scores - np.max(scores, axis=-1, keepdims=True)
-            probabilities = np.exp(scores)
+            # The public encoder zeros masked rows. Use a finite sentinel so
+            # an entirely padded batch member never introduces NaNs.
+            np.copyto(scores, np.finfo(scores.dtype).min, where=~mask[:, None, None, :])
+            scores -= np.max(scores, axis=-1, keepdims=True)
+            probabilities = np.exp(scores, out=scores)
             probabilities /= np.maximum(probabilities.sum(axis=-1, keepdims=True), 1e-12)
             attended = np.einsum("bhqk,bkhd->bqhd", probabilities, v).reshape(batch, sequence, -1)
             attention_output = self._linear(attended, layer.o_proj, layer.o_bias)
