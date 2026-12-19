@@ -413,14 +413,8 @@ class PrecisionAssignmentPass(BasePass):
                         # requests until a real evaluation gate is available.
                         precision_map[layer_key] = "BF16"
 
-            # Quantized plans retain conservative global defaults. An explicit
-            # FP32 request must not silently narrow source parameters, and
-            # named manual overrides take precedence over these defaults.
-            global_precision = (
-                "FP32"
-                if config.precision_assignment_mode == "uniform" and config.precision == "FP32"
-                else "BF16"
-            )
+            # The plan and the serializer must agree on non-layer parameters.
+            global_precision = config.global_weight_precision
             precision_map.setdefault("embedding", global_precision)
             precision_map.setdefault("lm_head", global_precision)
 

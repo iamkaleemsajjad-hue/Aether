@@ -352,7 +352,7 @@ class CompilerConfig:
     precision: str | None = None
     """Explicit uniform layer precision. None preserves automatic assignment.
 
-    FP32 preserves all source parameter values, including globals and biases.
+    FP16 and FP32 include global parameters and biases in the requested format.
     Compact formats retain BF16 embedding/head defaults. A requested format
     must still pass the independent numerical gate for ordinary publication.
     """
@@ -600,6 +600,13 @@ class CompilerConfig:
 
                 msg = f"Unknown target: {target}. Supported: {sorted(SUPPORTED_TARGET_IDS)}"
                 raise CompilerConfigError(msg) from None
+
+    @property
+    def global_weight_precision(self) -> str:
+        """Avoid an intermediate BF16 rounding for explicit dense formats."""
+        if self.precision_assignment_mode == "uniform" and self.precision in ("FP16", "FP32"):
+            return self.precision
+        return "BF16"
 
     def get_targets(self) -> list[str]:
         """Resolve 'auto' targets to the current hardware target."""

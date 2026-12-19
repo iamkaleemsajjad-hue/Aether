@@ -192,12 +192,15 @@ def compile_fresh(src, path, record, cpu):
     idx = data(path / "weights/quantized/weight_index.json")
     if not idx["tensors"] or len(idx["tensors"]) != idx["tensor_count"]:
         raise ValueError("invalid tensor index")
+    storage = sorted({str(t["precision"]) for t in idx["tensors"]})
+    if storage != [cfg.precision]:
+        raise ValueError(f"expected uniform {cfg.precision} AEG storage, got {storage}")
     return dict(
         seconds=elapsed,
         target=target,
         admission=gate,
         manifest=data(path / "manifest.json"),
-        storage=sorted({str(t["precision"]) for t in idx["tensors"]}),
+        storage=storage,
         tensors=idx["tensor_count"],
         weight_index_sha256=digest(path / "weights/quantized/weight_index.json"),
         bytes=sum(p.stat().st_size for p in path.rglob("*") if p.is_file()),

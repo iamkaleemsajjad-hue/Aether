@@ -245,7 +245,7 @@ class GraphWeightQuantizer:
                     if bias is None:
                         continue
                     bias_name = f"layer_{layer_index}_{projection}_proj_bias"
-                    bias_precision = "FP32" if precision == "FP32" else "BF16"
+                    bias_precision = precision if precision in ("FP16", "FP32") else "BF16"
                     bias_qt = quantize_tensor(
                         np.asarray(bias, dtype=np.float32), bias_precision, self.block_size
                     )
@@ -291,7 +291,7 @@ class GraphWeightQuantizer:
         attrs = getattr(node, "attributes", {}) or {}
         bias = attrs.get("bias")
         if bias is not None:
-            bias_precision = "FP32" if precision == "FP32" else "BF16"
+            bias_precision = precision if precision in ("FP16", "FP32") else "BF16"
             qt = quantize_tensor(
                 np.asarray(bias, dtype=np.float32), bias_precision, self.block_size
             )
@@ -398,10 +398,9 @@ class GraphWeightQuantizer:
                 return self.precision_map[key]
         if node_id in self.precision_map:
             return self.precision_map[node_id]
-        # Compact plans retain BF16 global defaults. Explicit FP32 packing is
-        # lossless for every source tensor, including final normalization.
+        # Compact plans retain BF16 globals. Dense requests include final norm.
         if node_id in ("embedding", "lm_head", "final_norm"):
-            return "FP32" if self.default_precision == "FP32" else "BF16"
+            return self.default_precision if self.default_precision in ("FP16", "FP32") else "BF16"
         return self.default_precision
 
     def _weight_name(

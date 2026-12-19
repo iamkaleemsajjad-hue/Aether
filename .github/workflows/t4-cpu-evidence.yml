@@ -8,6 +8,46 @@ on:
 permissions:
   contents: read
 jobs:
+  cross-compile:
+    # CPU admission of the exact T4 artifact. No GPU performance claim.
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        model: [smol, qwen, neo]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify fresh FP16 serialization and numerical admission on CPU
+        env:
+          MODEL: ${{ matrix.model }}
+          HF_HUB_DISABLE_XET: '1'
+          OPENBLAS_NUM_THREADS: '2'
+          OMP_NUM_THREADS: '2'
+        run: |
+          python -m pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -e ".[formats,transformers-frontend]" transformers==4.57.3 numpy==1.26.4 huggingface-hub==0.36.0
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          from benchmark.research_t4.protocol import compile_fresh, save, snapshot, verify
+          work = Path(os.environ["RUNNER_TEMP"])
+          model = os.environ["MODEL"]
+          source = snapshot(model, work)
+          save(work / "audit/source.json", source)
+          result = compile_fresh(verify(model, work, source), work / "model.aeg", source, cpu=False)
+          save(work / "audit/compilation.json", result)
+          print(model, result["target"], result["storage"], result["admission"]["status"])
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cpu-admission-fp16-${{ matrix.model }}
+          path: ${{ runner.temp }}/audit
+          retention-days: 14
   cpu-reference:
     runs-on: ubuntu-latest
     timeout-minutes: 70

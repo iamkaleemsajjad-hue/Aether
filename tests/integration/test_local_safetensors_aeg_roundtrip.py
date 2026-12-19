@@ -675,13 +675,15 @@ def test_non_qwen_gemma_family_uses_generic_decoder_path(tmp_path: Path) -> None
 
 
 @pytest.mark.integration
-def test_gpt2_conv1d_absolute_position_path_is_generic(tmp_path: Path) -> None:
+@pytest.mark.parametrize("precision", [None, "FP16", "FP32"])
+def test_gpt2_conv1d_absolute_position_path_is_generic(tmp_path: Path, precision) -> None:
     """GPT-2 layout, LayerNorm, GELU and learned positions must be executable."""
     source = tmp_path / "tiny-gpt2"
     source.mkdir()
     _write_tiny_gpt2(source)
     artifact = tmp_path / "tiny-gpt2.aeg"
     Compiler(CompilerConfig(
+        precision=precision,
         quality_mode="diagnostic",
         targets=["cpu_avx2"],
         overwrite=True,
@@ -689,6 +691,9 @@ def test_gpt2_conv1d_absolute_position_path_is_generic(tmp_path: Path) -> None:
         cache_dir=str(tmp_path / "compiler-cache"),
     )).compile(str(source), output_path=artifact)
     package = load_aeg_package(artifact)
+    index = json.loads((artifact / "weights/quantized/weight_index.json").read_bytes())
+    assert {t["precision"] for t in index["tensors"]} == {precision or "BF16"}
+    assert set(package.get_precision_map().values()) == {precision or "BF16"}
     architecture = package.manifest.architecture
     assert architecture.family == "gpt_family"
     assert architecture.norm_type == "LayerNorm"
