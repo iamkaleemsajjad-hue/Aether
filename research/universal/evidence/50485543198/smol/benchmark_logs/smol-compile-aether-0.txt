@@ -1,0 +1,43 @@
+2026-12-19 12:10:14 [info     ] Aether compiler initialized    aether_version=1.3.0 optimization_level=2 targets=['cpu_avx2']
+2026-12-19 12:10:32 [info     ] Numerical quality worker hf: seconds=17.501817 worker_peak_rss=1186660352 tree_peak_rss=1186660352 available_min=14203187200 estimated_reserve=1626856508 identity={'create_time': 1797682215.01, 'pid': 2272}
+2026-12-19 12:10:32 [info     ] Starting compilation           architecture=llama_family model_id=smol params_billion=0.147785472
+2026-12-19 12:10:32 [info     ] Ingestion pipeline initialized
+2026-12-19 12:10:32 [info     ] Ingesting model /home/runner/work/_temp/paired/sources/smol (format: safetensors)
+2026-12-19 12:10:32 [info     ] Ingesting SafeTensors weights for 0.147785472B model
+2026-12-19 12:10:32 [info     ] Built graph with 305 nodes, 364 edges
+2026-12-19 12:10:33 [info     ] Loaded SafeTensors             path=/home/runner/work/_temp/paired/sources/smol tensors=272
+2026-12-19 12:10:33 [info     ] Attached 182/272 weight tensors to graph nodes
+2026-12-19 12:10:33 [debug    ] Pass 'operator_fusion' skipped (disabled)
+2026-12-19 12:10:33 [debug    ] Pass 'sensitivity_analysis' skipped (disabled)
+2026-12-19 12:10:33 [info     ] Running pass: precision_assignment
+2026-12-19 12:10:33 [info     ] Pass 3: Assigned precision to 32 layers
+2026-12-19 12:10:33 [debug    ] Pass 'kv_cache_structuring' skipped (disabled)
+2026-12-19 12:10:33 [debug    ] Pass 'moe_routing' skipped (disabled)
+2026-12-19 12:10:33 [debug    ] Pass 'parallelism_discovery' skipped (disabled)
+2026-12-19 12:10:33 [debug    ] Pass 'reasoning_graph' skipped (disabled)
+2026-12-19 12:10:33 [debug    ] Pass 'sparse_attention' skipped (disabled)
+2026-12-19 12:10:33 [debug    ] Pass 'pruning_sparsity' skipped (disabled)
+2026-12-19 12:10:33 [debug    ] Pass 'mtp_head_compilation' skipped (disabled)
+2026-12-19 12:10:33 [debug    ] Pass 'grammar_constraint_compilation' skipped (disabled)
+2026-12-19 12:10:33 [debug    ] Pass 'model_merging' skipped (disabled)
+2026-12-19 12:10:33 [debug    ] Pass 'ttt_fast_weight_injection' skipped (disabled)
+2026-12-19 12:10:33 [debug    ] Pass 'semantic_kv_compression' skipped (disabled)
+2026-12-19 12:10:33 [debug    ] Pass 'cross_layer_kv_sharing' skipped (disabled)
+2026-12-19 12:10:33 [debug    ] Pass 'green_energy_compilation' skipped (disabled)
+2026-12-19 12:10:33 [debug    ] Pass 'tee_kernel_wrapping' skipped (disabled)
+2026-12-19 12:10:33 [debug    ] Pass 'mdlm_drafter_compilation' skipped (disabled)
+2026-12-19 12:10:33 [debug    ] Pass 'sub2bit_quantization' skipped (disabled)
+2026-12-19 12:10:33 [debug    ] Pass 'video_token_compression' skipped (disabled)
+2026-12-19 12:10:33 [debug    ] Pass 'advanced_peft_compilation' skipped (disabled)
+2026-12-19 12:10:33 [debug    ] Pass 'rlvr_verifier_head_injection' skipped (disabled)
+2026-12-19 12:10:33 [info     ] Target registry loaded with 32 profiles
+2026-12-19 12:10:33 [info     ] GraphWeightQuantizer: 272 tensors quantized, 538060032 bytes
+2026-12-19 12:10:33 [info     ] Quantized 272 weight tensors (538060032 bytes) for smol
+2026-12-19 12:10:36 [debug    ] Using C++ toolchain: g++ (/usr/bin/g++)
+2026-12-19 12:10:37 [info     ] Native CPU kernels loaded from aether_cpu_630a51fce6538380.so
+2026-12-19 12:10:37 [info     ] Wrote 272 weight tensors (538060032 bytes) to model.aeg-quant
+2026-12-19 12:10:40 [info     ] Wrote 272 weight tensors (538060032 bytes) to model.aeg-quant
+2026-12-19 12:10:47 [info     ] Numerical quality worker cpu: seconds=6.365510 worker_peak_rss=663805952 tree_peak_rss=681369600 available_min=13766111232 estimated_reserve=1358421052 identity={'create_time': 1797682241.4, 'pid': 2290}
+2026-12-19 12:10:59 [info     ] Numerical quality worker torch_cpu: seconds=11.442129 worker_peak_rss=1216638976 tree_peak_rss=1216638976 available_min=13432205312 estimated_reserve=1626856508 identity={'create_time': 1797682247.76, 'pid': 2299}
+2026-12-19 12:11:02 [info     ] Wrote 272 weight tensors (538060032 bytes) to model.aeg-quant
+2026-12-19 12:11:03 [info     ] Compilation complete           model_id=smol package_path=/home/runner/work/_temp/paired/aeg/smol.aeg

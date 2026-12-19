@@ -1,0 +1,140 @@
+`torch_dtype` is deprecated! Use `dtype` instead!
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/runner/work/Aether/Aether/benchmark/universal_cpu.py", line 443, in <module>
+    main()
+  File "/home/runner/work/Aether/Aether/benchmark/universal_cpu.py", line 385, in main
+    child(m, work, out, args.variant, args.variant in ("before", "repeat"))
+  File "/home/runner/work/Aether/Aether/benchmark/universal_cpu.py", line 272, in child
+    execute(model, work, out, variant, rec, baseline)
+  File "/home/runner/work/Aether/Aether/benchmark/universal_cpu.py", line 261, in execute
+    capture(adapter, prompt(p), meta["labels"][:8], out / "traces" / variant / str(p))
+  File "/home/runner/work/Aether/Aether/benchmark/research_t4/equivalence.py", line 88, in capture
+    ids = engine.generate(prompt, len(labels), 1)[0]
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/torch/utils/_contextlib.py", line 120, in decorate_context
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/Aether/Aether/benchmark/research_t4/adapters.py", line 130, in generate
+    out = self.forward(x, cache, past)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/Aether/Aether/benchmark/research_t4/adapters.py", line 97, in forward
+    return self.model(
+           ^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1773, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1784, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/torch/_dynamo/eval_frame.py", line 749, in compile_wrapper
+    raise e.remove_dynamo_frames() from None  # see TORCHDYNAMO_VERBOSE=1
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/torch/_inductor/compile_fx.py", line 923, in _compile_fx_inner
+    raise InductorError(e, currentframe()).with_traceback(
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/torch/_inductor/compile_fx.py", line 907, in _compile_fx_inner
+    mb_compiled_graph = fx_codegen_and_compile(
+                        ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/torch/_inductor/compile_fx.py", line 1578, in fx_codegen_and_compile
+    return scheme.codegen_and_compile(gm, example_inputs, inputs_to_check, graph_kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/torch/_inductor/compile_fx.py", line 1456, in codegen_and_compile
+    compiled_module = graph.compile_to_module()
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/torch/_inductor/graph.py", line 2293, in compile_to_module
+    return self._compile_to_module()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/torch/_inductor/graph.py", line 2303, in _compile_to_module
+    mod = self._compile_to_module_lines(wrapper_code)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/torch/_inductor/graph.py", line 2371, in _compile_to_module_lines
+    mod = PyCodeCache.load_by_key_path(
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/torch/_inductor/codecache.py", line 3296, in load_by_key_path
+    mod = _reload_python_module(key, path, set_sys_modules=in_toplevel)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/torch/_inductor/runtime/compile_tasks.py", line 31, in _reload_python_module
+    exec(code, mod.__dict__, mod.__dict__)
+  File "/home/runner/work/_temp/paired/compiler-cache/inductor/d6/cd6mmqoj7zfhuichcxj44s2nb3yoz3lm4nbgrtomzsqzb4t64b3p.py", line 250, in <module>
+    cpp_fused__scaled_dot_product_flash_attention_for_cpu_add_cat_mul_scalar_tensor_where_3 = async_compile.cpp_pybinding(['float*', 'const float*', 'const float*', 'const float*', 'const int64_t*', 'const double*', 'const float*', 'const float*', 'const float*', 'const int64_t*', 'float*', 'float*', 'float*', 'float*', 'float*', 'const int64_t', 'const int64_t', 'const int64_t'], '''
+                                                                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/torch/_inductor/async_compile.py", line 434, in cpp_pybinding
+    return CppPythonBindingsCodeCache.load_pybinding(argtypes, source_code)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/torch/_inductor/codecache.py", line 2783, in load_pybinding
+    return cls.load_pybinding_async(*args, **kwargs)()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/torch/_inductor/codecache.py", line 2775, in future
+    result = get_result()
+             ^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/torch/_inductor/codecache.py", line 2572, in load_fn
+    result = worker_fn()
+             ^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/torch/_inductor/codecache.py", line 2601, in _worker_compile_cpp
+    builder.build()
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/torch/_inductor/cpp_builder.py", line 1718, in build
+    run_compile_cmd(build_cmd, cwd=_build_tmp_dir)
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/torch/_inductor/cpp_builder.py", line 401, in run_compile_cmd
+    _run_compile_cmd(cmd_line, cwd)
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/torch/_inductor/cpp_builder.py", line 396, in _run_compile_cmd
+    raise exc.CppCompileError(cmd, output) from e
+torch._inductor.exc.InductorError: CppCompileError: C++ compile error
+
+Command:
+g++ /home/runner/work/_temp/paired/compiler-cache/inductor/u3/cu3eghekiocusafhdovkt3mhappqsrscpeiu4jsdsb4zx752co4p.main.cpp -D TORCH_INDUCTOR_CPP_WRAPPER -D STANDALONE_TORCH_HEADER -D C10_USING_CUSTOM_GENERATED_MACROS -D CPU_CAPABILITY_AVX512 -shared -fPIC -O3 -DNDEBUG -fno-trapping-math -funsafe-math-optimizations -ffinite-math-only -fno-signed-zeros -fno-math-errno -fexcess-precision=fast -fno-finite-math-only -fno-unsafe-math-optimizations -ffp-contract=off -fno-tree-loop-vectorize -march=native -Wall -std=c++17 -Wno-unused-variable -Wno-unknown-pragmas -fopenmp -include /tmp/torchinductor_runner/precompiled_headers/cl7b3irqmhuhqy2vrzl52ry44m4cfdganafxlyt2gggcrkaffhcm.h -I/opt/hostedtoolcache/Python/3.12.16/x64/include/python3.12 -I/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/torch/include -I/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/torch/include/torch/csrc/api/include -mavx512f -mavx512dq -mavx512vl -mavx512bw -mfma -mamx-tile -mamx-bf16 -mamx-int8 -D_GLIBCXX_USE_CXX11_ABI=1 -o /home/runner/work/_temp/paired/compiler-cache/inductor/u3/cu3eghekiocusafhdovkt3mhappqsrscpeiu4jsdsb4zx752co4p.main.so -ltorch -ltorch_cpu -ltorch_python -lgomp -L/opt/hostedtoolcache/Python/3.12.16/x64/lib -L/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/torch/lib
+
+Output:
+cc1plus: warning: ‘-mavx10.1’ is aliased to 512 bit since GCC14.3 and GCC15.1 while ‘-mavx10.1-256’ and ‘-mavx10.1-512’ will be deprecated in GCC 16 due to all machines 512 bit vector size supported
+cc1plus: warning: ‘-mavx10.1’ is aliased to 512 bit since GCC14.3 and GCC15.1 while ‘-mavx10.1-256’ and ‘-mavx10.1-512’ will be deprecated in GCC 16 due to all machines 512 bit vector size supported
+In file included from /opt/hostedtoolcache/Python/3.12.16/x64/include/python3.12/Python.h:12,
+                 from /home/runner/work/_temp/paired/compiler-cache/inductor/u3/cu3eghekiocusafhdovkt3mhappqsrscpeiu4jsdsb4zx752co4p.main.cpp:188:
+/opt/hostedtoolcache/Python/3.12.16/x64/include/python3.12/pyconfig.h:1874:9: warning: ‘_POSIX_C_SOURCE’ redefined
+ 1874 | #define _POSIX_C_SOURCE 200809L
+      |         ^~~~~~~~~~~~~~~
+In file included from /usr/include/x86_64-linux-gnu/c++/15/bits/os_defines.h:39,
+                 from /usr/include/x86_64-linux-gnu/c++/15/bits/c++config.h:727,
+                 from /usr/include/c++/15/bits/functexcept.h:39,
+                 from /usr/lib/gcc/x86_64-linux-gnu/15/include/omp.h:449,
+                 from /opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/torch/include/torch/csrc/inductor/cpp_prefix.h:3,
+                 from /tmp/torchinductor_runner/precompiled_headers/cl7b3irqmhuhqy2vrzl52ry44m4cfdganafxlyt2gggcrkaffhcm.h:1:
+/usr/include/features.h:319:10: note: this is the location of the previous definition
+  319 | # define _POSIX_C_SOURCE        202405L
+      |          ^~~~~~~~~~~~~~~
+/opt/hostedtoolcache/Python/3.12.16/x64/include/python3.12/pyconfig.h:1895:9: warning: ‘_XOPEN_SOURCE’ redefined
+ 1895 | #define _XOPEN_SOURCE 700
+      |         ^~~~~~~~~~~~~
+/usr/include/features.h:234:10: note: this is the location of the previous definition
+  234 | # define _XOPEN_SOURCE  800
+      |          ^~~~~~~~~~~~~
+In file included from /opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/torch/include/ATen/NumericUtils.h:7,
+                 from /opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/torch/include/torch/csrc/inductor/cpp_prefix.h:20:
+/home/runner/work/_temp/paired/compiler-cache/inductor/u3/cu3eghekiocusafhdovkt3mhappqsrscpeiu4jsdsb4zx752co4p.main.cpp: In function ‘void kernel(float*, const float*, const float*, const float*, const int64_t*, const double*, const float*, const float*, const float*, const int64_t*, float*, float*, float*, float*, float*, int64_t, int64_t, int64_t)’:
+/home/runner/work/_temp/paired/compiler-cache/inductor/u3/cu3eghekiocusafhdovkt3mhappqsrscpeiu4jsdsb4zx752co4p.main.cpp:133:70: error: ‘tmp2’ was not declared in this scope; did you mean ‘tm’?
+  133 |                             TORCH_CHECK((at::vec::VecMask<int64_t,2>(tmp2 < at::vec::VectorizedN<int64_t,2>(ks2))).all_masked(), "index out of bounds: tmp2 < ks2");
+      |                                                                      ^~~~
+/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/torch/include/c10/macros/Macros.h:193:64: note: in definition of macro ‘C10_UNLIKELY’
+  193 | #define C10_UNLIKELY(expr) (__builtin_expect(static_cast<bool>(expr), 0))
+      |                                                                ^~~~
+/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/torch/include/c10/util/Exception.h:573:7: note: in expansion of macro ‘C10_UNLIKELY_OR_CONST’
+  573 |   if (C10_UNLIKELY_OR_CONST(!(cond))) {       \
+      |       ^~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/_temp/paired/compiler-cache/inductor/u3/cu3eghekiocusafhdovkt3mhappqsrscpeiu4jsdsb4zx752co4p.main.cpp:133:29: note: in expansion of macro ‘TORCH_CHECK’
+  133 |                             TORCH_CHECK((at::vec::VecMask<int64_t,2>(tmp2 < at::vec::VectorizedN<int64_t,2>(ks2))).all_masked(), "index out of bounds: tmp2 < ks2");
+      |                             ^~~~~~~~~~~
+/home/runner/work/_temp/paired/compiler-cache/inductor/u3/cu3eghekiocusafhdovkt3mhappqsrscpeiu4jsdsb4zx752co4p.main.cpp:162:45: error: ‘tmp1’ was not declared in this scope; did you mean ‘tm’?
+  162 |                                 TORCH_CHECK(tmp1 < ks2, "index out of bounds: tmp1 < ks2");
+      |                                             ^~~~
+/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/torch/include/c10/macros/Macros.h:193:64: note: in definition of macro ‘C10_UNLIKELY’
+  193 | #define C10_UNLIKELY(expr) (__builtin_expect(static_cast<bool>(expr), 0))
+      |                                                                ^~~~
+/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/torch/include/c10/util/Exception.h:573:7: note: in expansion of macro ‘C10_UNLIKELY_OR_CONST’
+  573 |   if (C10_UNLIKELY_OR_CONST(!(cond))) {       \
+      |       ^~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/_temp/paired/compiler-cache/inductor/u3/cu3eghekiocusafhdovkt3mhappqsrscpeiu4jsdsb4zx752co4p.main.cpp:162:33: note: in expansion of macro ‘TORCH_CHECK’
+  162 |                                 TORCH_CHECK(tmp1 < ks2, "index out of bounds: tmp1 < ks2");
+      |                                 ^~~~~~~~~~~
+
+
+Set TORCHDYNAMO_VERBOSE=1 for the internal stack trace (please do this especially if you're reporting a bug to PyTorch). For even more developer context, set TORCH_LOGS="+dynamo"
+

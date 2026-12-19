@@ -1,0 +1,210 @@
+{
+  "variant": "transformers",
+  "model": "smol",
+  "status": "ok",
+  "checkpoint": "12fd25f77366fa6b3b4b768ec3050bf629380bac",
+  "source_digest": "54306d1b206f9e63becd2c7de9a83d13f6c6a45cf1e7cb435549fda2d8892d40",
+  "revision": "769cd330d598f3b8b8fdf9fb1340e158be80a479",
+  "threads": 2,
+  "numpy": "1.26.4",
+  "torch": "2.8.0+cpu",
+  "precision": "float32",
+  "artifact": null,
+  "loading": {
+    "seconds": 1.5882212109999614,
+    "before": {
+      "rss": 295108608
+    },
+    "after": {
+      "rss": 951791616
+    },
+    "peak_rss": 1191280640,
+    "tree_rss_upper": 1191280640,
+    "samples": 26,
+    "nvml_samples": [],
+    "nvml_error": null
+  },
+  "engine_info": {
+    "generation": "transformers",
+    "cache": "model default, fresh per request",
+    "precision": "float32",
+    "device": "cpu",
+    "model": "LlamaForCausalLM",
+    "resolved_attention": "sdpa",
+    "last_only": true,
+    "weight_bytes": 538060032
+  },
+  "cells": [
+    {
+      "prompt": 32,
+      "output": 8,
+      "samples": [
+        {
+          "ids": [
+            20270,
+            30,
+            378,
+            808,
+            5530,
+            592,
+            2724,
+            288
+          ],
+          "ms": 252.121651
+        },
+        {
+          "ids": [
+            20270,
+            30,
+            378,
+            808,
+            5530,
+            592,
+            2724,
+            288
+          ],
+          "ms": 246.32003
+        },
+        {
+          "ids": [
+            20270,
+            30,
+            378,
+            808,
+            5530,
+            592,
+            2724,
+            288
+          ],
+          "ms": 246.5836
+        },
+        {
+          "ids": [
+            20270,
+            30,
+            378,
+            808,
+            5530,
+            592,
+            2724,
+            288
+          ],
+          "ms": 244.36458
+        },
+        {
+          "ids": [
+            20270,
+            30,
+            378,
+            808,
+            5530,
+            592,
+            2724,
+            288
+          ],
+          "ms": 247.309381
+        },
+        {
+          "ids": [
+            20270,
+            30,
+            378,
+            808,
+            5530,
+            592,
+            2724,
+            288
+          ],
+          "ms": 249.438156
+        },
+        {
+          "ids": [
+            20270,
+            30,
+            378,
+            808,
+            5530,
+            592,
+            2724,
+            288
+          ],
+          "ms": 245.985873
+        }
+      ],
+      "cold": {
+        "ids": [
+          20270,
+          30,
+          378,
+          808,
+          5530,
+          592,
+          2724,
+          288
+        ],
+        "ms": 256.710467
+      },
+      "warmup": {
+        "ids": [
+          20270,
+          30,
+          378,
+          808,
+          5530,
+          592,
+          2724,
+          288
+        ],
+        "ms": 248.917163
+      },
+      "one": [
+        {
+          "ids": [
+            20270
+          ],
+          "ms": 57.53466
+        },
+        {
+          "ids": [
+            20270
+          ],
+          "ms": 58.025656
+        },
+        {
+          "ids": [
+            20270
+          ],
+          "ms": 58.172945
+        }
+      ],
+      "probe": {
+        "ids": [
+          20270,
+          30,
+          378,
+          808,
+          5530,
+          592,
+          2724,
+          288
+        ],
+        "ms": 261.875557
+      },
+      "memory": {
+        "seconds": 0.26197796899998593,
+        "before": {
+          "rss": 963723264
+        },
+        "after": {
+          "rss": 963723264
+        },
+        "peak_rss": 963727360,
+        "tree_rss_upper": 963727360,
+        "samples": 12,
+        "nvml_samples": [],
+        "nvml_error": null
+      },
+      "status": "ok"
+    }
+  ]
+}

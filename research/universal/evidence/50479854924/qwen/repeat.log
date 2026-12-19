@@ -1,0 +1,5 @@
+2026-12-19 11:20:51 [info     ] Tied embedding: lm_head is byte-identical to the embedding matrix, so one copy is materialized instead of two
+2026-12-19 11:20:52 [debug    ] Using C++ toolchain: g++ (/usr/bin/g++)
+2026-12-19 11:20:52 [info     ] Loaded packaged native CPU kernels from native_cpu.so
+2026-12-19 11:20:52 [info     ] Loaded bundled native CPU kernel from AEG package (native_cpu.so) — no host compiler required
+2026-12-19 11:20:52 [info     ] Loaded executable engine from qwen.aeg (28 layers, hidden=1024, heads=16/8)

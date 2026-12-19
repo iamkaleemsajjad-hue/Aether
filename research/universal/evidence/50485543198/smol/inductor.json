@@ -1,0 +1,177 @@
+{
+  "variant": "inductor",
+  "model": "smol",
+  "status": "failed",
+  "checkpoint": "12fd25f77366fa6b3b4b768ec3050bf629380bac",
+  "source_digest": "54306d1b206f9e63becd2c7de9a83d13f6c6a45cf1e7cb435549fda2d8892d40",
+  "revision": "a5586cf9ea39a75d2ed536a19db5a4093bef6ee3",
+  "threads": 2,
+  "numpy": "1.26.4",
+  "torch": "2.8.0+cpu",
+  "precision": "float32",
+  "artifact": null,
+  "loading": {
+    "seconds": 2.2512377259999994,
+    "before": {
+      "rss": 294998016
+    },
+    "after": {
+      "rss": 967397376
+    },
+    "peak_rss": 1196732416,
+    "tree_rss_upper": 1196732416,
+    "samples": 34,
+    "nvml_samples": [],
+    "nvml_error": null
+  },
+  "engine_info": {
+    "generation": "inductor",
+    "cache": "static 40, fresh per request",
+    "precision": "float32",
+    "device": "cpu",
+    "model": "LlamaForCausalLM",
+    "resolved_attention": "sdpa",
+    "last_only": true,
+    "weight_bytes": 538060032
+  },
+  "cells": [
+    {
+      "prompt": 32,
+      "output": 8,
+      "samples": [
+        {
+          "ids": [
+            20270,
+            30,
+            378,
+            808,
+            5530,
+            592,
+            2724,
+            288
+          ],
+          "ms": 5563.713292
+        },
+        {
+          "ids": [
+            20270,
+            30,
+            378,
+            808,
+            5530,
+            592,
+            2724,
+            288
+          ],
+          "ms": 5229.773658
+        },
+        {
+          "ids": [
+            20270,
+            30,
+            378,
+            808,
+            5530,
+            592,
+            2724,
+            288
+          ],
+          "ms": 4906.190587
+        },
+        {
+          "ids": [
+            20270,
+            30,
+            378,
+            808,
+            5530,
+            592,
+            2724,
+            288
+          ],
+          "ms": 5299.494548
+        },
+        {
+          "ids": [
+            20270,
+            30,
+            378,
+            808,
+            5530,
+            592,
+            2724,
+            288
+          ],
+          "ms": 4829.088605
+        },
+        {
+          "ids": [
+            20270,
+            30,
+            378,
+            808,
+            5530,
+            592,
+            2724,
+            288
+          ],
+          "ms": 5303.192525
+        },
+        {
+          "ids": [
+            20270,
+            30,
+            378,
+            808,
+            5530,
+            592,
+            2724,
+            288
+          ],
+          "ms": 4765.623111
+        }
+      ],
+      "cold": {
+        "ids": [
+          20270,
+          30,
+          378,
+          808,
+          5530,
+          592,
+          2724,
+          288
+        ],
+        "ms": 39685.270917
+      },
+      "warmup": {
+        "ids": [
+          20270,
+          30,
+          378,
+          808,
+          5530,
+          592,
+          2724,
+          288
+        ],
+        "ms": 4834.718873
+      },
+      "status": "failed",
+      "error": "Traceback (most recent call last):\n  File \"/home/runner/work/Aether/Aether/benchmark/universal_cpu.py\", line 236, in execute\n    raise ValueError(\"Inductor tracing during timing\")\nValueError: Inductor tracing during timing\n"
+    }
+  ],
+  "compilation_graphs": {
+    "backend": "inductor",
+    "dynamic": false,
+    "fullgraph": true,
+    "mode": "default",
+    "scope": "decode",
+    "static_capacity": 40,
+    "recompile_limit": 32,
+    "graphs": 12,
+    "breaks": 0,
+    "calls": 23436
+  },
+  "error": "Traceback (most recent call last):\n  File \"/home/runner/work/Aether/Aether/benchmark/universal_cpu.py\", line 303, in child\n    execute(model, work, out, variant, rec, baseline)\n  File \"/home/runner/work/Aether/Aether/benchmark/universal_cpu.py\", line 297, in execute\n    assert all(c[\"status\"] == \"ok\" for c in rec[\"cells\"])\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError\n"
+}

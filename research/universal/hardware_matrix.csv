@@ -1,0 +1,33 @@
+target,description,measurement
+cuda_sm70,NVIDIA V100 (Volta),none in this study
+cuda_sm80,NVIDIA A100 (Ampere),none in this study
+cuda_sm89,NVIDIA RTX 4090 (Ada),none in this study
+cuda_sm90,NVIDIA H100 (Hopper),none in this study
+cuda_sm100,NVIDIA B200 (Blackwell),none in this study
+cuda_sm120,NVIDIA Rubin R100 (sm_120),none in this study
+metal,Metal GPU (portable contract),none in this study
+metal_m1,Apple M1/M2,none in this study
+metal_m3,Apple M3/M4/M5,none in this study
+rocm_rdna3,AMD RX 7000 Series (RDNA3),none in this study
+rocm_cdna3,AMD MI300X (CDNA3),none in this study
+openvino_npu,Intel Arc NPU (OpenVINO),none in this study
+openvino_gpu,Intel GPU (OpenVINO),none in this study
+qualcomm_qnn,Qualcomm Snapdragon NPU (QNN),none in this study
+cpu_generic,CPU (portable baseline),none in this study
+cpu_avx512,x86_64 (AVX-512),none in this study
+cpu_avx2,x86_64 (AVX2),CPU executor and Torch CPU fixtures
+cpu_neon,ARM (NEON SIMD),none in this study
+cuda_sm130,"NVIDIA Rubin Ultra (sm_130, dual-core ~100 PFLOPS FP4)",none in this study
+cuda_sm100_tee,NVIDIA B200 Confidential Computing (CC mode),none in this study
+riscv_mips_s8200,"MIPS S8200 NPU (RISC-V agentic, sub-10W)",none in this study
+riscv_sifive_x160,SiFive Intelligence X160 (scalar+vector+matrix),none in this study
+riscv_xuantie_c930,Alibaba XuanTie C930 (RISC-V + integrated NPU),none in this study
+fpga_xilinx_vu9p,"Xilinx VU9P FPGA (decode-only, 10x cheaper/token)",none in this study
+amd_mi350x,"AMD MI350X (CDNA4, HBM3e, successor to MI300X)",none in this study
+qualcomm_cloud_ai100,Qualcomm Cloud AI 100 Ultra (data center NPU),none in this study
+cuda_sm100_gb300,"NVIDIA GB300 Blackwell Ultra (1.5x B200 FP4, HBM3e+)",none in this study
+rocm_cdna5_mi455x,"AMD MI455X (CDNA5, 432 GB HBM4, 23.3 TB/s, MXFP6)",none in this study
+cpu_avx512_ternary,"x86_64 AVX2 Ternary (BitNet b1.58, ADD-only)",none in this study
+cpu_neon_ternary,"ARM NEON Ternary (BitNet b1.58, mobile/Apple M-series)",none in this study
+fpga_ternary,"FPGA BTC-LLM Ternary (0.8-1.58 bit, purpose-built circuits)",none in this study
+riscv_cervell,Semidynamics Cervell (unified scalar/vector/tensor RISC-V NPU),none in this study

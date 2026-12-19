@@ -1,0 +1,14 @@
+{
+  "work": "/home/runner/work/_temp/paired",
+  "out": "/home/runner/work/_temp/evidence",
+  "model": "neo",
+  "stage": "download",
+  "engine": "aether",
+  "block": 0,
+  "cpu": true,
+  "record": "/home/runner/work/_temp/evidence/records/neo-download-aether-0.json",
+  "commit": "324b3d75c4eaece65fa9193a941c026738f80e39",
+  "status": "ok",
+  "pid": 2457,
+  "revision": "41ffbc30deb85c1f54a12f95dccc197642cf8752"
+}

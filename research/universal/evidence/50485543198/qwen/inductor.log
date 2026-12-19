@@ -1,0 +1,14 @@
+`torch_dtype` is deprecated! Use `dtype` instead!
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/runner/work/Aether/Aether/benchmark/universal_cpu.py", line 490, in <module>
+    main()
+  File "/home/runner/work/Aether/Aether/benchmark/universal_cpu.py", line 429, in main
+    child(m, work, out, args.variant, args.variant in ("before", "repeat"))
+  File "/home/runner/work/Aether/Aether/benchmark/universal_cpu.py", line 303, in child
+    execute(model, work, out, variant, rec, baseline)
+  File "/home/runner/work/Aether/Aether/benchmark/universal_cpu.py", line 297, in execute
+    assert all(c["status"] == "ok" for c in rec["cells"])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

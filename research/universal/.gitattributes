@@ -1,0 +1,5 @@
+# Raw files and generated tables have a byte-level SHA-256 manifest.
+*.json -text
+*.csv -text
+*.log -text
+*.txt -text

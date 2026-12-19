@@ -1,0 +1,210 @@
+{
+  "variant": "manual",
+  "model": "neo",
+  "status": "ok",
+  "checkpoint": "41ffbc30deb85c1f54a12f95dccc197642cf8752",
+  "source_digest": "e2fe7f84c598c2b26fc8a72a653e9404741e3aa4e95674003e0d0e732e23a35d",
+  "revision": "a5586cf9ea39a75d2ed536a19db5a4093bef6ee3",
+  "threads": 2,
+  "numpy": "1.26.4",
+  "torch": "2.8.0+cpu",
+  "precision": "float32",
+  "artifact": null,
+  "loading": {
+    "seconds": 1.5570338379999953,
+    "before": {
+      "rss": 295231488
+    },
+    "after": {
+      "rss": 981458944
+    },
+    "peak_rss": 981458944,
+    "tree_rss_upper": 981458944,
+    "samples": 26,
+    "nvml_samples": [],
+    "nvml_error": null
+  },
+  "engine_info": {
+    "generation": "manual",
+    "cache": "model default, fresh per request",
+    "precision": "float32",
+    "device": "cpu",
+    "model": "GPTNeoForCausalLM",
+    "resolved_attention": "eager",
+    "last_only": false,
+    "weight_bytes": 1423192064
+  },
+  "cells": [
+    {
+      "prompt": 32,
+      "output": 8,
+      "samples": [
+        {
+          "ids": [
+            11,
+            290,
+            584,
+            3033,
+            284,
+            27183,
+            262,
+            12660
+          ],
+          "ms": 531.431652
+        },
+        {
+          "ids": [
+            11,
+            290,
+            584,
+            3033,
+            284,
+            27183,
+            262,
+            12660
+          ],
+          "ms": 531.028197
+        },
+        {
+          "ids": [
+            11,
+            290,
+            584,
+            3033,
+            284,
+            27183,
+            262,
+            12660
+          ],
+          "ms": 532.226745
+        },
+        {
+          "ids": [
+            11,
+            290,
+            584,
+            3033,
+            284,
+            27183,
+            262,
+            12660
+          ],
+          "ms": 527.540652
+        },
+        {
+          "ids": [
+            11,
+            290,
+            584,
+            3033,
+            284,
+            27183,
+            262,
+            12660
+          ],
+          "ms": 528.031464
+        },
+        {
+          "ids": [
+            11,
+            290,
+            584,
+            3033,
+            284,
+            27183,
+            262,
+            12660
+          ],
+          "ms": 529.343005
+        },
+        {
+          "ids": [
+            11,
+            290,
+            584,
+            3033,
+            284,
+            27183,
+            262,
+            12660
+          ],
+          "ms": 527.637888
+        }
+      ],
+      "cold": {
+        "ids": [
+          11,
+          290,
+          584,
+          3033,
+          284,
+          27183,
+          262,
+          12660
+        ],
+        "ms": 535.667953
+      },
+      "warmup": {
+        "ids": [
+          11,
+          290,
+          584,
+          3033,
+          284,
+          27183,
+          262,
+          12660
+        ],
+        "ms": 528.984261
+      },
+      "one": [
+        {
+          "ids": [
+            11
+          ],
+          "ms": 228.620542
+        },
+        {
+          "ids": [
+            11
+          ],
+          "ms": 251.625377
+        },
+        {
+          "ids": [
+            11
+          ],
+          "ms": 169.875776
+        }
+      ],
+      "probe": {
+        "ids": [
+          11,
+          290,
+          584,
+          3033,
+          284,
+          27183,
+          262,
+          12660
+        ],
+        "ms": 554.139755
+      },
+      "memory": {
+        "seconds": 0.5542814969999768,
+        "before": {
+          "rss": 2110373888
+        },
+        "after": {
+          "rss": 2110373888
+        },
+        "peak_rss": 2110377984,
+        "tree_rss_upper": 2110377984,
+        "samples": 24,
+        "nvml_samples": [],
+        "nvml_error": null
+      },
+      "status": "ok"
+    }
+  ]
+}

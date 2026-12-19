@@ -1,0 +1,11 @@
+{
+  "work": "/home/runner/work/_temp/paired",
+  "out": "/home/runner/work/_temp/evidence",
+  "model": "smol",
+  "stage": "download",
+  "engine": "aether",
+  "block": 0,
+  "cpu": true,
+  "record": "/home/runner/work/_temp/evidence/records/smol-download-aether-0.json",
+  "commit": "3c66d2925241477f91eb7d58fcebfba50e159b69"
+}

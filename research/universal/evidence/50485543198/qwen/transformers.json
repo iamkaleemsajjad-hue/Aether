@@ -1,0 +1,210 @@
+{
+  "variant": "transformers",
+  "model": "qwen",
+  "status": "ok",
+  "checkpoint": "c1899de289a04d12100db370d81485cdf75e47ca",
+  "source_digest": "b0a979e61b934d7655651b3fc597f5754d1b964f02cc35995364b24b348130f1",
+  "revision": "a5586cf9ea39a75d2ed536a19db5a4093bef6ee3",
+  "threads": 2,
+  "numpy": "1.26.4",
+  "torch": "2.8.0+cpu",
+  "precision": "float32",
+  "artifact": null,
+  "loading": {
+    "seconds": 2.347034310999959,
+    "before": {
+      "rss": 294449152
+    },
+    "after": {
+      "rss": 2800201728
+    },
+    "peak_rss": 4752363520,
+    "tree_rss_upper": 4752363520,
+    "samples": 51,
+    "nvml_samples": [],
+    "nvml_error": null
+  },
+  "engine_info": {
+    "generation": "transformers",
+    "cache": "model default, fresh per request",
+    "precision": "float32",
+    "device": "cpu",
+    "model": "Qwen3ForCausalLM",
+    "resolved_attention": "sdpa",
+    "last_only": true,
+    "weight_bytes": 2384199680
+  },
+  "cells": [
+    {
+      "prompt": 32,
+      "output": 8,
+      "samples": [
+        {
+          "ids": [
+            279,
+            7286,
+            315,
+            4938,
+            13,
+            576,
+            4401,
+            315
+          ],
+          "ms": 1415.62029
+        },
+        {
+          "ids": [
+            279,
+            7286,
+            315,
+            4938,
+            13,
+            576,
+            4401,
+            315
+          ],
+          "ms": 1420.371459
+        },
+        {
+          "ids": [
+            279,
+            7286,
+            315,
+            4938,
+            13,
+            576,
+            4401,
+            315
+          ],
+          "ms": 1414.813056
+        },
+        {
+          "ids": [
+            279,
+            7286,
+            315,
+            4938,
+            13,
+            576,
+            4401,
+            315
+          ],
+          "ms": 1423.737329
+        },
+        {
+          "ids": [
+            279,
+            7286,
+            315,
+            4938,
+            13,
+            576,
+            4401,
+            315
+          ],
+          "ms": 1460.31306
+        },
+        {
+          "ids": [
+            279,
+            7286,
+            315,
+            4938,
+            13,
+            576,
+            4401,
+            315
+          ],
+          "ms": 1414.322064
+        },
+        {
+          "ids": [
+            279,
+            7286,
+            315,
+            4938,
+            13,
+            576,
+            4401,
+            315
+          ],
+          "ms": 1412.255043
+        }
+      ],
+      "cold": {
+        "ids": [
+          279,
+          7286,
+          315,
+          4938,
+          13,
+          576,
+          4401,
+          315
+        ],
+        "ms": 1459.574576
+      },
+      "warmup": {
+        "ids": [
+          279,
+          7286,
+          315,
+          4938,
+          13,
+          576,
+          4401,
+          315
+        ],
+        "ms": 1421.712569
+      },
+      "one": [
+        {
+          "ids": [
+            279
+          ],
+          "ms": 344.691512
+        },
+        {
+          "ids": [
+            279
+          ],
+          "ms": 340.55992
+        },
+        {
+          "ids": [
+            279
+          ],
+          "ms": 338.909678
+        }
+      ],
+      "probe": {
+        "ids": [
+          279,
+          7286,
+          315,
+          4938,
+          13,
+          576,
+          4401,
+          315
+        ],
+        "ms": 1473.962406
+      },
+      "memory": {
+        "seconds": 1.4740898640000069,
+        "before": {
+          "rss": 2830217216
+        },
+        "after": {
+          "rss": 2830663680
+        },
+        "peak_rss": 2830667776,
+        "tree_rss_upper": 2830667776,
+        "samples": 60,
+        "nvml_samples": [],
+        "nvml_error": null
+      },
+      "status": "ok"
+    }
+  ]
+}

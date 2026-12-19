@@ -1,0 +1,404 @@
+{
+  "revision": "3c66d2925241477f91eb7d58fcebfba50e159b69",
+  "script_sha256": "ca1608f72d9076d6324cd967429e8dfac3c5b0826569cf9d89f1be30b43b1aae",
+  "os": "Windows-10-10.0.26300-SP0",
+  "python": "3.10.11",
+  "torch": "2.9.1+cpu",
+  "numpy": "1.26.4",
+  "transformers": "4.57.3",
+  "device": "CPU",
+  "precision": "FP32",
+  "target": "cpu_avx2",
+  "scope": "Seed 0, randomly initialized HF fixtures, diagnostic compilation only. No product certification.",
+  "ids": [
+    7,
+    42,
+    100,
+    3,
+    88,
+    12,
+    250,
+    61,
+    101,
+    43,
+    13,
+    212,
+    81,
+    59,
+    41,
+    173
+  ],
+  "threads": 1,
+  "hardware": {
+    "cuda_sm70": {
+      "description": "NVIDIA V100 (Volta)",
+      "measured": false
+    },
+    "cuda_sm80": {
+      "description": "NVIDIA A100 (Ampere)",
+      "measured": false
+    },
+    "cuda_sm89": {
+      "description": "NVIDIA RTX 4090 (Ada)",
+      "measured": false
+    },
+    "cuda_sm90": {
+      "description": "NVIDIA H100 (Hopper)",
+      "measured": false
+    },
+    "cuda_sm100": {
+      "description": "NVIDIA B200 (Blackwell)",
+      "measured": false
+    },
+    "cuda_sm120": {
+      "description": "NVIDIA Rubin R100 (sm_120)",
+      "measured": false
+    },
+    "metal": {
+      "description": "Metal GPU (portable contract)",
+      "measured": false
+    },
+    "metal_m1": {
+      "description": "Apple M1/M2",
+      "measured": false
+    },
+    "metal_m3": {
+      "description": "Apple M3/M4/M5",
+      "measured": false
+    },
+    "rocm_rdna3": {
+      "description": "AMD RX 7000 Series (RDNA3)",
+      "measured": false
+    },
+    "rocm_cdna3": {
+      "description": "AMD MI300X (CDNA3)",
+      "measured": false
+    },
+    "openvino_npu": {
+      "description": "Intel Arc NPU (OpenVINO)",
+      "measured": false
+    },
+    "openvino_gpu": {
+      "description": "Intel GPU (OpenVINO)",
+      "measured": false
+    },
+    "qualcomm_qnn": {
+      "description": "Qualcomm Snapdragon NPU (QNN)",
+      "measured": false
+    },
+    "cpu_generic": {
+      "description": "CPU (portable baseline)",
+      "measured": false
+    },
+    "cpu_avx512": {
+      "description": "x86_64 (AVX-512)",
+      "measured": false
+    },
+    "cpu_avx2": {
+      "description": "x86_64 (AVX2)",
+      "measured": true
+    },
+    "cpu_neon": {
+      "description": "ARM (NEON SIMD)",
+      "measured": false
+    },
+    "cuda_sm130": {
+      "description": "NVIDIA Rubin Ultra (sm_130, dual-core ~100 PFLOPS FP4)",
+      "measured": false
+    },
+    "cuda_sm100_tee": {
+      "description": "NVIDIA B200 Confidential Computing (CC mode)",
+      "measured": false
+    },
+    "riscv_mips_s8200": {
+      "description": "MIPS S8200 NPU (RISC-V agentic, sub-10W)",
+      "measured": false
+    },
+    "riscv_sifive_x160": {
+      "description": "SiFive Intelligence X160 (scalar+vector+matrix)",
+      "measured": false
+    },
+    "riscv_xuantie_c930": {
+      "description": "Alibaba XuanTie C930 (RISC-V + integrated NPU)",
+      "measured": false
+    },
+    "fpga_xilinx_vu9p": {
+      "description": "Xilinx VU9P FPGA (decode-only, 10x cheaper/token)",
+      "measured": false
+    },
+    "amd_mi350x": {
+      "description": "AMD MI350X (CDNA4, HBM3e, successor to MI300X)",
+      "measured": false
+    },
+    "qualcomm_cloud_ai100": {
+      "description": "Qualcomm Cloud AI 100 Ultra (data center NPU)",
+      "measured": false
+    },
+    "cuda_sm100_gb300": {
+      "description": "NVIDIA GB300 Blackwell Ultra (1.5x B200 FP4, HBM3e+)",
+      "measured": false
+    },
+    "rocm_cdna5_mi455x": {
+      "description": "AMD MI455X (CDNA5, 432 GB HBM4, 23.3 TB/s, MXFP6)",
+      "measured": false
+    },
+    "cpu_avx512_ternary": {
+      "description": "x86_64 AVX2 Ternary (BitNet b1.58, ADD-only)",
+      "measured": false
+    },
+    "cpu_neon_ternary": {
+      "description": "ARM NEON Ternary (BitNet b1.58, mobile/Apple M-series)",
+      "measured": false
+    },
+    "fpga_ternary": {
+      "description": "FPGA BTC-LLM Ternary (0.8-1.58 bit, purpose-built circuits)",
+      "measured": false
+    },
+    "riscv_cervell": {
+      "description": "Semidynamics Cervell (unified scalar/vector/tensor RISC-V NPU)",
+      "measured": false
+    }
+  },
+  "families": {
+    "olmoe": {
+      "registry": {
+        "key": "olmoe",
+        "name": "OLMoE",
+        "kind": "decoder",
+        "level": "parity_verified",
+        "representative_models": [
+          "OLMoE-1B-7B"
+        ],
+        "numerics": "pre-norm · full-projection Q/K norm · experts without top-k renormalization",
+        "detection_keys": [
+          "olmoe",
+          "OlmoeForCausalLM"
+        ],
+        "aether_family": "generic_decoder_family",
+        "note": ""
+      },
+      "stage": "executed",
+      "source": {
+        "source_class": [
+          "OlmoeForCausalLM"
+        ],
+        "model_type": "olmoe",
+        "layers": 4,
+        "attention": "GQA",
+        "heads": 4,
+        "kv_heads": 2,
+        "head_dim": null,
+        "local": null,
+        "activation": "silu",
+        "tied": false,
+        "vocab": 4096
+      },
+      "source_hashes": {
+        "config.json": "106123f3c82f7bbd6c4646a466c0216d3a3310a7898b891804e07c73551c2630",
+        "generation_config.json": "2e6de2fbf3a1a0800673b34d00bbfc0c0af8296c829bc36a0418f96309334034",
+        "model.safetensors": "6b6de6ed95cd888185c222a8c4537b06bdcb72979ade1f9208511ede342a8ee8",
+        "tokenizer.json": "919bcbc657554a8564470f10288eb6234a9f259e24b64d045957d992d83d1927"
+      },
+      "compile_s": 7.932143800018821,
+      "contract": {
+        "family": "generic_decoder_family",
+        "params_billion": 0.000426496,
+        "layers": 4,
+        "encoder_layers": 4,
+        "decoder_layers": 4,
+        "tie_word_embeddings": false,
+        "relative_attention_num_buckets": 32,
+        "hidden_size": 64,
+        "num_attention_heads": 4,
+        "num_kv_heads": 2,
+        "head_dim": 16,
+        "intermediate_size": 128,
+        "context_length": 128,
+        "vocab_size": 4096,
+        "norm_eps": 1e-05,
+        "rope_theta": 10000.0,
+        "is_moe": true,
+        "is_encoder": false,
+        "is_encoder_decoder": false,
+        "is_multimodal": false,
+        "num_experts": 4,
+        "num_activated_experts": 2,
+        "moe_layer_indices": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "mtp_heads": 0,
+        "attention_type": "GQA",
+        "mla_kv_lora_rank": null,
+        "mla_q_lora_rank": null,
+        "mla_qk_nope_head_dim": null,
+        "mla_qk_rope_head_dim": null,
+        "mla_v_head_dim": null,
+        "ssm_variant": null,
+        "ssm_state_size": null,
+        "ssm_inner_size": null,
+        "ssm_dt_rank": null,
+        "ssm_conv_kernel": null,
+        "ssm_num_heads": null,
+        "ssm_num_groups": null,
+        "ssm_head_dim": null,
+        "hybrid_layer_types": null,
+        "ffn_type": "SwiGLU",
+        "norm_type": "RMSNorm",
+        "position_type": "RoPE",
+        "attention_layers": null,
+        "attention_window": null,
+        "embedding_norm": false,
+        "qk_norm": true,
+        "parallel_residual": false,
+        "attention_scale": null,
+        "attention_scale_by_layer_index": false,
+        "embedding_scale": null,
+        "residual_scale": null,
+        "logit_scale": null,
+        "attn_logit_softcap": null,
+        "final_logit_softcap": null,
+        "norm_offset_one": false,
+        "rope_partial_dim": null,
+        "rope_interleaved": false,
+        "rope_local_theta": null,
+        "norm_placement": "pre",
+        "qk_norm_scope": "full",
+        "fused_qkv_layout": "contiguous",
+        "no_rope_layers": null,
+        "gelu_approximate": false,
+        "moe_renormalize_topk": false
+      },
+      "aeg_bytes": 4137667,
+      "load_s": 0.13412939995760098,
+      "executor": "CPUExecutionEngine",
+      "source_ids": [
+        3040,
+        488,
+        316,
+        2100,
+        1553,
+        89,
+        316,
+        392
+      ],
+      "cpu": {
+        "executor": "CPUExecutionEngine",
+        "prefill": {
+          "max_abs": 3.5762786865234375e-07,
+          "mae": 5.0497832849299984e-08,
+          "relative_l2": 4.0328818471957967e-07,
+          "argmax_equal": true,
+          "digest": "e6cb935ff45792a91f6667cfe49a4a514ab3b5d1622f7b35326e1376c528e751"
+        },
+        "cache": {
+          "max_abs": 3.2782554626464844e-07,
+          "mae": 5.4477144018072465e-08,
+          "relative_l2": 4.327248598218209e-07,
+          "argmax_equal": true,
+          "digest": "ef7b025fe585f0b9423582b5c1082e66beb764e802e4e996a2cfeb94f2b0145b"
+        },
+        "ids": [
+          3040,
+          488,
+          316,
+          2100,
+          1553,
+          89,
+          316,
+          392
+        ],
+        "timing": {
+          "samples_ms": [
+            15.9322,
+            18.7871,
+            15.8839,
+            15.2028,
+            16.1452,
+            14.6177,
+            14.5973,
+            16.2878,
+            16.955
+          ],
+          "median_ms": 15.9322,
+          "python_traced_peak": 225376
+        },
+        "metrics": {
+          "max_kl": 3.991783844552445e-15,
+          "reference_ppl": 4281.364952542814,
+          "candidate_ppl": 4281.3648031225885,
+          "ppl_delta": -0.0001494202251706156,
+          "relative_ppl_change": -3.490013744666953e-08,
+          "top1_agreement": 1.0,
+          "min_cosine": 0.9999999999998717,
+          "mae": 5.076735599685023e-08,
+          "max_abs": 3.5762786865234375e-07,
+          "max_relative": 0.03551865162969389,
+          "exact": false,
+          "passed": true
+        },
+        "passed": true
+      },
+      "torch_cpu": {
+        "executor": "TorchAEGEngine",
+        "prefill": {
+          "max_abs": 3.5762786865234375e-07,
+          "mae": 3.023187246375958e-08,
+          "relative_l2": 2.724902595823424e-07,
+          "argmax_equal": true,
+          "digest": "bb9b9db41fa2258125351cd3a8b2c6594878317efc4e91ddc0e987ec9a08f5dc"
+        },
+        "cache": {
+          "max_abs": 3.2782554626464844e-07,
+          "mae": 4.771126391536762e-08,
+          "relative_l2": 3.8062972319737423e-07,
+          "argmax_equal": true,
+          "digest": "e70c2768546436f22555323251fc691de28ea99bea844fafbb6e5e395b009b19"
+        },
+        "ids": [
+          3040,
+          488,
+          316,
+          2100,
+          1553,
+          89,
+          316,
+          392
+        ],
+        "timing": {
+          "samples_ms": [
+            19.1325,
+            21.9744,
+            21.869,
+            21.7446,
+            16.9441,
+            16.3496,
+            18.5014,
+            17.9686,
+            25.3407
+          ],
+          "median_ms": 19.1325,
+          "python_traced_peak": 6533
+        },
+        "metrics": {
+          "max_kl": 3.2827540538344012e-15,
+          "reference_ppl": 4281.364952542814,
+          "candidate_ppl": 4281.364927746662,
+          "ppl_delta": -2.4796151592454407e-05,
+          "relative_ppl_change": -5.7916462736784524e-09,
+          "top1_agreement": 1.0,
+          "min_cosine": 0.9999999999999221,
+          "mae": 2.9678735217567955e-08,
+          "max_abs": 3.5762786865234375e-07,
+          "max_relative": 0.002594164875749462,
+          "exact": false,
+          "passed": true
+        },
+        "passed": true
+      }
+    }
+  },
+  "runtime_revision": "3c66d2925241477f91eb7d58fcebfba50e159b69"
+}

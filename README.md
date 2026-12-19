@@ -77,7 +77,19 @@ open. See [the gate, costs and current verification](docs/mission-numerical-admi
 
 ## Benchmark evidence
 
-**New CPU study and single-T4 protocol.** The [pinned CPU run](research/t4/evidence/50467416342)
+**December optimization study.** The [matched FP32 comparison](research/universal/README.md)
+measured 32 input tokens and eight generated IDs at batch one. On their
+respective Linux hosts, SmolLM2 went from 25.38 to 28.30 tokens/s, Qwen3
+from 8.16 to 9.16 and GPT-Neo from 6.45 to 10.56. The baseline here is
+the first original-executor run. GPT-Neo still trailed both framework
+controls on that host. The [raw samples](research/universal/benchmark_results.json)
+include a repeat of the original executor, longer workloads and failed attempts.
+
+- [Research paper](docs/Aether-Universal-Optimization-Research.docx) and [engineering report](docs/Aether-Universal-Optimization-Engineering.docx)
+- [Architecture audit](research/universal/architecture_matrix.csv) and [hardware evidence](research/universal/hardware_matrix.csv)
+- [Six-configuration Kaggle notebook](benchmark/Aether-Universal-Optimization.ipynb) and [one-T4 guide](docs/Aether-Universal-Kaggle-README.md)
+
+**Earlier CPU study and single-T4 protocol.** The [pinned CPU run](research/t4/evidence/50467416342)
 compiled all three source checkpoints. At batch one with 32 input and eight
 output tokens, Aether used less sampled inference RSS than both Hugging Face
 controls. It led throughput on Qwen3 only and took longer for a one-token

@@ -1,0 +1,702 @@
+{
+  "variant": "candidate",
+  "model": "smol",
+  "status": "ok",
+  "checkpoint": "12fd25f77366fa6b3b4b768ec3050bf629380bac",
+  "source_digest": "54306d1b206f9e63becd2c7de9a83d13f6c6a45cf1e7cb435549fda2d8892d40",
+  "revision": "a5586cf9ea39a75d2ed536a19db5a4093bef6ee3",
+  "threads": 2,
+  "numpy": "1.26.4",
+  "torch": "2.8.0+cpu",
+  "precision": "float32",
+  "artifact": "f7983f2602e6d5cb91d59f14f78540abf64e2d0cdb427dad9337f8c1328ea077",
+  "loading": {
+    "seconds": 0.9285050020000085,
+    "before": {
+      "rss": 295124992
+    },
+    "after": {
+      "rss": 848838656
+    },
+    "peak_rss": 851763200,
+    "tree_rss_upper": 912654336,
+    "samples": 38,
+    "nvml_samples": [],
+    "nvml_error": null
+  },
+  "engine_info": {
+    "precision": "float32",
+    "device": "cpu",
+    "model": "CPUExecutionEngine",
+    "kernels": "NativeCPUKernels"
+  },
+  "cells": [
+    {
+      "prompt": 32,
+      "output": 8,
+      "samples": [
+        {
+          "ids": [
+            20270,
+            30,
+            378,
+            808,
+            5530,
+            592,
+            2724,
+            288
+          ],
+          "ms": 396.869589,
+          "first_ms": 129.886842,
+          "after_yield_ms": 0.067469,
+          "gaps_ms": [
+            102.693415,
+            27.371218,
+            27.169172,
+            26.919053,
+            28.028255,
+            27.480819,
+            27.253346
+          ]
+        },
+        {
+          "ids": [
+            20270,
+            30,
+            378,
+            808,
+            5530,
+            592,
+            2724,
+            288
+          ],
+          "ms": 281.407894,
+          "first_ms": 91.126352,
+          "after_yield_ms": 0.069592,
+          "gaps_ms": [
+            27.266094,
+            26.723686,
+            27.015185,
+            26.863541,
+            27.072109,
+            27.689937,
+            27.581398
+          ]
+        },
+        {
+          "ids": [
+            20270,
+            30,
+            378,
+            808,
+            5530,
+            592,
+            2724,
+            288
+          ],
+          "ms": 282.942181,
+          "first_ms": 92.157839,
+          "after_yield_ms": 0.069863,
+          "gaps_ms": [
+            28.785489,
+            27.489913,
+            27.003007,
+            26.932713,
+            26.852045,
+            26.925503,
+            26.725809
+          ]
+        },
+        {
+          "ids": [
+            20270,
+            30,
+            378,
+            808,
+            5530,
+            592,
+            2724,
+            288
+          ],
+          "ms": 286.126494,
+          "first_ms": 90.83943,
+          "after_yield_ms": 0.085245,
+          "gaps_ms": [
+            27.158195,
+            27.293073,
+            27.73252,
+            28.057919,
+            27.993944,
+            28.077317,
+            28.888851
+          ]
+        },
+        {
+          "ids": [
+            20270,
+            30,
+            378,
+            808,
+            5530,
+            592,
+            2724,
+            288
+          ],
+          "ms": 285.338215,
+          "first_ms": 92.247571,
+          "after_yield_ms": 0.071405,
+          "gaps_ms": [
+            28.06597,
+            27.299363,
+            28.015747,
+            27.28369,
+            27.820128,
+            26.951722,
+            27.582619
+          ]
+        },
+        {
+          "ids": [
+            20270,
+            30,
+            378,
+            808,
+            5530,
+            592,
+            2724,
+            288
+          ],
+          "ms": 286.982223,
+          "first_ms": 92.577255,
+          "after_yield_ms": 0.073648,
+          "gaps_ms": [
+            27.799278,
+            28.059622,
+            27.73294,
+            27.928478,
+            28.003018,
+            27.421122,
+            27.386862
+          ]
+        },
+        {
+          "ids": [
+            20270,
+            30,
+            378,
+            808,
+            5530,
+            592,
+            2724,
+            288
+          ],
+          "ms": 289.066028,
+          "first_ms": 94.068088,
+          "after_yield_ms": 0.072577,
+          "gaps_ms": [
+            27.232705,
+            26.978641,
+            27.400722,
+            27.294866,
+            28.162973,
+            27.845697,
+            30.009759
+          ]
+        }
+      ],
+      "cold": {
+        "ids": [
+          20270,
+          30,
+          378,
+          808,
+          5530,
+          592,
+          2724,
+          288
+        ],
+        "ms": 373.009811,
+        "first_ms": 129.120279,
+        "after_yield_ms": 0.109401,
+        "gaps_ms": [
+          34.761006,
+          34.528956,
+          35.043402,
+          35.331776,
+          34.817546,
+          34.807877,
+          34.489568
+        ]
+      },
+      "warmup": {
+        "ids": [
+          20270,
+          30,
+          378,
+          808,
+          5530,
+          592,
+          2724,
+          288
+        ],
+        "ms": 374.620184,
+        "first_ms": 130.201245,
+        "after_yield_ms": 0.071725,
+        "gaps_ms": [
+          34.897909,
+          34.365526,
+          34.141366,
+          34.741209,
+          33.998355,
+          33.944227,
+          38.258622
+        ]
+      },
+      "one": [
+        {
+          "ids": [
+            20270
+          ],
+          "ms": 92.931687,
+          "first_ms": 92.859451,
+          "after_yield_ms": 0.072236,
+          "gaps_ms": []
+        },
+        {
+          "ids": [
+            20270
+          ],
+          "ms": 91.268271,
+          "first_ms": 91.196806,
+          "after_yield_ms": 0.071465,
+          "gaps_ms": []
+        },
+        {
+          "ids": [
+            20270
+          ],
+          "ms": 91.571677,
+          "first_ms": 91.499861,
+          "after_yield_ms": 0.071816,
+          "gaps_ms": []
+        }
+      ],
+      "probe": {
+        "ids": [
+          20270,
+          30,
+          378,
+          808,
+          5530,
+          592,
+          2724,
+          288
+        ],
+        "ms": 294.735868,
+        "first_ms": 92.619498,
+        "after_yield_ms": 0.071185,
+        "gaps_ms": [
+          28.556792,
+          28.609209,
+          28.761875,
+          28.837505,
+          29.433652,
+          28.90199,
+          28.944162
+        ]
+      },
+      "memory": {
+        "seconds": 0.29490039999998885,
+        "before": {
+          "rss": 849915904
+        },
+        "after": {
+          "rss": 849915904
+        },
+        "peak_rss": 849920000,
+        "tree_rss_upper": 849920000,
+        "samples": 12,
+        "nvml_samples": [],
+        "nvml_error": null
+      },
+      "profile": {
+        "elapsed_ns": {
+          "prefill/norm": 2382105,
+          "prefill/q_proj": 6945163,
+          "prefill/apply_rope": 1843387,
+          "prefill/k_proj": 2817246,
+          "prefill/v_proj": 2693233,
+          "prefill/kv": 624820,
+          "prefill/softmax": 1160448,
+          "prefill/attention": 4701265,
+          "prefill/o_proj": 7018462,
+          "prefill/gate_proj": 18400705,
+          "prefill/up_proj": 17579445,
+          "prefill/swiglu": 4951495,
+          "prefill/ffn_activation": 5078634,
+          "prefill/down_proj": 17503864,
+          "prefill/vocab": 4048625,
+          "prefill/forward": 94125483,
+          "prefill/sample": 60459,
+          "decode/norm": 10021810,
+          "decode/q_proj": 12429435,
+          "decode/apply_rope": 9979991,
+          "decode/k_proj": 5023063,
+          "decode/v_proj": 4694108,
+          "decode/kv": 1830500,
+          "decode/native_attention": 9925711,
+          "decode/o_proj": 12332686,
+          "decode/gate_proj": 30889542,
+          "decode/up_proj": 30973246,
+          "decode/swiglu": 6586170,
+          "decode/ffn_activation": 7195660,
+          "decode/down_proj": 25363750,
+          "decode/vocab": 27809482,
+          "decode/forward": 198135563,
+          "decode/sample": 326159
+        },
+        "calls": {
+          "prefill/norm": 61,
+          "prefill/q_proj": 30,
+          "prefill/apply_rope": 60,
+          "prefill/k_proj": 30,
+          "prefill/v_proj": 30,
+          "prefill/kv": 30,
+          "prefill/softmax": 30,
+          "prefill/attention": 30,
+          "prefill/o_proj": 30,
+          "prefill/gate_proj": 30,
+          "prefill/up_proj": 30,
+          "prefill/swiglu": 30,
+          "prefill/ffn_activation": 30,
+          "prefill/down_proj": 30,
+          "prefill/vocab": 1,
+          "prefill/forward": 1,
+          "prefill/sample": 1,
+          "decode/norm": 427,
+          "decode/q_proj": 210,
+          "decode/apply_rope": 420,
+          "decode/k_proj": 210,
+          "decode/v_proj": 210,
+          "decode/kv": 210,
+          "decode/native_attention": 210,
+          "decode/o_proj": 210,
+          "decode/gate_proj": 210,
+          "decode/up_proj": 210,
+          "decode/swiglu": 210,
+          "decode/ffn_activation": 210,
+          "decode/down_proj": 210,
+          "decode/vocab": 7,
+          "decode/forward": 7,
+          "decode/sample": 7
+        },
+        "forwards": [
+          32,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "cache": {
+          "prefill": {
+            "kv_allocated": 1797120,
+            "kv_live": 1474560,
+            "length": 32
+          },
+          "decode": {
+            "kv_allocated": 1797120,
+            "kv_live": 1797120,
+            "length": 39
+          }
+        },
+        "ids": [
+          20270,
+          30,
+          378,
+          808,
+          5530,
+          592,
+          2724,
+          288
+        ],
+        "layers": 30,
+        "native": true
+      },
+      "ablations": {
+        "terminal": [
+          {
+            "disabled": true,
+            "products": false,
+            "samples": [
+              {
+                "ids": [
+                  20270,
+                  30,
+                  378,
+                  808,
+                  5530,
+                  592,
+                  2724,
+                  288
+                ],
+                "ms": 317.228561,
+                "first_ms": 92.588893,
+                "after_yield_ms": 27.549601,
+                "gaps_ms": [
+                  27.775693,
+                  27.961076,
+                  29.799981,
+                  28.450817,
+                  27.680383,
+                  27.895019,
+                  27.527098
+                ]
+              },
+              {
+                "ids": [
+                  20270,
+                  30,
+                  378,
+                  808,
+                  5530,
+                  592,
+                  2724,
+                  288
+                ],
+                "ms": 311.93851,
+                "first_ms": 92.992266,
+                "after_yield_ms": 27.478947,
+                "gaps_ms": [
+                  27.52125,
+                  27.250831,
+                  27.189351,
+                  27.821711,
+                  27.259064,
+                  27.172856,
+                  27.252234
+                ]
+              },
+              {
+                "ids": [
+                  20270,
+                  30,
+                  378,
+                  808,
+                  5530,
+                  592,
+                  2724,
+                  288
+                ],
+                "ms": 310.192872,
+                "first_ms": 92.413725,
+                "after_yield_ms": 26.791045,
+                "gaps_ms": [
+                  27.448102,
+                  27.10754,
+                  27.995427,
+                  27.14807,
+                  27.307645,
+                  26.876201,
+                  27.105117
+                ]
+              }
+            ]
+          },
+          {
+            "disabled": false,
+            "products": false,
+            "samples": [
+              {
+                "ids": [
+                  20270,
+                  30,
+                  378,
+                  808,
+                  5530,
+                  592,
+                  2724,
+                  288
+                ],
+                "ms": 289.803112,
+                "first_ms": 92.624014,
+                "after_yield_ms": 0.084354,
+                "gaps_ms": [
+                  27.772569,
+                  28.410567,
+                  28.668827,
+                  27.399841,
+                  27.588478,
+                  28.369507,
+                  28.884955
+                ]
+              },
+              {
+                "ids": [
+                  20270,
+                  30,
+                  378,
+                  808,
+                  5530,
+                  592,
+                  2724,
+                  288
+                ],
+                "ms": 286.977256,
+                "first_ms": 93.827075,
+                "after_yield_ms": 0.080658,
+                "gaps_ms": [
+                  27.986032,
+                  27.615658,
+                  28.095144,
+                  27.192776,
+                  27.683768,
+                  27.503754,
+                  26.992391
+                ]
+              },
+              {
+                "ids": [
+                  20270,
+                  30,
+                  378,
+                  808,
+                  5530,
+                  592,
+                  2724,
+                  288
+                ],
+                "ms": 284.42319,
+                "first_ms": 92.062669,
+                "after_yield_ms": 0.069893,
+                "gaps_ms": [
+                  27.830684,
+                  28.212977,
+                  26.771096,
+                  27.16827,
+                  26.981395,
+                  27.534589,
+                  27.791617
+                ]
+              }
+            ]
+          },
+          {
+            "disabled": true,
+            "products": false,
+            "samples": [
+              {
+                "ids": [
+                  20270,
+                  30,
+                  378,
+                  808,
+                  5530,
+                  592,
+                  2724,
+                  288
+                ],
+                "ms": 312.110062,
+                "first_ms": 93.371574,
+                "after_yield_ms": 27.055995,
+                "gaps_ms": [
+                  27.437726,
+                  27.5081,
+                  26.985762,
+                  27.295296,
+                  27.327475,
+                  27.703747,
+                  27.424387
+                ]
+              },
+              {
+                "ids": [
+                  20270,
+                  30,
+                  378,
+                  808,
+                  5530,
+                  592,
+                  2724,
+                  288
+                ],
+                "ms": 309.039175,
+                "first_ms": 90.682679,
+                "after_yield_ms": 27.243751,
+                "gaps_ms": [
+                  26.803554,
+                  27.673953,
+                  27.359341,
+                  27.356527,
+                  27.558594,
+                  27.261137,
+                  27.099639
+                ]
+              },
+              {
+                "ids": [
+                  20270,
+                  30,
+                  378,
+                  808,
+                  5530,
+                  592,
+                  2724,
+                  288
+                ],
+                "ms": 308.128156,
+                "first_ms": 91.279407,
+                "after_yield_ms": 27.142503,
+                "gaps_ms": [
+                  27.318621,
+                  27.186327,
+                  26.855289,
+                  26.898353,
+                  27.119248,
+                  27.406991,
+                  26.921417
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "status": "ok"
+    }
+  ],
+  "native": true,
+  "cpu_features": {
+    "AVX": true,
+    "FMA4": false,
+    "FMA3": true,
+    "AVX2": true,
+    "AVX512F": true,
+    "AVX512CD": true,
+    "AVX512ER": false,
+    "AVX512PF": false,
+    "AVX5124FMAPS": false,
+    "AVX5124VNNIW": false,
+    "AVX512VPOPCNTDQ": true,
+    "AVX512VL": true,
+    "AVX512BW": true,
+    "AVX512DQ": true,
+    "AVX512VNNI": true,
+    "AVX512IFMA": true,
+    "AVX512VBMI": true,
+    "AVX512VBMI2": true,
+    "AVX512BITALG": true,
+    "AVX512FP16": false,
+    "AVX512_KNL": false,
+    "AVX512_KNM": false,
+    "AVX512_SKX": true,
+    "AVX512_CLX": true,
+    "AVX512_CNL": true,
+    "AVX512_ICL": true,
+    "AVX512_SPR": false,
+    "NEON": false,
+    "NEON_FP16": false,
+    "NEON_VFPV4": false
+  }
+}

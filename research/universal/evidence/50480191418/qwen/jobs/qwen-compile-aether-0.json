@@ -1,0 +1,11 @@
+{
+  "work": "/home/runner/work/_temp/paired",
+  "out": "/home/runner/work/_temp/evidence",
+  "model": "qwen",
+  "stage": "compile",
+  "engine": "aether",
+  "block": 0,
+  "cpu": true,
+  "record": "/home/runner/work/_temp/evidence/records/qwen-compile-aether-0.json",
+  "commit": "769cd330d598f3b8b8fdf9fb1340e158be80a479"
+}

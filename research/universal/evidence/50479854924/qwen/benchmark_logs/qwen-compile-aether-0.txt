@@ -1,0 +1,43 @@
+2026-12-19 11:08:08 [info     ] Aether compiler initialized    aether_version=1.3.0 optimization_level=2 targets=['cpu_avx2']
+2026-12-19 11:08:59 [info     ] Numerical quality worker hf: seconds=50.237971 worker_peak_rss=4923842560 tree_peak_rss=4923842560 available_min=11712495616 estimated_reserve=6613600372 identity={'create_time': 1797678488.86, 'pid': 2305}
+2026-12-19 11:09:00 [info     ] Starting compilation           architecture=qwen_family model_id=qwen params_billion=0.537321472
+2026-12-19 11:09:00 [info     ] Ingestion pipeline initialized
+2026-12-19 11:09:00 [info     ] Ingesting model /home/runner/work/_temp/paired/sources/qwen (format: safetensors)
+2026-12-19 11:09:00 [info     ] Ingesting SafeTensors weights for 0.537321472B model
+2026-12-19 11:09:00 [info     ] Built graph with 341 nodes, 424 edges
+2026-12-19 11:09:01 [info     ] Loaded SafeTensors             path=/home/runner/work/_temp/paired/sources/qwen tensors=311
+2026-12-19 11:09:01 [info     ] Attached 227/311 weight tensors to graph nodes
+2026-12-19 11:09:02 [debug    ] Pass 'operator_fusion' skipped (disabled)
+2026-12-19 11:09:02 [debug    ] Pass 'sensitivity_analysis' skipped (disabled)
+2026-12-19 11:09:02 [info     ] Running pass: precision_assignment
+2026-12-19 11:09:02 [info     ] Pass 3: Assigned precision to 30 layers
+2026-12-19 11:09:02 [debug    ] Pass 'kv_cache_structuring' skipped (disabled)
+2026-12-19 11:09:02 [debug    ] Pass 'moe_routing' skipped (disabled)
+2026-12-19 11:09:02 [debug    ] Pass 'parallelism_discovery' skipped (disabled)
+2026-12-19 11:09:02 [debug    ] Pass 'reasoning_graph' skipped (disabled)
+2026-12-19 11:09:02 [debug    ] Pass 'sparse_attention' skipped (disabled)
+2026-12-19 11:09:02 [debug    ] Pass 'pruning_sparsity' skipped (disabled)
+2026-12-19 11:09:02 [debug    ] Pass 'mtp_head_compilation' skipped (disabled)
+2026-12-19 11:09:02 [debug    ] Pass 'grammar_constraint_compilation' skipped (disabled)
+2026-12-19 11:09:02 [debug    ] Pass 'model_merging' skipped (disabled)
+2026-12-19 11:09:02 [debug    ] Pass 'ttt_fast_weight_injection' skipped (disabled)
+2026-12-19 11:09:02 [debug    ] Pass 'semantic_kv_compression' skipped (disabled)
+2026-12-19 11:09:02 [debug    ] Pass 'cross_layer_kv_sharing' skipped (disabled)
+2026-12-19 11:09:02 [debug    ] Pass 'green_energy_compilation' skipped (disabled)
+2026-12-19 11:09:02 [debug    ] Pass 'tee_kernel_wrapping' skipped (disabled)
+2026-12-19 11:09:02 [debug    ] Pass 'mdlm_drafter_compilation' skipped (disabled)
+2026-12-19 11:09:02 [debug    ] Pass 'sub2bit_quantization' skipped (disabled)
+2026-12-19 11:09:02 [debug    ] Pass 'video_token_compression' skipped (disabled)
+2026-12-19 11:09:02 [debug    ] Pass 'advanced_peft_compilation' skipped (disabled)
+2026-12-19 11:09:02 [debug    ] Pass 'rlvr_verifier_head_injection' skipped (disabled)
+2026-12-19 11:09:02 [info     ] Target registry loaded with 32 profiles
+2026-12-19 11:09:04 [info     ] GraphWeightQuantizer: 311 tensors quantized, 3006529536 bytes
+2026-12-19 11:09:04 [info     ] Quantized 311 weight tensors (3006529536 bytes) for qwen
+2026-12-19 11:09:07 [debug    ] Using C++ toolchain: g++ (/usr/bin/g++)
+2026-12-19 11:09:07 [info     ] Native CPU kernels loaded from aether_cpu_6de6cf90d0a303f6.so
+2026-12-19 11:09:15 [info     ] Wrote 311 weight tensors (3006529536 bytes) to model.aeg-quant
+2026-12-19 11:09:32 [info     ] Wrote 311 weight tensors (3006529536 bytes) to model.aeg-quant
+2026-12-19 11:09:50 [info     ] Numerical quality worker cpu: seconds=14.535836 worker_peak_rss=2629120000 tree_peak_rss=2629120000 available_min=9002205184 estimated_reserve=6345164916 identity={'create_time': 1797678575.69, 'pid': 2427}
+2026-12-19 11:10:14 [info     ] Numerical quality worker torch_cpu: seconds=23.570001 worker_peak_rss=4081790976 tree_peak_rss=4081790976 available_min=8006959104 estimated_reserve=6613600372 identity={'create_time': 1797678590.23, 'pid': 2437}
+2026-12-19 11:10:30 [info     ] Wrote 311 weight tensors (3006529536 bytes) to model.aeg-quant
+2026-12-19 11:10:34 [info     ] Compilation complete           model_id=qwen package_path=/home/runner/work/_temp/paired/aeg/qwen.aeg

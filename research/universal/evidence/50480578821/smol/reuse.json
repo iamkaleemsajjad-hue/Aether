@@ -1,0 +1,1304 @@
+{
+  "variant": "reuse",
+  "model": "smol",
+  "status": "ok",
+  "checkpoint": "12fd25f77366fa6b3b4b768ec3050bf629380bac",
+  "source_digest": "54306d1b206f9e63becd2c7de9a83d13f6c6a45cf1e7cb435549fda2d8892d40",
+  "revision": "37f95bf1c0936eabaa288e9b5d55a1769f2675ad",
+  "threads": 2,
+  "numpy": "1.26.4",
+  "torch": "2.8.0+cpu",
+  "precision": "float32",
+  "artifact": "900a594ce847937fbe6be823c2d5c2f175bcfa910299bf6be6aa569a2fae5654",
+  "loading": {
+    "seconds": 0.8660659330000158,
+    "before": {
+      "rss": 295161856
+    },
+    "after": {
+      "rss": 845197312
+    },
+    "peak_rss": 849985536,
+    "tree_rss_upper": 897507328,
+    "samples": 40,
+    "nvml_samples": [],
+    "nvml_error": null
+  },
+  "engine_info": {
+    "precision": "float32",
+    "device": "cpu",
+    "model": "CPUExecutionEngine",
+    "kernels": "NativeCPUKernels"
+  },
+  "cells": [
+    {
+      "prompt": 32,
+      "output": 8,
+      "samples": [
+        {
+          "ids": [
+            20270,
+            30,
+            378,
+            808,
+            5530,
+            592,
+            2724,
+            288
+          ],
+          "ms": 289.482949,
+          "first_ms": 131.944,
+          "after_yield_ms": 0.033779,
+          "gaps_ms": [
+            22.828856,
+            22.444092,
+            22.623506,
+            22.448241,
+            22.489668,
+            22.319815,
+            22.350992
+          ]
+        },
+        {
+          "ids": [
+            20270,
+            30,
+            378,
+            808,
+            5530,
+            592,
+            2724,
+            288
+          ],
+          "ms": 235.58502,
+          "first_ms": 78.457395,
+          "after_yield_ms": 0.033186,
+          "gaps_ms": [
+            22.700957,
+            22.395758,
+            22.463279,
+            22.236285,
+            22.297449,
+            22.544484,
+            22.456227
+          ]
+        },
+        {
+          "ids": [
+            20270,
+            30,
+            378,
+            808,
+            5530,
+            592,
+            2724,
+            288
+          ],
+          "ms": 238.45858,
+          "first_ms": 78.651511,
+          "after_yield_ms": 0.035002,
+          "gaps_ms": [
+            22.55934,
+            22.538391,
+            22.464018,
+            22.402835,
+            24.009299,
+            23.458024,
+            22.34016
+          ]
+        },
+        {
+          "ids": [
+            20270,
+            30,
+            378,
+            808,
+            5530,
+            592,
+            2724,
+            288
+          ],
+          "ms": 235.801796,
+          "first_ms": 78.272617,
+          "after_yield_ms": 0.042493,
+          "gaps_ms": [
+            22.802058,
+            22.365081,
+            22.515548,
+            22.322696,
+            22.408395,
+            22.49083,
+            22.582078
+          ]
+        },
+        {
+          "ids": [
+            20270,
+            30,
+            378,
+            808,
+            5530,
+            592,
+            2724,
+            288
+          ],
+          "ms": 236.199425,
+          "first_ms": 78.380171,
+          "after_yield_ms": 0.04693,
+          "gaps_ms": [
+            22.829856,
+            22.418217,
+            22.73882,
+            22.442825,
+            22.544185,
+            22.338095,
+            22.460326
+          ]
+        },
+        {
+          "ids": [
+            20270,
+            30,
+            378,
+            808,
+            5530,
+            592,
+            2724,
+            288
+          ],
+          "ms": 236.469053,
+          "first_ms": 78.291259,
+          "after_yield_ms": 0.032932,
+          "gaps_ms": [
+            22.585999,
+            22.517192,
+            22.668138,
+            22.699101,
+            22.64128,
+            22.607474,
+            22.425678
+          ]
+        },
+        {
+          "ids": [
+            20270,
+            30,
+            378,
+            808,
+            5530,
+            592,
+            2724,
+            288
+          ],
+          "ms": 242.908542,
+          "first_ms": 78.331004,
+          "after_yield_ms": 0.042943,
+          "gaps_ms": [
+            23.917341,
+            22.592872,
+            22.3815,
+            22.415621,
+            22.303431,
+            22.380379,
+            28.543451
+          ]
+        }
+      ],
+      "cold": {
+        "ids": [
+          20270,
+          30,
+          378,
+          808,
+          5530,
+          592,
+          2724,
+          288
+        ],
+        "ms": 348.075291,
+        "first_ms": 107.631441,
+        "after_yield_ms": 0.066443,
+        "gaps_ms": [
+          34.736539,
+          34.525265,
+          34.179953,
+          34.298182,
+          34.304568,
+          34.263424,
+          34.069476
+        ]
+      },
+      "warmup": {
+        "ids": [
+          20270,
+          30,
+          378,
+          808,
+          5530,
+          592,
+          2724,
+          288
+        ],
+        "ms": 349.030351,
+        "first_ms": 107.529102,
+        "after_yield_ms": 0.044173,
+        "gaps_ms": [
+          34.534945,
+          34.784966,
+          34.444748,
+          34.297638,
+          34.455354,
+          34.363639,
+          34.575786
+        ]
+      },
+      "one": [
+        {
+          "ids": [
+            20270
+          ],
+          "ms": 106.456759,
+          "first_ms": 106.414595,
+          "after_yield_ms": 0.042164,
+          "gaps_ms": []
+        },
+        {
+          "ids": [
+            20270
+          ],
+          "ms": 107.641705,
+          "first_ms": 107.600664,
+          "after_yield_ms": 0.041041,
+          "gaps_ms": []
+        },
+        {
+          "ids": [
+            20270
+          ],
+          "ms": 106.737519,
+          "first_ms": 106.696593,
+          "after_yield_ms": 0.040926,
+          "gaps_ms": []
+        }
+      ],
+      "probe": {
+        "ids": [
+          20270,
+          30,
+          378,
+          808,
+          5530,
+          592,
+          2724,
+          288
+        ],
+        "ms": 311.022702,
+        "first_ms": 107.162498,
+        "after_yield_ms": 0.033411,
+        "gaps_ms": [
+          36.113318,
+          35.449258,
+          35.717311,
+          25.323659,
+          24.117956,
+          23.351751,
+          23.75354
+        ]
+      },
+      "memory": {
+        "seconds": 0.311121973999974,
+        "before": {
+          "rss": 846749696
+        },
+        "after": {
+          "rss": 846749696
+        },
+        "peak_rss": 846753792,
+        "tree_rss_upper": 846753792,
+        "samples": 15,
+        "nvml_samples": [],
+        "nvml_error": null
+      },
+      "logit_digests": [
+        "500ef6d1382accf1f81ab427fe5de816265b14f9f536c0e528c09ad9dd191f80",
+        "42420a3d1f44b68044c8c9a7685b7babfa29d6bd8047cc0a9e1de73f4f8491d6",
+        "9c2e578bb9113363f49b84b35f39af63cd296d36f2de6ae5dc58019723a0fda0",
+        "2f3659ac6ec37c6ec604d354cd0d874c448f9033bc985860e2902fcc3fbd69a4",
+        "13eed2d78ec3b314a6c82e5bdaa01c87950d0b1884554ad7b9392903730c117d",
+        "3f62ae86a7743fb880d646d786585b98efa795e576d1ebdc0daa522c47ebb2c8",
+        "4beab69ddae3b706b1f30eabe85cbfc7954b8710f8677a58fec22d16d173aff2",
+        "91b4461db10ade471b5c6a8a08a5a4ee2e36a1f9340fea2e9f8421c4c4e67566"
+      ],
+      "traced": {
+        "ids": [
+          20270,
+          30,
+          378,
+          808,
+          5530,
+          592,
+          2724,
+          288
+        ],
+        "ms": 457.932291,
+        "first_ms": 94.306473,
+        "after_yield_ms": 0.125302,
+        "gaps_ms": [
+          44.004243,
+          53.702604,
+          53.189665,
+          53.543999,
+          52.830896,
+          53.162839,
+          53.06627
+        ]
+      },
+      "traced_peak": 3087899,
+      "profile": {
+        "elapsed_ns": {
+          "prefill/norm": 2440268,
+          "prefill/q_proj": 8595770,
+          "prefill/apply_rope": 1968426,
+          "prefill/k_proj": 2963513,
+          "prefill/v_proj": 2855754,
+          "prefill/kv": 472430,
+          "prefill/softmax": 1154429,
+          "prefill/attention": 3993936,
+          "prefill/o_proj": 8618187,
+          "prefill/gate_proj": 23172449,
+          "prefill/up_proj": 21732661,
+          "prefill/swiglu": 4154555,
+          "prefill/ffn_activation": 4330756,
+          "prefill/down_proj": 20300809,
+          "prefill/vocab": 5858255,
+          "prefill/forward": 109731778,
+          "prefill/sample": 66105,
+          "decode/norm": 10016241,
+          "decode/q_proj": 16264461,
+          "decode/apply_rope": 8437950,
+          "decode/k_proj": 7063479,
+          "decode/v_proj": 6152825,
+          "decode/kv": 1743942,
+          "decode/native_attention": 8446893,
+          "decode/o_proj": 15428137,
+          "decode/gate_proj": 38582944,
+          "decode/up_proj": 38983898,
+          "decode/swiglu": 7303221,
+          "decode/ffn_activation": 8058496,
+          "decode/down_proj": 39127837,
+          "decode/vocab": 39832550,
+          "decode/forward": 249800969,
+          "decode/sample": 941077
+        },
+        "calls": {
+          "prefill/norm": 61,
+          "prefill/q_proj": 30,
+          "prefill/apply_rope": 60,
+          "prefill/k_proj": 30,
+          "prefill/v_proj": 30,
+          "prefill/kv": 30,
+          "prefill/softmax": 30,
+          "prefill/attention": 30,
+          "prefill/o_proj": 30,
+          "prefill/gate_proj": 30,
+          "prefill/up_proj": 30,
+          "prefill/swiglu": 30,
+          "prefill/ffn_activation": 30,
+          "prefill/down_proj": 30,
+          "prefill/vocab": 1,
+          "prefill/forward": 1,
+          "prefill/sample": 1,
+          "decode/norm": 427,
+          "decode/q_proj": 210,
+          "decode/apply_rope": 420,
+          "decode/k_proj": 210,
+          "decode/v_proj": 210,
+          "decode/kv": 210,
+          "decode/native_attention": 210,
+          "decode/o_proj": 210,
+          "decode/gate_proj": 210,
+          "decode/up_proj": 210,
+          "decode/swiglu": 210,
+          "decode/ffn_activation": 210,
+          "decode/down_proj": 210,
+          "decode/vocab": 7,
+          "decode/forward": 7,
+          "decode/sample": 7
+        },
+        "forwards": [
+          32,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "cache": {
+          "prefill": {
+            "kv_allocated": 1797120,
+            "kv_live": 1474560,
+            "length": 32
+          },
+          "decode": {
+            "kv_allocated": 1797120,
+            "kv_live": 1797120,
+            "length": 39
+          }
+        },
+        "ids": [
+          20270,
+          30,
+          378,
+          808,
+          5530,
+          592,
+          2724,
+          288
+        ],
+        "layers": 30,
+        "native": true
+      },
+      "status": "ok"
+    },
+    {
+      "prompt": 256,
+      "output": 16,
+      "samples": [
+        {
+          "ids": [
+            4261,
+            359,
+            13831,
+            28,
+            638,
+            1129,
+            940,
+            314,
+            42581,
+            277,
+            28,
+            284,
+            638,
+            1083,
+            655,
+            314
+          ],
+          "ms": 1056.181307,
+          "first_ms": 479.264201,
+          "after_yield_ms": 0.546442,
+          "gaps_ms": [
+            39.738771,
+            39.262376,
+            38.894729,
+            38.819017,
+            38.590378,
+            38.665627,
+            38.400447,
+            38.48007,
+            38.170922,
+            38.304237,
+            38.008285,
+            37.942538,
+            37.765901,
+            37.76333,
+            37.564036
+          ]
+        },
+        {
+          "ids": [
+            4261,
+            359,
+            13831,
+            28,
+            638,
+            1129,
+            940,
+            314,
+            42581,
+            277,
+            28,
+            284,
+            638,
+            1083,
+            655,
+            314
+          ],
+          "ms": 1048.022377,
+          "first_ms": 478.444554,
+          "after_yield_ms": 0.652819,
+          "gaps_ms": [
+            39.287158,
+            38.321403,
+            38.185001,
+            37.954297,
+            38.002288,
+            37.953466,
+            38.040472,
+            37.80596,
+            37.839322,
+            37.692171,
+            37.689893,
+            37.499483,
+            37.761166,
+            37.386385,
+            37.506539
+          ]
+        },
+        {
+          "ids": [
+            4261,
+            359,
+            13831,
+            28,
+            638,
+            1129,
+            940,
+            314,
+            42581,
+            277,
+            28,
+            284,
+            638,
+            1083,
+            655,
+            314
+          ],
+          "ms": 1047.944105,
+          "first_ms": 480.160134,
+          "after_yield_ms": 0.762321,
+          "gaps_ms": [
+            39.050803,
+            38.581019,
+            38.183884,
+            38.006805,
+            37.783543,
+            37.807403,
+            37.515003,
+            37.630226,
+            37.437121,
+            37.601874,
+            37.604623,
+            37.457871,
+            37.405752,
+            37.469724,
+            37.485999
+          ]
+        }
+      ],
+      "cold": {
+        "ids": [
+          4261,
+          359,
+          13831,
+          28,
+          638,
+          1129,
+          940,
+          314,
+          42581,
+          277,
+          28,
+          284,
+          638,
+          1083,
+          655,
+          314
+        ],
+        "ms": 939.63091,
+        "first_ms": 369.057643,
+        "after_yield_ms": 0.806129,
+        "gaps_ms": [
+          39.319284,
+          38.87371,
+          38.223099,
+          37.871077,
+          38.143658,
+          38.011398,
+          37.970227,
+          37.703924,
+          37.676386,
+          37.865644,
+          37.775193,
+          37.599536,
+          37.502583,
+          37.733167,
+          37.498252
+        ]
+      },
+      "warmup": {
+        "ids": [
+          4261,
+          359,
+          13831,
+          28,
+          638,
+          1129,
+          940,
+          314,
+          42581,
+          277,
+          28,
+          284,
+          638,
+          1083,
+          655,
+          314
+        ],
+        "ms": 1048.811059,
+        "first_ms": 477.943933,
+        "after_yield_ms": 0.616573,
+        "gaps_ms": [
+          39.29716,
+          38.755223,
+          38.380091,
+          38.102124,
+          37.985009,
+          37.773729,
+          37.98018,
+          37.917119,
+          37.879674,
+          37.585696,
+          37.561709,
+          37.472882,
+          37.970814,
+          37.651622,
+          37.937521
+        ]
+      },
+      "one": [
+        {
+          "ids": [
+            4261
+          ],
+          "ms": 479.79995,
+          "first_ms": 478.636894,
+          "after_yield_ms": 1.163056,
+          "gaps_ms": []
+        },
+        {
+          "ids": [
+            4261
+          ],
+          "ms": 481.029152,
+          "first_ms": 479.885512,
+          "after_yield_ms": 1.14364,
+          "gaps_ms": []
+        },
+        {
+          "ids": [
+            4261
+          ],
+          "ms": 446.792549,
+          "first_ms": 445.406536,
+          "after_yield_ms": 1.386013,
+          "gaps_ms": []
+        }
+      ],
+      "probe": {
+        "ids": [
+          4261,
+          359,
+          13831,
+          28,
+          638,
+          1129,
+          940,
+          314,
+          42581,
+          277,
+          28,
+          284,
+          638,
+          1083,
+          655,
+          314
+        ],
+        "ms": 845.341944,
+        "first_ms": 375.309794,
+        "after_yield_ms": 0.785277,
+        "gaps_ms": [
+          28.874429,
+          28.672222,
+          28.473771,
+          28.677673,
+          28.368907,
+          28.674883,
+          28.344078,
+          28.309049,
+          28.423797,
+          28.140641,
+          28.130462,
+          29.119997,
+          45.006287,
+          42.34361,
+          39.687067
+        ]
+      },
+      "memory": {
+        "seconds": 0.8454352239999992,
+        "before": {
+          "rss": 846766080
+        },
+        "after": {
+          "rss": 853311488
+        },
+        "peak_rss": 868040704,
+        "tree_rss_upper": 868040704,
+        "samples": 38,
+        "nvml_samples": [],
+        "nvml_error": null
+      },
+      "logit_digests": [
+        "b908cb3bbd8236658b74f96361ed9ec5c8e65728c675b9ef3bc16c113f5dc325",
+        "f3996ad02683640acb722763b1a6c9370685c647abc625b96eb0f5b1a4beb6ba",
+        "56de827f628cf9aa7fd8a5d1d2ead380b0f0df46263088afad0d6513f551da19",
+        "86c732582a68cc7ebbb3bcebc216c9554bb0caa47ff0e0d2337d7045c032935a",
+        "64b6ebf1061fa4220d90efce3629fbb303cf90700deea7928cdb8e9c12d8bdb3",
+        "82c4ce3aa77645538acb8278ed70db6aa5472cf6dc4bc6c35ed65681695b604b",
+        "5cdba82da665cd82a52d5ade333f909178d6823e7ce2efe924b51c2b354f6701",
+        "913782bf751375f233899894421015bb8150c0f3d5abc205230eed58d7be28fe",
+        "002c5b5f7dd23fe5a1638285babd495e812d86e84b10abf43aab0e547ad3be07",
+        "d64a8dff7cbab4d2a5780356e88f63e954b1a87959592ac51df422f9121ee266",
+        "5acc9c33ee4f1d395e3aa32e2ab9c8d474a0812e4f7152df8dcb01a8213562c8",
+        "3beca5b81c5c4a43e5c9de82441f6c446d6ff262c5081494affabf94710e0d68",
+        "c3f28fbf2646891bd8dbe78fb15a5e2f438054701f8d34e96b6ed56df08f8fe2",
+        "fb8a06d6fae64500e746f296f0c6004ff1476939a89b48532cd3fedd2515072f",
+        "fe5fb88330ccfe7b19a6d4c905ee4cba7f40bc0a24a1251eadc93bccde39057f",
+        "c78a489f737a7b81dc95b7fc87eaddeabc5d463c2423415c2acff0dcfdfb17da"
+      ],
+      "traced": {
+        "ids": [
+          4261,
+          359,
+          13831,
+          28,
+          638,
+          1129,
+          940,
+          314,
+          42581,
+          277,
+          28,
+          284,
+          638,
+          1083,
+          655,
+          314
+        ],
+        "ms": 1289.029665,
+        "first_ms": 443.545945,
+        "after_yield_ms": 0.907322,
+        "gaps_ms": [
+          58.025965,
+          56.472235,
+          56.608032,
+          56.17589,
+          56.615373,
+          55.942058,
+          56.210195,
+          55.906891,
+          56.272867,
+          55.757155,
+          56.211915,
+          55.851383,
+          56.322469,
+          55.774308,
+          56.429662
+        ]
+      },
+      "traced_peak": 21218236,
+      "profile": {
+        "elapsed_ns": {
+          "prefill/norm": 6871968,
+          "prefill/q_proj": 32261574,
+          "prefill/apply_rope": 4182414,
+          "prefill/k_proj": 11524781,
+          "prefill/v_proj": 11256327,
+          "prefill/kv": 1065462,
+          "prefill/softmax_owned": 40561200,
+          "prefill/attention": 94480323,
+          "prefill/o_proj": 32580910,
+          "prefill/gate_proj": 81844845,
+          "prefill/up_proj": 86241772,
+          "prefill/swiglu_owned": 23730436,
+          "prefill/down_proj": 81365909,
+          "prefill/vocab": 5855446,
+          "prefill/forward": 480324693,
+          "prefill/sample": 64359,
+          "decode/norm": 22110032,
+          "decode/q_proj": 35764138,
+          "decode/apply_rope": 18110372,
+          "decode/k_proj": 14355109,
+          "decode/v_proj": 13047229,
+          "decode/kv": 3729531,
+          "decode/native_attention": 57814012,
+          "decode/o_proj": 33113440,
+          "decode/gate_proj": 82951296,
+          "decode/up_proj": 85012574,
+          "decode/swiglu": 15237045,
+          "decode/ffn_activation": 16819874,
+          "decode/down_proj": 85412362,
+          "decode/vocab": 84840818,
+          "decode/forward": 577664792,
+          "decode/sample": 1553822
+        },
+        "calls": {
+          "prefill/norm": 61,
+          "prefill/q_proj": 30,
+          "prefill/apply_rope": 60,
+          "prefill/k_proj": 30,
+          "prefill/v_proj": 30,
+          "prefill/kv": 30,
+          "prefill/softmax_owned": 30,
+          "prefill/attention": 30,
+          "prefill/o_proj": 30,
+          "prefill/gate_proj": 30,
+          "prefill/up_proj": 30,
+          "prefill/swiglu_owned": 30,
+          "prefill/down_proj": 30,
+          "prefill/vocab": 1,
+          "prefill/forward": 1,
+          "prefill/sample": 1,
+          "decode/norm": 915,
+          "decode/q_proj": 450,
+          "decode/apply_rope": 900,
+          "decode/k_proj": 450,
+          "decode/v_proj": 450,
+          "decode/kv": 450,
+          "decode/native_attention": 450,
+          "decode/o_proj": 450,
+          "decode/gate_proj": 450,
+          "decode/up_proj": 450,
+          "decode/swiglu": 450,
+          "decode/ffn_activation": 450,
+          "decode/down_proj": 450,
+          "decode/vocab": 15,
+          "decode/forward": 15,
+          "decode/sample": 15
+        },
+        "forwards": [
+          256,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "cache": {
+          "prefill": {
+            "kv_allocated": 12487680,
+            "kv_live": 11796480,
+            "length": 256
+          },
+          "decode": {
+            "kv_allocated": 12487680,
+            "kv_live": 12487680,
+            "length": 271
+          }
+        },
+        "ids": [
+          4261,
+          359,
+          13831,
+          28,
+          638,
+          1129,
+          940,
+          314,
+          42581,
+          277,
+          28,
+          284,
+          638,
+          1083,
+          655,
+          314
+        ],
+        "layers": 30,
+        "native": true
+      },
+      "status": "ok"
+    },
+    {
+      "prompt": 1024,
+      "output": 8,
+      "samples": [
+        {
+          "ids": [
+            281,
+            24007,
+            22938,
+            3954,
+            260,
+            1708,
+            282,
+            20270
+          ],
+          "ms": 2548.148615,
+          "first_ms": 2258.156916,
+          "after_yield_ms": 4.009801,
+          "gaps_ms": [
+            41.906658,
+            41.501347,
+            40.785341,
+            40.697124,
+            40.316021,
+            40.426068,
+            40.349339
+          ]
+        },
+        {
+          "ids": [
+            281,
+            24007,
+            22938,
+            3954,
+            260,
+            1708,
+            282,
+            20270
+          ],
+          "ms": 2555.72676,
+          "first_ms": 2266.374543,
+          "after_yield_ms": 3.855041,
+          "gaps_ms": [
+            42.182707,
+            41.514864,
+            40.695354,
+            40.621644,
+            40.293553,
+            40.205412,
+            39.983642
+          ]
+        },
+        {
+          "ids": [
+            281,
+            24007,
+            22938,
+            3954,
+            260,
+            1708,
+            282,
+            20270
+          ],
+          "ms": 2559.305186,
+          "first_ms": 2259.587636,
+          "after_yield_ms": 3.917244,
+          "gaps_ms": [
+            42.932464,
+            42.531709,
+            42.609282,
+            42.029979,
+            42.03512,
+            41.785221,
+            41.876531
+          ]
+        }
+      ],
+      "cold": {
+        "ids": [
+          281,
+          24007,
+          22938,
+          3954,
+          260,
+          1708,
+          282,
+          20270
+        ],
+        "ms": 2611.135434,
+        "first_ms": 2321.855223,
+        "after_yield_ms": 3.204701,
+        "gaps_ms": [
+          42.229639,
+          41.311938,
+          40.93561,
+          40.546428,
+          40.514012,
+          40.264236,
+          40.273647
+        ]
+      },
+      "warmup": {
+        "ids": [
+          281,
+          24007,
+          22938,
+          3954,
+          260,
+          1708,
+          282,
+          20270
+        ],
+        "ms": 2553.135817,
+        "first_ms": 2261.888404,
+        "after_yield_ms": 4.039929,
+        "gaps_ms": [
+          42.191941,
+          41.540136,
+          40.944248,
+          40.613463,
+          40.650794,
+          40.616532,
+          40.65037
+        ]
+      },
+      "one": [
+        {
+          "ids": [
+            281
+          ],
+          "ms": 2276.109717,
+          "first_ms": 2273.813974,
+          "after_yield_ms": 2.295743,
+          "gaps_ms": []
+        },
+        {
+          "ids": [
+            281
+          ],
+          "ms": 2279.522145,
+          "first_ms": 2276.708726,
+          "after_yield_ms": 2.813419,
+          "gaps_ms": []
+        },
+        {
+          "ids": [
+            281
+          ],
+          "ms": 2275.974297,
+          "first_ms": 2272.961786,
+          "after_yield_ms": 3.012511,
+          "gaps_ms": []
+        }
+      ],
+      "probe": {
+        "ids": [
+          281,
+          24007,
+          22938,
+          3954,
+          260,
+          1708,
+          282,
+          20270
+        ],
+        "ms": 2580.195317,
+        "first_ms": 2286.407297,
+        "after_yield_ms": 3.941718,
+        "gaps_ms": [
+          42.352391,
+          41.749614,
+          41.482538,
+          40.952523,
+          41.649426,
+          40.761186,
+          40.898624
+        ]
+      },
+      "memory": {
+        "seconds": 2.5802958959999955,
+        "before": {
+          "rss": 856604672
+        },
+        "after": {
+          "rss": 855052288
+        },
+        "peak_rss": 942309376,
+        "tree_rss_upper": 942309376,
+        "samples": 115,
+        "nvml_samples": [],
+        "nvml_error": null
+      },
+      "logit_digests": [
+        "b066f757098b49c3484aba7955669c89acdbef0b3f4546e7cf23902aa7753c12",
+        "b0562d2b72b2b7642a76ed63db9d0d84ba8c15a1960af9cda098f1529d24c38f",
+        "ea9b4b7f51db0cc00b8516d93f6209bb973b2bfe0e1e1feca447ba4f5aafedf5",
+        "6991566b63eac760e6155e41ff4abb6e4148b467f123d453f89ce0657ee0533c",
+        "a79957589a7f51ac127b0faa66f4044373c7e0d7d1f33fb09ae4e68459e3795b",
+        "b254758517bc72d2d57e39c6d38ee22b9d360acad00b112bb75c62ead7bbe634",
+        "b861b1fbe3fd0ba677ce87124819121b02e48db7d6ad8e3959159d067ff81ab3",
+        "d18aa62dffa78329f61d729cad72adf66373edf305bf07a99a314cb374e7aa5f"
+      ],
+      "traced": {
+        "ids": [
+          281,
+          24007,
+          22938,
+          3954,
+          260,
+          1708,
+          282,
+          20270
+        ],
+        "ms": 2719.998219,
+        "first_ms": 2324.207287,
+        "after_yield_ms": 3.221064,
+        "gaps_ms": [
+          57.709369,
+          56.157007,
+          56.406302,
+          55.587285,
+          55.809293,
+          55.5054,
+          55.395212
+        ]
+      },
+      "traced_peak": 80909236,
+      "profile": {
+        "elapsed_ns": {
+          "prefill/norm": 23220537,
+          "prefill/q_proj": 63137060,
+          "prefill/apply_rope": 12865519,
+          "prefill/k_proj": 26771847,
+          "prefill/v_proj": 26302744,
+          "prefill/kv": 3509866,
+          "prefill/softmax_owned": 695101305,
+          "prefill/softmax": 5893904,
+          "prefill/attention": 1425567993,
+          "prefill/o_proj": 64182990,
+          "prefill/gate_proj": 177407428,
+          "prefill/up_proj": 165344205,
+          "prefill/swiglu_owned": 105598392,
+          "prefill/down_proj": 158472471,
+          "prefill/vocab": 3870904,
+          "prefill/forward": 2285307893,
+          "prefill/sample": 55431,
+          "decode/norm": 9743775,
+          "decode/q_proj": 11704061,
+          "decode/apply_rope": 6851633,
+          "decode/k_proj": 4725887,
+          "decode/v_proj": 4303690,
+          "decode/kv": 1671712,
+          "decode/native_attention": 117813395,
+          "decode/o_proj": 13260150,
+          "decode/gate_proj": 27785717,
+          "decode/up_proj": 27428678,
+          "decode/swiglu": 5972567,
+          "decode/ffn_activation": 6567235,
+          "decode/down_proj": 24108287,
+          "decode/vocab": 26621281,
+          "decode/forward": 292834317,
+          "decode/sample": 380505
+        },
+        "calls": {
+          "prefill/norm": 61,
+          "prefill/q_proj": 30,
+          "prefill/apply_rope": 60,
+          "prefill/k_proj": 30,
+          "prefill/v_proj": 30,
+          "prefill/kv": 30,
+          "prefill/softmax_owned": 270,
+          "prefill/softmax": 30,
+          "prefill/attention": 30,
+          "prefill/o_proj": 30,
+          "prefill/gate_proj": 30,
+          "prefill/up_proj": 30,
+          "prefill/swiglu_owned": 30,
+          "prefill/down_proj": 30,
+          "prefill/vocab": 1,
+          "prefill/forward": 1,
+          "prefill/sample": 1,
+          "decode/norm": 427,
+          "decode/q_proj": 210,
+          "decode/apply_rope": 420,
+          "decode/k_proj": 210,
+          "decode/v_proj": 210,
+          "decode/kv": 210,
+          "decode/native_attention": 210,
+          "decode/o_proj": 210,
+          "decode/gate_proj": 210,
+          "decode/up_proj": 210,
+          "decode/swiglu": 210,
+          "decode/ffn_activation": 210,
+          "decode/down_proj": 210,
+          "decode/vocab": 7,
+          "decode/forward": 7,
+          "decode/sample": 7
+        },
+        "forwards": [
+          1024,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "cache": {
+          "prefill": {
+            "kv_allocated": 47508480,
+            "kv_live": 47185920,
+            "length": 1024
+          },
+          "decode": {
+            "kv_allocated": 47508480,
+            "kv_live": 47508480,
+            "length": 1031
+          }
+        },
+        "ids": [
+          281,
+          24007,
+          22938,
+          3954,
+          260,
+          1708,
+          282,
+          20270
+        ],
+        "layers": 30,
+        "native": true
+      },
+      "status": "ok"
+    }
+  ],
+  "reuse": true,
+  "native": true,
+  "cpu_features": {
+    "AVX": true,
+    "FMA4": false,
+    "FMA3": true,
+    "AVX2": true,
+    "AVX512F": true,
+    "AVX512CD": true,
+    "AVX512ER": false,
+    "AVX512PF": false,
+    "AVX5124FMAPS": false,
+    "AVX5124VNNIW": false,
+    "AVX512VPOPCNTDQ": true,
+    "AVX512VL": true,
+    "AVX512BW": true,
+    "AVX512DQ": true,
+    "AVX512VNNI": true,
+    "AVX512IFMA": true,
+    "AVX512VBMI": true,
+    "AVX512VBMI2": true,
+    "AVX512BITALG": true,
+    "AVX512FP16": true,
+    "AVX512_KNL": false,
+    "AVX512_KNM": false,
+    "AVX512_SKX": true,
+    "AVX512_CLX": true,
+    "AVX512_CNL": true,
+    "AVX512_ICL": true,
+    "AVX512_SPR": true,
+    "NEON": false,
+    "NEON_FP16": false,
+    "NEON_VFPV4": false
+  }
+}

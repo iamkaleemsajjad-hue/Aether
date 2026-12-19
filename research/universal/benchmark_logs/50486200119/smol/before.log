@@ -1,0 +1,5 @@
+2026-12-19 12:18:52 [debug    ] No lm_head tensor found; using tied embedding weights
+2026-12-19 12:18:52 [debug    ] Using C++ toolchain: g++ (/usr/bin/g++)
+2026-12-19 12:18:52 [info     ] Loaded packaged native CPU kernels from native_cpu.so
+2026-12-19 12:18:52 [info     ] Loaded bundled native CPU kernel from AEG package (native_cpu.so) — no host compiler required
+2026-12-19 12:18:52 [info     ] Loaded executable engine from smol.aeg (30 layers, hidden=576, heads=9/3)

@@ -1,0 +1,222 @@
+{
+  "variant": "inductor",
+  "model": "neo",
+  "status": "ok",
+  "checkpoint": "41ffbc30deb85c1f54a12f95dccc197642cf8752",
+  "source_digest": "e2fe7f84c598c2b26fc8a72a653e9404741e3aa4e95674003e0d0e732e23a35d",
+  "revision": "a5586cf9ea39a75d2ed536a19db5a4093bef6ee3",
+  "threads": 2,
+  "numpy": "1.26.4",
+  "torch": "2.8.0+cpu",
+  "precision": "float32",
+  "artifact": null,
+  "loading": {
+    "seconds": 1.7680175300000087,
+    "before": {
+      "rss": 295170048
+    },
+    "after": {
+      "rss": 991543296
+    },
+    "peak_rss": 991539200,
+    "tree_rss_upper": 991539200,
+    "samples": 31,
+    "nvml_samples": [],
+    "nvml_error": null
+  },
+  "engine_info": {
+    "generation": "inductor",
+    "cache": "model default, fresh per request",
+    "precision": "float32",
+    "device": "cpu",
+    "model": "GPTNeoForCausalLM",
+    "resolved_attention": "eager",
+    "last_only": false,
+    "weight_bytes": 1423192064
+  },
+  "cells": [
+    {
+      "prompt": 32,
+      "output": 8,
+      "samples": [
+        {
+          "ids": [
+            11,
+            290,
+            584,
+            3033,
+            284,
+            27183,
+            262,
+            12660
+          ],
+          "ms": 495.991978
+        },
+        {
+          "ids": [
+            11,
+            290,
+            584,
+            3033,
+            284,
+            27183,
+            262,
+            12660
+          ],
+          "ms": 492.673737
+        },
+        {
+          "ids": [
+            11,
+            290,
+            584,
+            3033,
+            284,
+            27183,
+            262,
+            12660
+          ],
+          "ms": 494.620793
+        },
+        {
+          "ids": [
+            11,
+            290,
+            584,
+            3033,
+            284,
+            27183,
+            262,
+            12660
+          ],
+          "ms": 491.711293
+        },
+        {
+          "ids": [
+            11,
+            290,
+            584,
+            3033,
+            284,
+            27183,
+            262,
+            12660
+          ],
+          "ms": 497.427147
+        },
+        {
+          "ids": [
+            11,
+            290,
+            584,
+            3033,
+            284,
+            27183,
+            262,
+            12660
+          ],
+          "ms": 490.994519
+        },
+        {
+          "ids": [
+            11,
+            290,
+            584,
+            3033,
+            284,
+            27183,
+            262,
+            12660
+          ],
+          "ms": 496.669308
+        }
+      ],
+      "cold": {
+        "ids": [
+          11,
+          290,
+          584,
+          3033,
+          284,
+          27183,
+          262,
+          12660
+        ],
+        "ms": 120866.529068
+      },
+      "warmup": {
+        "ids": [
+          11,
+          290,
+          584,
+          3033,
+          284,
+          27183,
+          262,
+          12660
+        ],
+        "ms": 492.233513
+      },
+      "one": [
+        {
+          "ids": [
+            11
+          ],
+          "ms": 160.62563
+        },
+        {
+          "ids": [
+            11
+          ],
+          "ms": 160.495246
+        },
+        {
+          "ids": [
+            11
+          ],
+          "ms": 158.265869
+        }
+      ],
+      "probe": {
+        "ids": [
+          11,
+          290,
+          584,
+          3033,
+          284,
+          27183,
+          262,
+          12660
+        ],
+        "ms": 511.696548
+      },
+      "memory": {
+        "seconds": 0.5118250930000272,
+        "before": {
+          "rss": 2301018112
+        },
+        "after": {
+          "rss": 2301181952
+        },
+        "peak_rss": 2301198336,
+        "tree_rss_upper": 2301198336,
+        "samples": 22,
+        "nvml_samples": [],
+        "nvml_error": null
+      },
+      "status": "ok"
+    }
+  ],
+  "compilation_graphs": {
+    "backend": "inductor",
+    "dynamic": true,
+    "fullgraph": true,
+    "mode": "default",
+    "scope": "forward",
+    "static_capacity": null,
+    "recompile_limit": 32,
+    "graphs": 3,
+    "breaks": 0,
+    "calls": 6448
+  }
+}
