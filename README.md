@@ -77,6 +77,18 @@ open. See [the gate, costs and current verification](docs/mission-numerical-admi
 
 ## Benchmark evidence
 
+**New CPU study and single-T4 protocol.** The [pinned CPU run](research/t4/evidence/50467416342)
+compiled all three source checkpoints. At batch one with 32 input and eight
+output tokens, Aether used less sampled inference RSS than both Hugging Face
+controls. It led throughput on Qwen3 only and took longer for a one-token
+request on all three. The [earlier attempt](research/t4/evidence/50465934213)
+includes a GPT-Neo admission failure and different rankings. These are short
+FP32 CPU trials. The new GPU and vLLM comparisons still require a T4 run.
+
+- [Updated research paper](docs/Aether-Inference-Research-Updated.docx) and [engineering changes](docs/Aether-Engineering-Changes.docx)
+- [Single-T4 notebook](benchmark/Aether-Inference-Benchmark.ipynb) and [fresh Kaggle instructions](docs/Aether-Kaggle-Benchmark-README.md)
+- [Implementation audit](research/t4/initial-audit.md), [research sources](research/t4/references.md) and [paired CPU measurements](research/t4/local/paired_cpu.json)
+
 **What was measured.** The [executed Kaggle notebook](benchmark/results/benchmark_results.ipynb)
 records Aether **1.2.8a0**, PyTorch **2.10.0+cu128** and Transformers **5.0.0**.
 The host had two Tesla T4s. Each isolated worker could see **one T4** and used

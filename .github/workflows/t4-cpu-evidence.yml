@@ -40,10 +40,16 @@ jobs:
           path: ${{ runner.temp }}/results
           if-no-files-found: error
           retention-days: 14
-      - name: Check raw worker outcomes and numerical acceptance
+      - name: Recompute numerical acceptance from the archived vocabulary rows
+        env:
+          OPENBLAS_NUM_THREADS: '2'
+          OMP_NUM_THREADS: '2'
+          MKL_NUM_THREADS: '2'
         run: |
           python - <<'PY'
           import json, os, pathlib
+          from benchmark.research_t4.equivalence import compare
+          from benchmark.research_t4.report import aggregate
           root = pathlib.Path(os.environ["RUNNER_TEMP"])/"results"
           workers = [json.loads(f.read_text()) for f in (root/"records").glob("*.json")]
           checks = json.loads((root/"correctness_results.json").read_text())
@@ -53,4 +59,13 @@ jobs:
                   print(w.get('error','check log')[-1500:])
           assert len(workers)==14 and all(w['status']=='ok' for w in workers)
           assert len(checks)==4 and all(v['passed'] for v in checks.values())
+          for key, stored in checks.items():
+              model, engine, size = key.split("/")
+              base = root / "traces" / model
+              result = compare(base / "transformers" / size, base / engine / size)
+              assert result["full_logits_available"] and result == stored, key
+          audit, memory = aggregate(root)
+          assert not audit["errors"], audit["errors"]
+          assert len(memory) == len(audit["rows"]) == 4
+          assert all(r["qualified"] for r in audit["rows"])
           PY
