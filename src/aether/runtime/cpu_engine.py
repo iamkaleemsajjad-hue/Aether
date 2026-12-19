@@ -1495,6 +1495,12 @@ class CPUExecutionEngine:
         Returns:
             Tuple of ``(logits, cache)`` where logits has shape
             ``(seq, vocab_size)``.
+
+        Q/K/V share the normalized attention input. RMSNorm follows Zhang and
+        Sennrich (2019), eq. (4), with the checkpoint's epsilon inside the square
+        root as in HF LlamaRMSNorm; projection dispatch retains encoded scales:
+        https://arxiv.org/abs/1910.07467
+        https://github.com/huggingface/transformers/blob/v4.57.3/src/transformers/models/llama/modeling_llama.py
         """
         if adapter_id is not None and adapter_id != self.active_lora_adapter:
             raise ValueError("adapter_id must match the request-local engine selection")
@@ -1558,51 +1564,20 @@ class CPUExecutionEngine:
             block_input = hidden
             post_norm = self._norm_placement == "post"
             # ── Attention block ──
-            # For decode (seq_len == 1) with no LoRA: use the fused
-            # rmsnorm_linear kernel to eliminate the intermediate normed buffer.
-            # With LoRA active we must keep the separate path so the delta can
-            # be applied after projection.
+            # K/V already require this normalized input. Reuse it for Q and
+            # keep every projection on _linear's encoded-weight/adapter path.
             if post_norm:
                 normed = hidden
-                q = self._linear(
-                    normed, layer.q_proj, (index, "q_proj"), layer.q_proj_bias
-                )
-                if layer.q_norm is not None and self._qk_norm_is_full:
-                    q = self._norm(q, layer.q_norm)
-                q = q.reshape(seq_len, self.num_heads, self.head_dim)
-            elif (
-                seq_len == 1
-                and self.active_lora_adapter is None
-                and ttt_slots is None
-                and self.kernels.is_native
-                # ``rmsnorm_linear`` implements x / RMS(x) * weight.  It is
-                # not algebraically equivalent to LayerNorm, which also
-                # subtracts the feature mean and may add a bias.  Using the
-                # fused RMS kernel for GPT-2/GPT-Neo/Falcon/BLOOM/OPT-style
-                # models silently changes every decode step after prefill and
-                # can turn an otherwise valid model into repetition garbage.
-                and str(self.weights.norm_type).lower() != "layernorm"
-                and layer.attention_norm_bias is None
-                and not self.weights.norm_offset_one
-                and layer.q_proj_bias is None
-                # A full-projection Q norm must be applied before the head
-                # split, which this fused kernel has already performed.
-                and not (self._qk_norm_is_full and layer.q_norm is not None)
-            ):
-                q = self.kernels.rmsnorm_linear(
-                    hidden, layer.attention_norm, layer.q_proj, self.weights.norm_eps,
-                ).reshape(seq_len, self.num_heads, self.head_dim)
-                normed = self._norm(hidden, layer.attention_norm, layer.attention_norm_bias)
             else:
                 normed = self._norm(hidden, layer.attention_norm, layer.attention_norm_bias)
                 if ttt_slots is not None:
                     normed = self._apply_ttt_slot(
                         normed, ttt_slots[index] if index < len(ttt_slots) else None
                     )
-                q = self._linear(normed, layer.q_proj, (index, "q_proj"), layer.q_proj_bias)
-                if layer.q_norm is not None and self._qk_norm_is_full:
-                    q = self._norm(q, layer.q_norm)
-                q = q.reshape(seq_len, self.num_heads, self.head_dim)
+            q = self._linear(normed, layer.q_proj, (index, "q_proj"), layer.q_proj_bias)
+            if layer.q_norm is not None and self._qk_norm_is_full:
+                q = self._norm(q, layer.q_norm)
+            q = q.reshape(seq_len, self.num_heads, self.head_dim)
             if layer.q_norm is not None and not self._qk_norm_is_full:
                 q = self._head_norm(q, layer.q_norm)
             if layer_uses_rope:

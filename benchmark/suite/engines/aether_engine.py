@@ -62,6 +62,14 @@ class Engine(AetherBackend):
 
     def describe(self) -> dict[str, Any]:
         record = super().describe()
+        # Placement can select a subset of the requested devices or use the CPU.
+        cpu = type(self._engine).__name__ == "CPUExecutionEngine"
+        devices = getattr(self._engine, "devices", None) or getattr(self._engine, "device", None)
+        record.update(base.execution_details(
+            "cpu" if cpu else devices,
+            "float32" if cpu else getattr(self._engine, "compute_dtype", None),
+            torch_engine=not cpu,
+        ))
         record.update(
             engine_key=SPEC.key,
             taxonomy=list(SPEC.taxonomy),
@@ -69,7 +77,7 @@ class Engine(AetherBackend):
             # whatever the run's precision is. Both halves are stated because the
             # comparability check keys off the compute dtype and discloses the storage.
             representation=(
-                f"compiled AEG artifact, bf16 weight storage, {self._precision or '?'} "
+                f"compiled AEG artifact, bf16 weight storage, {record.get('precision') or '?'} "
                 "compute"
             ),
             weight_storage_bits=16,

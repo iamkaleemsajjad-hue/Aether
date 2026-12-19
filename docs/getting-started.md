@@ -6,14 +6,17 @@ CPU and accelerator execution, precision, streaming, benchmarking, and serving.
 ## Install and verify
 
 ```bash
-python -m pip install aether-runtime
+python -m pip install "aether-runtime[transformers-frontend]"
 aether version
 aether doctor --json
 aether hardware detect --json
 ```
 
-The base package compiles supported SafeTensors models and executes CPU AEGs
-without PyTorch or Transformers. Native CPU kernels use a C++ compiler when
+Ordinary compilation checks a supported unquantized Hugging Face SafeTensors
+checkpoint against the compiled artifact on CPU and Torch CPU. Install the
+`transformers-frontend` extra on the compiler host. A separate CPU inference
+host can install just `aether-runtime` to run an admitted AEG without PyTorch
+or Transformers. Native CPU kernels use a C++ compiler when
 available; otherwise the NumPy reference path remains functional. Install
 `aether-runtime[pytorch]` for portable accelerator AEG execution and
 `aether-runtime[server]` for API serving.
@@ -21,7 +24,7 @@ available; otherwise the NumPy reference path remains functional. Install
 ## Compile, inspect, and run
 
 ```bash
-aether compile HuggingFaceTB/SmolLM2-135M-Instruct --target cpu_avx2 --output smollm2.aeg
+aether compile HuggingFaceTB/SmolLM2-135M-Instruct --target cpu_avx2 --precision fp32 --output smollm2.aeg
 aether inspect smollm2.aeg
 aether run smollm2.aeg --prompt "Explain quantum entanglement." --max-tokens 128
 aether run smollm2.aeg --prompt "Tell me a story." --max-tokens 128 --stream
@@ -39,12 +42,23 @@ quantization explicitly, and evaluate model quality afterward. Automatic
 precision assignment is the default. `aether compile --help` lists the
 supported precision choices.
 
+## Numerical checks and context limits
+
+A passing artifact contains `quality/numerical_gate.json`. Ordinary loading
+verifies this report against the manifest. For uncertified local development,
+put `--diagnostic` before both `compile` and `run`. It permits missing evidence
+and still rejects recorded failures or tampering. See the [validation scope](mission-numerical-admission.md).
+
+For learned absolute positions, keep the prompt and decode steps within the
+trained table. Placement reserves room for generation and calibration reserves
+one decode step. An out-of-range request raises an error before the lookup.
+
 ## Python
 
 ```python
 from aether import Compiler, CompilerConfig, Runtime
 
-artifact = Compiler(CompilerConfig(targets=["cpu_avx2"])).compile(
+artifact = Compiler(CompilerConfig(targets=["cpu_avx2"], precision="FP32")).compile(
     "./my-model-directory", output_path="model.aeg"
 )
 response = Runtime().generate(

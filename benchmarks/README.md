@@ -11,14 +11,25 @@ python -m benchmarks.bench_suite --models Qwen/Qwen3-0.6B
 ## Run multiple models
 
 ```bash
-python -m benchmarks.bench_suite --models "Qwen/Qwen3-0.6B,Qwen/Qwen3-1.5B"
+python -m benchmarks.bench_suite --models "Qwen/Qwen3-0.6B,HuggingFaceTB/SmolLM2-135M-Instruct"
 ```
 
 ## Smoke test
 
 ```bash
-python -m benchmarks.bench_suite --smoke
+python -m benchmarks.bench_suite --smoke --models HuggingFaceTB/SmolLM2-135M-Instruct
 ```
+
+The scheduled smoke test runs Qwen3-0.6B on Linux and SmolLM2-135M-Instruct
+on macOS. The hosted Mac had about 3 GiB available when the Qwen reference
+worker needed more than 6 GiB. Both jobs keep the same numerical checks and
+RAM guard. These runs check that generation works. Their throughputs are
+not comparable across models.
+
+Leave the manual workflow input empty to use those defaults. Supplying a
+model list applies it to both hosts. Smoke mode stops after the first
+successful model. Any recorded failure or empty completion gives a nonzero
+exit status, and `--output` preserves the JSON report for diagnosis.
 
 ## Save results
 

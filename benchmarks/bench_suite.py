@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import time
 from pathlib import Path
 from typing import Any
 
@@ -27,9 +26,9 @@ def benchmark_model(
     config: RuntimeConfig | None = None,
 ) -> dict[str, Any]:
     """Benchmark a single model."""
-    rt = Runtime(config or RuntimeConfig())
-    rt.pull(model_id)
-    return rt.benchmark(model_id, prompt=prompt, max_tokens=max_tokens)
+    with Runtime(config or RuntimeConfig()) as rt:
+        rt.pull(model_id)
+        return rt.benchmark(model_id, prompt=prompt, max_tokens=max_tokens)
 
 
 def run_benchmarks(
@@ -63,7 +62,9 @@ def main() -> None:
     parser.add_argument("--smoke", action="store_true", help="Run one quick benchmark only")
     args = parser.parse_args()
 
-    model_ids = [m.strip() for m in args.models.split(",")]
+    model_ids = [m.strip() for m in args.models.split(",") if m.strip()]
+    if not model_ids:
+        parser.error("--models requires at least one model")
     results = run_benchmarks(
         models=model_ids,
         prompt=args.prompt,
@@ -75,6 +76,8 @@ def main() -> None:
     print(output)
     if args.output:
         args.output.write_text(output, encoding="utf-8")
+    if not results or any("error" in row or not row.get("completion_tokens") for row in results):
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

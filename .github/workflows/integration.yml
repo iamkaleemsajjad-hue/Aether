@@ -49,8 +49,7 @@ jobs:
             --ignore=tests/integration/test_mamba2_ssd_execution.py \
             --ignore=tests/integration/test_rwkv_execution.py \
             --tb=short --no-cov \
-            --junitxml=integration-results-${{ matrix.os }}.xml \
-          || true
+            --junitxml=integration-results-${{ matrix.os }}.xml
         env:
           HF_HUB_OFFLINE: "1"
           AETHER_CACHE_DIR: ${{ runner.temp }}/aether-cache
@@ -77,18 +76,16 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -e ".[test,formats]"
-      - name: Compile and run Qwen3-0.6B (tiny model, ~360 MB)
+          pip install -e ".[test,formats,transformers-frontend]" "transformers==4.57.3"
+      - name: Compile and run Qwen3-0.6B with numerical admission
         run: |
           python -m aether compile Qwen/Qwen3-0.6B \
             --target cpu_avx2 \
-            --precision q4_k_m \
+            --precision fp32 \
             --output ./qwen3-0.6b.aeg
           python -m aether run ./qwen3-0.6b.aeg \
             --max-tokens 16 \
             --prompt "Hello, my name is" \
             --non-interactive
         env:
-          HF_HUB_ENABLE_HF_TRANSFER: "1"
           AETHER_CACHE_DIR: ${{ runner.temp }}/aether-cache
-        continue-on-error: true

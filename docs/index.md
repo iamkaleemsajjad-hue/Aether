@@ -1,6 +1,8 @@
 # Aether Runtime Documentation
 
-Welcome to the Aether Runtime documentation. Aether is the compiler for AI models — not another inference wrapper. It compiles any model into a portable **Aether Execution Graph (AEG)** and runs it on any hardware with maximum performance.
+Aether compiles supported checkpoints into an Aether Execution Graph (AEG).
+The artifact includes the graph, weights and execution contracts. A compatible
+CPU host can run an admitted AEG without PyTorch or Transformers.
 
 ## Getting Started
 
@@ -17,6 +19,8 @@ api-reference
 research
 roadmap
 ci-failure-verification
+mission-numerical-admission
+mission-native-q
 ```
 
 - [Quick start guide](getting-started.md)
@@ -29,52 +33,39 @@ ci-failure-verification
 - [Roadmap](roadmap.md)
 - [CI failure investigation and verification](ci-failure-verification.md)
 
-## What is Aether?
-
-Aether is an open-source AI model compiler. It takes any model format (SafeTensors, GGUF, ONNX, MLX, PyTorch) and produces a compiled AEG artifact that can run on:
-
-- NVIDIA GPUs (V100, A100, RTX 4090, H100, B200)
-- Apple Silicon (M1/M2/M3/M4/M5)
-- AMD GPUs (RX 7000, MI300X)
-- Intel NPUs and CPUs (OpenVINO, AVX-512)
-- ARM CPUs (NEON)
-
-The `.aeg` file is versioned, content-addressed, and stable: a model compiled today runs on all future Aether versions.
-
-## One-line install
-
-```bash
-pip install aether-runtime
-```
-
 ## Compile and run
 
+Install the reference stack for compilation. Ordinary compilation compares
+the packaged model with its original Hugging Face checkpoint before publication.
+See [numerical admission](mission-numerical-admission.md) for supported inputs
+and [CPU projection validation](mission-native-q.md) for measured results.
+
 ```bash
-aether compile Qwen/Qwen3-0.6B
-aether run Qwen/Qwen3-0.6B
+python -m pip install "aether-runtime[transformers-frontend]"
+aether compile HuggingFaceTB/SmolLM2-135M-Instruct --target cpu_avx2 --precision fp32 --output smollm2.aeg
+aether inspect smollm2.aeg
+aether run smollm2.aeg --prompt "Explain the AEG format." --max-tokens 64
 ```
+
+Choose a compatible target from `aether hardware detect --json`. Planning
+support alone does not provide an executable backend.
 
 ## Python SDK
 
 ```python
 from aether import Runtime
 
-rt = Runtime()
-response = rt.generate("Qwen/Qwen3-0.6B", "Explain the AEG format.")
-print(response.text)
-print(response.metrics.throughput_tps)
+with Runtime() as runtime:
+    response = runtime.generate("smollm2.aeg", "Explain the AEG format.", max_tokens=64)
+    print(response.text)
+    print(response.metrics.to_dict())
 ```
 
 ## OpenAI-compatible server
 
 ```bash
-aether serve Qwen/Qwen3-0.6B --port 11434
-```
-
-```python
-from openai import OpenAI
-client = OpenAI(base_url="http://localhost:11434/v1", api_key="aether")
-print(client.chat.completions.create(model="Qwen/Qwen3-0.6B", messages=[{"role": "user", "content": "Hi"}]).choices[0].message.content)
+python -m pip install "aether-runtime[server]"
+aether serve smollm2.aeg --port 11434
 ```
 
 ## Community

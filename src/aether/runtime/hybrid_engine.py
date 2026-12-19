@@ -233,6 +233,14 @@ class HybridExecutionEngine:
         if int(ids.min()) < 0 or int(ids.max()) >= self.weights.vocab_size:
             raise ValueError("token id is outside the compiled vocabulary")
         cache = cache or self._new_cache()
+        # Reject the entire chunk before advancing either part of the cache.
+        if self.weights.position_embedding is not None:
+            end = cache.length + ids.size
+            capacity = self.weights.position_embedding.shape[0]
+            if end > capacity:
+                raise ValueError(
+                    f"sequence end {end} exceeds learned position embedding capacity {capacity}"
+                )
         outputs: list[np.ndarray] = []
         for token in ids:
             past = cache.length
@@ -240,8 +248,6 @@ class HybridExecutionEngine:
             if self.weights.embedding_norm is not None:
                 hidden = self._transformer._norm(hidden, self.weights.embedding_norm, self.weights.embedding_norm_bias)
             if self.weights.position_embedding is not None:
-                if past >= self.weights.position_embedding.shape[0]:
-                    raise ValueError("sequence exceeds the compiled position embedding capacity")
                 hidden = hidden + self.weights.position_embedding[past:past + 1]
             for index, layer_type in enumerate(self.layer_types):
                 if layer_type == "ssm":

@@ -5,6 +5,7 @@ import errno
 import sys
 from contextlib import contextmanager
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -59,7 +60,8 @@ def test_immediate_publication_never_sleeps(tmp_path, monkeypatch):
     """Ordinary publication performs one atomic rename without backoff."""
     source, destination = _stage(tmp_path)
     waits = []
-    monkeypatch.setattr(publication.time, "sleep", waits.append)
+    # Patching time.sleep itself also intercepts unrelated background threads.
+    monkeypatch.setattr(publication, "time", SimpleNamespace(sleep=waits.append))
     assert publication.publish_staged_directory(source, destination) == destination
     assert (destination / "payload.bin").read_bytes() == b"verified complete artifact"
     assert not source.exists()
@@ -102,7 +104,7 @@ def test_real_member_handle_blocks_rename_then_retry_publishes(tmp_path, monkeyp
             waits.append(delay)
             close()
 
-        monkeypatch.setattr(publication.time, "sleep", release_on_retry)
+        monkeypatch.setattr(publication, "time", SimpleNamespace(sleep=release_on_retry))
         publication.publish_staged_directory(source, destination)
     assert waits == [publication._WINDOWS_RETRY_DELAYS[0]]
     assert not source.exists()
@@ -114,7 +116,7 @@ def test_real_persistent_member_lock_fails_after_bounded_attempts(tmp_path, monk
     """A retained handle never turns persistent denial into a false success."""
     source, destination = _stage(tmp_path)
     waits = []
-    monkeypatch.setattr(publication.time, "sleep", waits.append)
+    monkeypatch.setattr(publication, "time", SimpleNamespace(sleep=waits.append))
     with _deny_delete_sharing(source / "payload.bin"), pytest.raises(PermissionError) as failed:
         publication.publish_staged_directory(source, destination)
     assert failed.value.winerror in {5, 32, 33}
@@ -137,7 +139,7 @@ def test_destination_created_during_real_lock_retry_is_preserved(tmp_path, monke
             destination.mkdir()
             (destination / "other.bin").write_bytes(b"another publisher")
 
-        monkeypatch.setattr(publication.time, "sleep", competing_publisher)
+        monkeypatch.setattr(publication, "time", SimpleNamespace(sleep=competing_publisher))
         with pytest.raises(FileExistsError) as failed:
             publication.publish_staged_directory(source, destination)
     assert isinstance(failed.value.__cause__, PermissionError)
@@ -155,7 +157,7 @@ def test_other_platform_or_error_never_retries(tmp_path, monkeypatch, windows, e
     failure = OSError(errno.EACCES, "policy sentinel")
     failure.winerror = error
     monkeypatch.setattr(publication, "_WINDOWS", windows)
-    monkeypatch.setattr(publication.time, "sleep", waits.append)
+    monkeypatch.setattr(publication, "time", SimpleNamespace(sleep=waits.append))
 
     def fail_rename(self, target):
         raise failure

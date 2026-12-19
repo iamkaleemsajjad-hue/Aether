@@ -1660,6 +1660,15 @@ class TorchAEGEngine:
             result[past:total].copy_(value)
         return result
 
+    def _check_position_capacity(self, end: int) -> None:
+        # Check on the host before a device gather or a masked shard lookup.
+        # A position outside all shards would leave an uninitialized output row.
+        if self.position_embedding is not None and end > self.max_positions:
+            raise ValueError(
+                f"sequence end {end} exceeds learned position embedding capacity "
+                f"{self.max_positions}"
+            )
+
     def _forward_device(
         self,
         token_ids: np.ndarray | Any,
@@ -1736,16 +1745,17 @@ class TorchAEGEngine:
             )
         if ids.numel() == 0:
             raise ValueError("forward() requires at least one token")
+        past = 0 if cache is None else int(cache.length)
+        seq_len = int(ids.shape[-1])
+        total = past + seq_len
+        self._check_position_capacity(total)
         if cache is None:
             cache = (
                 self._new_batched_cache(batch_size=int(ids.shape[0]), reserve=reserve)
                 if batched
                 else TorchKVCache([None] * self.num_layers, [None] * self.num_layers)
             )
-        past = int(cache.length)
         lead = tuple(ids.shape)
-        seq_len = int(ids.shape[-1])
-        total = past + seq_len
         span = torch.arange(past, total, device=self.device, dtype=torch.long)
         if batched:
             # A row's position is its padded index minus its *own* pad count, so a
@@ -2057,6 +2067,10 @@ class TorchAEGEngine:
         """
         tokens = max(1, int(tokens))
         batch = max(1, int(batch))
+        # The calibration pass evaluates one more position after prefill.
+        if self.max_positions < 2:
+            raise ValueError("calibration needs room for a prompt and one decode step")
+        tokens = min(tokens, self.max_positions - 1)
         ids = np.zeros(tokens, dtype=np.int64)
         # Reserve as generation does, so the KV cache is allocated at its final size
         # once instead of doubling — the same allocation shape a real request makes.
@@ -2823,6 +2837,8 @@ class TorchAEGEngine:
         else:
             logits_np = np.asarray(device_logits, dtype=np.float32)
 
+        if not return_all_logits:
+            logits_np = logits_np[-1]
         return logits_np, new_cache
 
     def _new_batched_cache(
@@ -3094,6 +3110,8 @@ class TorchHybridAEGEngine:
                 "ssm_out_proj": self._tensor(mamba.out_proj, layer_device),
                 "ssm_conv_bias": self._optional_tensor(mamba.conv_bias, layer_device),
                 "ssm_dt_bias": self._optional_tensor(mamba.dt_bias, layer_device),
+                "ssm_in_proj_bias": self._optional_tensor(mamba.in_proj_bias, layer_device),
+                "ssm_out_proj_bias": self._optional_tensor(mamba.out_proj_bias, layer_device),
             })
         self._cos: Any | None = None
         self._sin: Any | None = None
@@ -3237,14 +3255,15 @@ class TorchHybridAEGEngine:
     def _ssm_step(self, hidden: Any, index: int, cache: TorchHybridCache) -> Any:
         layer = self.layers[index]
         normalized = self._norm(hidden, layer["ssm_norm"])
-        projected = self._linear(normalized, layer["ssm_in_proj"])
+        projected = self._linear(normalized, layer["ssm_in_proj"], layer["ssm_in_proj_bias"])
         ssm_input, gate = projected.split(self.inner_size, dim=-1)
         kernel = layer["ssm_conv1d"]
         window = self.torch.cat((cache.conv_history[index], ssm_input.unsqueeze(-1)), dim=-1)
         conv = (window * kernel.reshape(1, self.inner_size, -1)).sum(dim=-1)
         if layer["ssm_conv_bias"] is not None:
             conv = conv + layer["ssm_conv_bias"].reshape(1, -1)
-        cache.conv_history[index] = window[..., -max(self.conv_kernel - 1, 0):].detach()
+        # Drop the oldest column; k=1 must retain an empty history, not -0:.
+        cache.conv_history[index] = window[..., 1:].detach()
         conv = self._silu(conv, self.torch)
         selective = self._linear(conv, layer["ssm_x_proj"])
         dt_raw = selective[..., :self.dt_rank]
@@ -3260,7 +3279,9 @@ class TorchHybridAEGEngine:
         state = state + dt.unsqueeze(-1) * conv.unsqueeze(-1) * b.unsqueeze(1)
         cache.states[index] = state.detach()
         output = (state * c.unsqueeze(1)).sum(dim=-1) + conv * layer["ssm_d"].reshape(1, -1)
-        return hidden + self._linear(output * self._silu(gate, self.torch), layer["ssm_out_proj"])
+        return hidden + self._linear(
+            output * self._silu(gate, self.torch), layer["ssm_out_proj"], layer["ssm_out_proj_bias"]
+        )
 
     def _attention_step(self, hidden: Any, index: int, cache: TorchHybridCache, past: int) -> Any:
         torch = self.torch
@@ -3333,6 +3354,13 @@ class TorchHybridAEGEngine:
         if int(ids.min()) < 0 or int(ids.max()) >= self.embedding.shape[0]:
             raise ValueError("token id is outside the compiled vocabulary")
         cache = cache or self._new_cache()
+        if self.position_embedding is not None:
+            end = int(cache.length) + int(ids.numel())
+            capacity = int(self.position_embedding.shape[0])
+            if end > capacity:
+                raise ValueError(
+                    f"sequence end {end} exceeds learned position embedding capacity {capacity}"
+                )
         outputs: list[Any] = []
         with torch.no_grad():
             for token in ids:
