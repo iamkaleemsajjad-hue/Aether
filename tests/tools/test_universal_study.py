@@ -81,4 +81,34 @@ def test_fresh_kaggle_protocol():
     for cell in cells:
         assert cell["cell_type"] == "code" and not cell["outputs"]
         ast.parse("".join(cell["source"]))
-    assert "3c66d2925241477f91eb7d58fcebfba50e159b69" in "".join(cells[1]["source"])
+    assert "6b48cc1742493920e208c2c460417139017c5e82" in "".join(cells[1]["source"])
+
+
+def test_notebook_respects_allocation_and_remaps_physical_t4():
+    cell = read(ROOT / "benchmark" / "Aether-Universal-Optimization.ipynb")["cells"][0]
+    tree = ast.parse("".join(cell["source"]))
+    fn, = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "select_t4"]
+    namespace = {}
+    exec(compile(ast.Module(body=[fn], type_ignores=[]), "<selection>", "exec"), namespace)
+    choose = namespace["select_t4"]
+    cards = [["0", "GPU-abc", "Tesla T4"], ["1", "GPU-xyz", "Tesla T4"]]
+    assert choose(cards, None, 1) == cards[1]
+    assert choose(cards, "1,0", None) == cards[1]
+    assert choose(cards, "GPU-xyz", None) == cards[1]
+    for mask in ("", "-1", "0", "GPU-abc"):
+        with pytest.raises(RuntimeError):
+            choose(cards, mask, 1)
+
+
+@pytest.mark.parametrize("model", MODELS)
+def test_fp16_cross_compiled_artifacts(model):
+    record = read(EVIDENCE / "fp16-admission" / (model + ".json"))
+    assert record["target"] == "cuda_sm70" and record["storage"] == ["FP16"]
+    gate = record["admission"]
+    assert gate["status"] == "passed"
+    assert set(gate["measurements"]) == {"cpu", "torch_cpu"}
+    for samples in gate["measurements"].values():
+        assert samples
+        for sample in samples.values():
+            assert sample["tokens"]["agreement_rate"] == 1.0
+            assert sample["logits"]["passed"] and sample["perplexity"]["passed"]

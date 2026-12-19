@@ -2,6 +2,8 @@
 
 [Download the 15 executable cells](https://raw.githubusercontent.com/iamkaleemsajjad-hue/Aether/W/benchmark/Aether-Inference-Benchmark.ipynb) · [Read the benchmark code](../benchmark/research_t4) · [Inspect the earlier CPU trials](../research/t4/evidence)
 
+This earlier notebook preserves a historical source pin. Use the [current one-T4 guide](Aether-Universal-Kaggle-README.md) for uniform FP16 artifacts and per-worker GPU evidence.
+
 **Status.** This is a fresh-run protocol. The new notebook has passed notebook-format, cell compilation and missing-driver checks. Its T4 installation, hardware counters, optimized engine and GPU results still require a real run. The [September notebook](../benchmark/results/benchmark_results.ipynb) and [first study](Aether-inference-study.docx) are historical evidence. The two Linux runs linked at the end use CPUs.
 
 ## Start from a clean Kaggle session

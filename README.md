@@ -88,6 +88,7 @@ include a repeat of the original executor, longer workloads and failed attempts.
 - [Research paper](docs/Aether-Universal-Optimization-Research.docx) and [engineering report](docs/Aether-Universal-Optimization-Engineering.docx)
 - [Architecture audit](research/universal/architecture_matrix.csv) and [hardware evidence](research/universal/hardware_matrix.csv)
 - [Six-configuration Kaggle notebook](benchmark/Aether-Universal-Optimization.ipynb) and [one-T4 guide](docs/Aether-Universal-Kaggle-README.md)
+- [FP16 checkpoint admission](research/universal/fp16-admission/README.md) covers all three models on CPU. For a new GPU run, use the six-configuration notebook above and check `gpu_audit.csv` for observed prefill and decode placement.
 
 **Earlier CPU study and single-T4 protocol.** The [pinned CPU run](research/t4/evidence/50467416342)
 compiled all three source checkpoints. At batch one with 32 input and eight
