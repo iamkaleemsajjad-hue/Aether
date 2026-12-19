@@ -172,7 +172,9 @@ class OperatorFusionPass(BasePass):
                             except Exception as fuse_exc:  # noqa: BLE001
                                 logger.debug("Pass 1: fuse_subgraph failed for %s: %s", fused_name, fuse_exc)
 
-            if hasattr(graph, "set_metadata"):
+            if hasattr(graph, "set_metadata") and (
+                fused_count or "fusion_accounting" not in getattr(graph, "metadata", {})
+            ):
                 graph.set_metadata("fusion_accounting", {
                     "fused_groups": fused_count,
                     "merged_ops_total": merged_ops_total,
@@ -1155,6 +1157,44 @@ class PruningSparsityPass(BasePass):
         entry["importance_metric"] = metric
         return entry
 
+# Each pass owns the complete ordered instruction list under its own key.
+# Regenerate only that list on retry. Deduplicating individual instructions
+# could remove intentional repetitions inside one generated program.
+_INSTRUCTION_LIST = {
+    "mtp_head_compilation": "mtp_nodes",
+    "ttt_fast_weight_injection": "ttt_slots",
+    "semantic_kv_compression": "kv_compression_opcodes",
+    "cross_layer_kv_sharing": "kv_share_refs",
+    "green_energy_compilation": "dvfs_hints",
+    "tee_kernel_wrapping": "tee_wrappers",
+    "mdlm_drafter_compilation": "mdlm_opcodes",
+    "sub2bit_quantization": "sub2bit_opcodes",
+    "video_token_compression": "video_compress_opcodes",
+    "advanced_peft_compilation": "lora_opcodes",
+    "rlvr_verifier_head_injection": "rlvr_opcodes",
+}
+
+
+def _run_pass(instance: BasePass, graph: Any, architecture: Any, config: CompilerConfig):
+    """Replace pass-owned instructions on success and restore them on failure."""
+    key = _INSTRUCTION_LIST.get(instance.name)
+    metadata = getattr(graph, "metadata", None)
+    if key is None or not isinstance(metadata, dict):
+        return instance.run(graph, architecture, config)
+    missing = object()
+    previous = metadata.pop(key, missing)
+    succeeded = False
+    try:
+        graph, report = instance.run(graph, architecture, config)
+        succeeded = report.status != "failed"
+        return graph, report
+    finally:
+        if not succeeded:
+            metadata.pop(key, None)
+            if previous is not missing:
+                metadata[key] = previous
+
+
 class OptimizerPipeline:
     """Orchestrates all 22 Aether optimizer passes (PRD v3.1 passes 1–9 + PRD v4.0–v5.0 passes 10–22).
 
@@ -1304,7 +1344,7 @@ class OptimizerPipeline:
                 continue
 
             logger.info(f"Running pass: {pass_instance.name}")
-            current_graph, report = pass_instance.run(current_graph, architecture, effective_config)
+            current_graph, report = _run_pass(pass_instance, current_graph, architecture, effective_config)
             pass_reports.append(report)
 
         return current_graph, pass_reports

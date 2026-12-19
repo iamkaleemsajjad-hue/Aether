@@ -117,6 +117,9 @@ def test_jamba_hybrid_compiles_reloads_and_reuses_cache(
 
     engine = load_engine_from_path(artifact, allow_uncertified=True)
     assert isinstance(engine, HybridExecutionEngine)
+    assert engine.weights.layers[0].transformer is None
+    assert engine.weights.layers[1].mamba is None
+    assert len(engine._transformer.weights.layers) == len(engine._mamba.weights.layers) == 1
     if projection_bias:
         mamba = engine.weights.layers[0].mamba
         assert mamba is not None
@@ -134,6 +137,8 @@ def test_jamba_hybrid_compiles_reloads_and_reuses_cache(
     from aether.runtime.torch_engine import TorchHybridAEGEngine
 
     portable = TorchHybridAEGEngine(engine, "cpu")
+    assert all(key.startswith("ssm_") for key in portable.layers[0])
+    assert all(not key.startswith("ssm_") for key in portable.layers[1])
     portable_logits, _ = portable.forward(np.asarray([1, 2, 3], dtype=np.int64))
     np.testing.assert_allclose(full_logits, portable_logits, rtol=2e-5, atol=2e-5)
     mesh = TorchHybridAEGEngine(engine, "cpu", devices=["cpu:0", "cpu:1"])

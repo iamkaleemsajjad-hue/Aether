@@ -151,3 +151,13 @@ def test_final_batch_token_needs_no_lookahead(monkeypatch):
     outputs = engine.generate_batch([[1, 2], [3]], max_tokens=1)
     assert all(len(row) == 1 for row in outputs)
     assert calls == ["last"]
+
+
+@pytest.mark.parametrize("width", [None, 3, 5])
+def test_invalid_norms_are_never_synthesized(width):
+    """Missing and wrong-width normalization data must stop loading."""
+    from aether.runtime.aeg_loader import AEGLoadError, _norm_vector
+
+    value = None if width is None else np.ones(width, dtype=np.float32)
+    with pytest.raises(AEGLoadError, match="normalization tensor"):
+        _norm_vector(value, 4)

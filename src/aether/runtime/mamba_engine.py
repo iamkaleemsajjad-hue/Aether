@@ -112,8 +112,11 @@ class MambaExecutionEngine:
         # The window contains k columns; keep k-1, including an empty k=1 history.
         return self._silu(result), window[:, :, 1:]
 
-    def _step(self, hidden: np.ndarray, index: int, cache: MambaCache) -> np.ndarray:
-        layer = self.weights.layers[index]
+    def _step(
+        self, hidden: np.ndarray, index: int, cache: MambaCache, *, weight_index: int | None = None
+    ) -> np.ndarray:
+        # A hybrid schedule has fewer SSM blocks than global cache slots.
+        layer = self.weights.layers[index if weight_index is None else weight_index]
         x = self._norm(hidden, layer.norm)
         projected = x @ layer.in_proj.T
         if layer.in_proj_bias is not None:
@@ -139,14 +142,15 @@ class MambaExecutionEngine:
             output = output + layer.out_proj_bias
         return hidden + output
 
-    def _new_cache(self) -> MambaCache:
+    def _new_cache(self, *, layer_count: int | None = None) -> MambaCache:
+        count = len(self.weights.layers) if layer_count is None else layer_count
         return MambaCache(
             states=[MambaState(
                 layer_idx=index,
                 h=np.zeros((1, self.state_size, self.inner_size), dtype=np.float32),
                 last_x=np.zeros((1, self.inner_size), dtype=np.float32),
-            ) for index in range(len(self.weights.layers))],
-            conv_history=[np.zeros((1, self.inner_size, max(self.conv_kernel - 1, 0)), dtype=np.float32) for _ in self.weights.layers],
+            ) for index in range(count)],
+            conv_history=[np.zeros((1, self.inner_size, max(self.conv_kernel - 1, 0)), dtype=np.float32) for _ in range(count)],
         )
 
     def forward(self, token_ids: np.ndarray, cache: MambaCache | None = None) -> tuple[np.ndarray, MambaCache]:

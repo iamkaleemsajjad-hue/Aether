@@ -845,13 +845,15 @@ def audit_idempotency(job: JsonObject, work: Path) -> JsonObject:
         reports.append(pass_reports[number - 1].to_dict())
         if iteration == 1:
             first_files = inventory(staged)
+    emitted = diff_artifacts(staged, staged, first_files, inventory(staged))
+    stable = states[0] == states[1] and emitted["byte_identical"]
     return {
-        "status": "failed" if any(row["status"] == "failed" for row in reports) else "ok",
+        "status": "ok" if stable and all(row["status"] != "failed" for row in reports) else "failed",
         "scope": "Same graph instance, same selected pass twice; separate from rebuild determinism",
         "pass_reports": reports,
         "graph_changes": json_changes(states[0], states[1]),
         "graph_idempotent": states[0] == states[1],
-        "emitted_files": diff_artifacts(staged, staged, first_files, inventory(staged)),
+        "emitted_files": emitted,
         "runtime_benefit_claim": False,
     }
 

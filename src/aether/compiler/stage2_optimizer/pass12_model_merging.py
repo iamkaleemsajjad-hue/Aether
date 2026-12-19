@@ -62,6 +62,20 @@ _DARE_DEFAULT_DROP_PROB: float = 0.9
 _TIES_TRIM_FRACTION: float = 0.2
 
 
+def _merge_digest(weights: dict[str, Any]) -> str:
+    """Fingerprint merge operands in the loader's FP32 representation, one tensor at a time."""
+    import hashlib
+
+    import numpy as np
+
+    digest = hashlib.sha256()
+    for name in sorted(weights):
+        raw = np.ascontiguousarray(weights[name], dtype="<f4")
+        digest.update(str((name, raw.shape)).encode("utf8"))
+        digest.update(raw)
+    return digest.hexdigest()
+
+
 class ModelMergingPass(BasePass):
     """Pass 12: Merge multiple fine-tuned task vectors into a single AEG model.
 
@@ -149,6 +163,24 @@ class ModelMergingPass(BasePass):
             if len(source_weights_list) != len(sources):
                 raise ValueError("Every requested merge source must load; partial merges are not allowed")
 
+            # A fractional merge applied twice moves the base again. Require a
+            # fresh graph when the requested operands or the merged weights change.
+            prior = (getattr(graph, "metadata", {}) or {}).get("model_merging")
+            source_hashes = [_merge_digest(weights) for weights in source_weights_list]
+            if prior:
+                if (
+                    prior.get("method") == method
+                    and prior.get("sources") == list(sources)
+                    and prior.get("coefficients") == coefficients
+                    and prior.get("source_digests") == source_hashes
+                    and prior.get("merged_digest") == _merge_digest(base_weights)
+                ):
+                    report.status = "skipped"
+                    report.details = {"reason": "identical merge already applied"}
+                    report.duration_ms = (time.perf_counter() - start) * 1000
+                    return graph, report
+                raise ValueError("merge inputs changed, re-ingest the original base checkpoint")
+
             # Compute task vectors.
             task_vectors = _compute_task_vectors(base_weights, source_weights_list)
             if any(not vector for vector in task_vectors):
@@ -192,6 +224,8 @@ class ModelMergingPass(BasePass):
                 "n_sources": len(source_weights_list),
                 "sources": list(sources),
                 "coefficients": coefficients,
+                "source_digests": source_hashes,
+                "merged_digest": _merge_digest(merged_weights),
                 "n_tensors_updated": n_updated,
                 "task_vector_keys": list(merged_delta.keys())[:20],
                 "quality_validated": False,

@@ -397,9 +397,7 @@ def load_engine_from_package(
         lm_head = embedding
         logger.debug("No lm_head tensor found; using tied embedding weights")
 
-    final_norm = tensors.get((None, "final_norm"))
-    if final_norm is None:
-        final_norm = np.ones(hidden_size, dtype=np.float32)
+    final_norm = _require(tensors, (None, "final_norm"), "final norm")
     final_norm_bias = tensors.get((None, "final_norm_bias"))
     embedding_norm = tensors.get((None, "embedding_norm"))
     embedding_norm_bias = tensors.get((None, "embedding_norm_bias"))
@@ -413,7 +411,7 @@ def load_engine_from_package(
     weights = ModelWeights(
         embedding=embedding,
         layers=layers,
-        final_norm=np.asarray(final_norm, dtype=np.float32).reshape(-1),
+        final_norm=_norm_vector(final_norm, hidden_size),
         lm_head=lm_head,
         position_embedding=(
             np.ascontiguousarray(position_embedding, dtype=np.float32)
@@ -625,10 +623,8 @@ def _load_hybrid_engine_from_package(
     """Load a Jamba-style mixed attention/selective-scan artifact.
 
     The schedule is authenticated as architecture metadata and every layer is
-    required to provide the tensor contract for its declared block kind.  The
-    helper-only representation for the other block kind contains shape-valid
-    zero/identity arrays and is never executed; this lets the shared primitive
-    implementations be reused without weakening artifact validation.
+    required to provide the tensor contract for its declared block kind. Only scheduled blocks
+    are materialized. Missing active weights always fail loading.
     """
     tensors = _dequantized_by_key(package)
     embedding = _require(tensors, (None, "embedding"), "token embedding")
@@ -651,36 +647,6 @@ def _load_hybrid_engine_from_package(
     conv_kernel = int(architecture.get("ssm_conv_kernel") or 4)
     ffn_type = str(architecture.get("ffn_type", "SwiGLU") or "SwiGLU")
 
-    def zero_matrix(rows: int, cols: int) -> np.ndarray:
-        return np.zeros((int(rows), int(cols)), dtype=np.float32)
-
-    def dummy_transformer() -> LayerWeights:
-        head_dim = int(architecture.get("head_dim") or (hidden // max(num_heads, 1)))
-        intermediate = int(architecture.get("intermediate_size") or hidden * 4)
-        return LayerWeights(
-            attention_norm=np.ones(hidden, dtype=np.float32),
-            q_proj=zero_matrix(num_heads * head_dim, hidden),
-            k_proj=zero_matrix(num_kv_heads * head_dim, hidden),
-            v_proj=zero_matrix(num_kv_heads * head_dim, hidden),
-            o_proj=zero_matrix(hidden, num_heads * head_dim),
-            ffn_norm=np.ones(hidden, dtype=np.float32),
-            gate_proj=zero_matrix(intermediate, hidden),
-            up_proj=zero_matrix(intermediate, hidden) if ffn_type.lower() not in {"gelu", "relu", "relu2"} else None,
-            down_proj=zero_matrix(hidden, intermediate),
-        )
-
-    def dummy_mamba() -> MambaLayerWeights:
-        return MambaLayerWeights(
-            norm=np.ones(hidden, dtype=np.float32),
-            in_proj=zero_matrix(2 * inner, hidden),
-            conv1d=zero_matrix(inner, conv_kernel),
-            x_proj=zero_matrix(dt_rank + 2 * state, inner),
-            dt_proj=zero_matrix(inner, dt_rank),
-            a_log=np.zeros((inner, state), dtype=np.float32),
-            d=np.zeros(inner, dtype=np.float32),
-            out_proj=zero_matrix(hidden, inner),
-        )
-
     layers: list[HybridLayerWeights] = []
     for index, kind in enumerate(schedule):
         if kind == "attention":
@@ -688,7 +654,7 @@ def _load_hybrid_engine_from_package(
                 tensors, index, hidden, num_heads, num_kv_heads,
                 ffn_type=ffn_type,
             )
-            layers.append(HybridLayerWeights(kind=kind, transformer=actual, mamba=dummy_mamba()))
+            layers.append(HybridLayerWeights(kind=kind, transformer=actual))
         else:
             def required(component: str) -> np.ndarray:
                 return _require(tensors, (index, component), f"hybrid SSM layer {index} {component}")
@@ -706,7 +672,7 @@ def _load_hybrid_engine_from_package(
                 in_proj_bias=tensors.get((index, "ssm_in_proj_bias")),
                 out_proj_bias=tensors.get((index, "ssm_out_proj_bias")),
             )
-            layers.append(HybridLayerWeights(kind=kind, transformer=dummy_transformer(), mamba=actual))
+            layers.append(HybridLayerWeights(kind=kind, mamba=actual))
 
     position_embedding = tensors.get((None, "position_embedding"))
     embedding_norm = tensors.get((None, "embedding_norm"))
@@ -1782,74 +1748,10 @@ def _infer_intermediate(
 
 
 def _norm_vector(tensor: np.ndarray | None, size: int) -> np.ndarray:
-    """Return a normalisation weight vector, defaulting to ones."""
+    """Reject missing, padded and truncated normalizations before execution."""
     if tensor is None:
-        return np.ones(size, dtype=np.float32)
+        raise AEGLoadError("missing required normalization tensor")
     flat = np.asarray(tensor, dtype=np.float32).reshape(-1)
-    if flat.size == size:
-        return flat
-    resized = np.ones(size, dtype=np.float32)
-    resized[: min(size, flat.size)] = flat[: min(size, flat.size)]
-    return resized
-
-
-def _matrix_or_identity(tensor: np.ndarray | None, rows: int, cols: int) -> np.ndarray:
-    """Return a ``(rows, cols)`` matrix, defaulting to identity.
-
-    Raises AEGLoadError instead of crashing with MemoryError when the default
-    matrix would be unreasonably large (> 128 MiB), which indicates the tensor
-    was expected from the weight blob but is missing.
-    """
-    if tensor is None or tensor.ndim != 2:
-        size_bytes = rows * cols * 4  # float32
-        if size_bytes > 128 * 1024 * 1024:  # 128 MiB guard
-            msg = (
-                f"Missing weight tensor ({rows}×{cols} = {size_bytes // (1024*1024)} MiB); "
-                f"the package was compiled from a model without local weights and cannot be "
-                f"loaded on this machine.  Run 'aether pull <model>' first."
-            )
-            raise AEGLoadError(msg)
-        return np.eye(rows, cols, dtype=np.float32)
-    return np.ascontiguousarray(tensor, dtype=np.float32)
-
-
-def _matrix_or_zeros(tensor: np.ndarray | None, rows: int, cols: int) -> np.ndarray:
-    """Return a ``(rows, cols)`` matrix, defaulting to zeros.
-
-    Zeros are the safe default for FFN projections: they make the block a no-op
-    through the residual path instead of injecting arbitrary values.
-
-    Raises AEGLoadError instead of crashing with MemoryError when the default
-    matrix would be unreasonably large (> 128 MiB), which indicates the tensor
-    was expected from the weight blob but is missing.
-    """
-    if tensor is None or tensor.ndim != 2:
-        size_bytes = rows * cols * 4  # float32
-        if size_bytes > 128 * 1024 * 1024:  # 128 MiB guard
-            msg = (
-                f"Missing weight tensor ({rows}×{cols} = {size_bytes // (1024*1024)} MiB); "
-                f"the package was compiled from a model without local weights and cannot be "
-                f"loaded on this machine.  Run 'aether pull <model>' first."
-            )
-            raise AEGLoadError(msg)
-        return np.zeros((rows, cols), dtype=np.float32)
-    return np.ascontiguousarray(tensor, dtype=np.float32)
-
-
-def _slice_or_default(tensor: np.ndarray | None, rows: int, cols: int) -> np.ndarray:
-    """Take the first ``rows`` of a projection, padding when it is too small.
-
-    A package that stores one fused ``qkv`` tensor per layer has no separate K/V
-    matrices; slicing keeps grouped-query shapes consistent so the forward pass
-    runs on the weights that are present.
-    """
-    if tensor is None or tensor.ndim != 2:
-        return np.eye(rows, cols, dtype=np.float32)
-    source = np.ascontiguousarray(tensor, dtype=np.float32)
-    if source.shape[0] >= rows and source.shape[1] == cols:
-        return np.ascontiguousarray(source[:rows, :])
-    out = np.zeros((rows, cols), dtype=np.float32)
-    copy_rows = min(rows, source.shape[0])
-    copy_cols = min(cols, source.shape[1])
-    out[:copy_rows, :copy_cols] = source[:copy_rows, :copy_cols]
-    return out
+    if flat.size != size:
+        raise AEGLoadError(f"normalization tensor has {flat.size} values, expected {size}")
+    return flat

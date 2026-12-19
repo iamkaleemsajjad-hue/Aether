@@ -183,3 +183,42 @@ def test_pipeline_selection_reaches_internally_gated_grammar_compilation(
     if requested:
         assert report.details["tokenizer_aware"] is True
         assert report.details["fsa_transitions"] > 0
+
+
+def test_retries_do_not_append_instructions_or_remerge_weights(tiny_local_safetensors_model, tmp_path):
+    """Retry real fractional merging, fusion accounting and cache instructions."""
+    import shutil
+
+    import numpy as np
+    from safetensors.numpy import load_file, save_file
+
+    source = tmp_path / "updated"
+    shutil.copytree(tiny_local_safetensors_model, source)
+    weights = load_file(str(source / "model.safetensors"))
+    key = next(key for key in weights if key.endswith("q_proj.weight"))
+    weights[key] = weights[key] + 0.125
+    save_file(weights, str(source / "model.safetensors"))
+    graph, arch = _ingest(tiny_local_safetensors_model)
+    config = _fusion_only(True)
+    config.enable_model_merging = True
+    config.model_merging_sources = [str(source)]
+    config.model_merging_coefficients = [0.5]
+    config.enable_semantic_kv = True
+    pipeline = OptimizerPipeline(config)
+    _, first = pipeline.run(graph, arch)
+    assert first[11].status == "applied"
+    accounting = dict(graph.metadata["fusion_accounting"])
+    assert accounting["fused_groups"] > 0
+    instructions = list(graph.metadata["kv_compression_opcodes"])
+    assert instructions
+    digest = graph.metadata["model_merging"]["merged_digest"]
+    _, second = pipeline.run(graph, arch)
+    assert second[11].status == "skipped"
+    assert graph.metadata["model_merging"]["merged_digest"] == digest
+    assert graph.metadata["fusion_accounting"] == accounting
+    assert graph.metadata["kv_compression_opcodes"] == instructions
+    weights[key] = weights[key] + np.float32(0.25)
+    save_file(weights, str(source / "model.safetensors"))
+    _, changed = pipeline.run(graph, arch)
+    assert changed[11].status == "failed"
+    assert "re-ingest" in changed[11].details["error"]

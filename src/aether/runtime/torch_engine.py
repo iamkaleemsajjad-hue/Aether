@@ -3079,42 +3079,48 @@ class TorchHybridAEGEngine:
             layer_device = self.layer_devices[index]
             transformer = layer.transformer
             mamba = layer.mamba
-            if transformer is None or mamba is None:
-                raise ValueError("hybrid artifact contains an incomplete layer representation")
-            self.layers.append({
-                "attention_norm": self._tensor(transformer.attention_norm, layer_device),
-                "attention_norm_bias": self._optional_tensor(transformer.attention_norm_bias, layer_device),
-                "q_proj": self._tensor(transformer.q_proj, layer_device),
-                "k_proj": self._tensor(transformer.k_proj, layer_device),
-                "v_proj": self._tensor(transformer.v_proj, layer_device),
-                "o_proj": self._tensor(transformer.o_proj, layer_device),
-                "q_proj_bias": self._optional_tensor(transformer.q_proj_bias, layer_device),
-                "k_proj_bias": self._optional_tensor(transformer.k_proj_bias, layer_device),
-                "v_proj_bias": self._optional_tensor(transformer.v_proj_bias, layer_device),
-                "o_proj_bias": self._optional_tensor(transformer.o_proj_bias, layer_device),
-                "ffn_norm": self._tensor(transformer.ffn_norm, layer_device),
-                "ffn_norm_bias": self._optional_tensor(transformer.ffn_norm_bias, layer_device),
-                "gate_proj": self._optional_tensor(transformer.gate_proj, layer_device),
-                "up_proj": self._optional_tensor(transformer.up_proj, layer_device),
-                "down_proj": self._optional_tensor(transformer.down_proj, layer_device),
-                "gate_proj_bias": self._optional_tensor(transformer.gate_proj_bias, layer_device),
-                "up_proj_bias": self._optional_tensor(transformer.up_proj_bias, layer_device),
-                "down_proj_bias": self._optional_tensor(transformer.down_proj_bias, layer_device),
-                "q_norm": self._optional_tensor(transformer.q_norm, layer_device),
-                "k_norm": self._optional_tensor(transformer.k_norm, layer_device),
-                "ssm_norm": self._tensor(mamba.norm, layer_device),
-                "ssm_in_proj": self._tensor(mamba.in_proj, layer_device),
-                "ssm_conv1d": self._tensor(mamba.conv1d, layer_device),
-                "ssm_x_proj": self._tensor(mamba.x_proj, layer_device),
-                "ssm_dt_proj": self._tensor(mamba.dt_proj, layer_device),
-                "ssm_a_log": self._tensor(mamba.a_log, layer_device),
-                "ssm_d": self._tensor(mamba.d, layer_device),
-                "ssm_out_proj": self._tensor(mamba.out_proj, layer_device),
-                "ssm_conv_bias": self._optional_tensor(mamba.conv_bias, layer_device),
-                "ssm_dt_bias": self._optional_tensor(mamba.dt_bias, layer_device),
-                "ssm_in_proj_bias": self._optional_tensor(mamba.in_proj_bias, layer_device),
-                "ssm_out_proj_bias": self._optional_tensor(mamba.out_proj_bias, layer_device),
-            })
+            if self.layer_types[index] == "attention":
+                if transformer is None:
+                    raise ValueError(f"missing attention weights for hybrid layer {index}")
+                self.layers.append({
+                    "attention_norm": self._tensor(transformer.attention_norm, layer_device),
+                    "attention_norm_bias": self._optional_tensor(transformer.attention_norm_bias, layer_device),
+                    "q_proj": self._tensor(transformer.q_proj, layer_device),
+                    "k_proj": self._tensor(transformer.k_proj, layer_device),
+                    "v_proj": self._tensor(transformer.v_proj, layer_device),
+                    "o_proj": self._tensor(transformer.o_proj, layer_device),
+                    "q_proj_bias": self._optional_tensor(transformer.q_proj_bias, layer_device),
+                    "k_proj_bias": self._optional_tensor(transformer.k_proj_bias, layer_device),
+                    "v_proj_bias": self._optional_tensor(transformer.v_proj_bias, layer_device),
+                    "o_proj_bias": self._optional_tensor(transformer.o_proj_bias, layer_device),
+                    "ffn_norm": self._tensor(transformer.ffn_norm, layer_device),
+                    "ffn_norm_bias": self._optional_tensor(transformer.ffn_norm_bias, layer_device),
+                    "gate_proj": self._optional_tensor(transformer.gate_proj, layer_device),
+                    "up_proj": self._optional_tensor(transformer.up_proj, layer_device),
+                    "down_proj": self._optional_tensor(transformer.down_proj, layer_device),
+                    "gate_proj_bias": self._optional_tensor(transformer.gate_proj_bias, layer_device),
+                    "up_proj_bias": self._optional_tensor(transformer.up_proj_bias, layer_device),
+                    "down_proj_bias": self._optional_tensor(transformer.down_proj_bias, layer_device),
+                    "q_norm": self._optional_tensor(transformer.q_norm, layer_device),
+                    "k_norm": self._optional_tensor(transformer.k_norm, layer_device),
+                })
+            else:
+                if mamba is None:
+                    raise ValueError(f"missing SSM weights for hybrid layer {index}")
+                self.layers.append({
+                    "ssm_norm": self._tensor(mamba.norm, layer_device),
+                    "ssm_in_proj": self._tensor(mamba.in_proj, layer_device),
+                    "ssm_conv1d": self._tensor(mamba.conv1d, layer_device),
+                    "ssm_x_proj": self._tensor(mamba.x_proj, layer_device),
+                    "ssm_dt_proj": self._tensor(mamba.dt_proj, layer_device),
+                    "ssm_a_log": self._tensor(mamba.a_log, layer_device),
+                    "ssm_d": self._tensor(mamba.d, layer_device),
+                    "ssm_out_proj": self._tensor(mamba.out_proj, layer_device),
+                    "ssm_conv_bias": self._optional_tensor(mamba.conv_bias, layer_device),
+                    "ssm_dt_bias": self._optional_tensor(mamba.dt_bias, layer_device),
+                    "ssm_in_proj_bias": self._optional_tensor(mamba.in_proj_bias, layer_device),
+                    "ssm_out_proj_bias": self._optional_tensor(mamba.out_proj_bias, layer_device),
+                })
         self._cos: Any | None = None
         self._sin: Any | None = None
         self._rope_inv_freq: "np.ndarray | None" = None

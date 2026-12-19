@@ -409,3 +409,23 @@ def test_causal_speculation_rejects_encoder_semantics_before_forward(executable_
         handle.manifest["architecture"]["is_encoder_decoder"] = True
         with pytest.raises(ValueError, match="causal decoder"):
             validate_draft_tokenizers(handle, handle)
+
+
+def test_smoke_latency_uses_a_separate_one_token_call(executable_artifact, tmp_path, monkeypatch):
+    """Full completion timing from a buffered backend cannot be used as TTFT."""
+    with Runtime(_config(tmp_path)) as runtime:
+        backend = runtime._load_model(executable_artifact)
+        original = backend.generate
+        calls = []
+
+        def recorded(request):
+            calls.append(request.max_tokens)
+            result = original(request)
+            result.metrics["ttft_ms"] = -1
+            return result
+
+        monkeypatch.setattr(backend, "generate", recorded)
+        result = runtime.benchmark(executable_artifact, prompt="hello world", max_tokens=4)
+        assert calls == [4, 1]
+        assert result["ttft_ms"] > 0
+        assert "one-token" in result["ttft_method"]

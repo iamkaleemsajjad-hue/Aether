@@ -2029,6 +2029,12 @@ class Runtime:
         result = backend.generate(request)
         end = time.perf_counter()
         tps = result.completion_tokens / max(end - start, 1e-6)
+        # A non-streaming backend may only know the duration of the entire
+        # request. Time a separate one-token request and label its scope.
+        probe = GenerationRequest(model_id=model_id, prompt=prompt, max_tokens=1, temperature=0.0)
+        probe_start = time.perf_counter()
+        one = backend.generate(probe)
+        first_ms = (time.perf_counter() - probe_start) * 1000
         return {
             "model_id": model_id,
             "backend": backend.name,
@@ -2037,7 +2043,8 @@ class Runtime:
             "completion_tokens": result.completion_tokens,
             "duration_s": end - start,
             "throughput_tps": tps,
-            "ttft_ms": result.metrics.get("ttft_ms", 0.0),
+            "ttft_ms": first_ms if one.completion_tokens == 1 else None,
+            "ttft_method": "separate warm one-token generation, including detokenization",
         }
 
     def get_attestation_report(self, model_id: str | None = None) -> AttestationReport:

@@ -110,18 +110,25 @@ class HybridExecutionEngine:
         self.num_heads = int(num_heads)
         self.num_kv_heads = int(num_kv_heads)
 
-        # The helpers contain no model state beyond immutable weights and RoPE
-        # tables.  Every layer is represented with a valid shape so their
-        # private primitives can be reused without executing the other block
-        # kind.  The actual layer tensor is selected by this engine below.
-        transformer_layers = [
-            layer.transformer for layer in weights.layers
-        ]
-        if any(layer is None for layer in transformer_layers):
-            raise ValueError("hybrid transformer layer table is incomplete")
+        # Helpers index real weights densely. Caches retain global schedule
+        # indices so an existing hybrid cache can still be handed off unchanged.
+        transformer_layers: list[LayerWeights] = []
+        mamba_layers: list[MambaLayerWeights] = []
+        self._weight_indices: list[int] = []
+        for index, (kind, layer) in enumerate(zip(normalized, weights.layers, strict=True)):
+            if kind == "attention":
+                if layer.transformer is None:
+                    raise ValueError(f"hybrid attention layer {index} has no transformer weights")
+                self._weight_indices.append(len(transformer_layers))
+                transformer_layers.append(layer.transformer)
+            else:
+                if layer.mamba is None:
+                    raise ValueError(f"hybrid SSM layer {index} has no recurrent weights")
+                self._weight_indices.append(len(mamba_layers))
+                mamba_layers.append(layer.mamba)
         transformer_model = ModelWeights(
             embedding=weights.embedding,
-            layers=[layer for layer in transformer_layers if layer is not None],
+            layers=transformer_layers,
             final_norm=weights.final_norm,
             lm_head=weights.lm_head,
             position_embedding=weights.position_embedding,
@@ -148,13 +155,10 @@ class HybridExecutionEngine:
             kernels=kernels,
         )
 
-        mamba_layers = [layer.mamba for layer in weights.layers]
-        if any(layer is None for layer in mamba_layers):
-            raise ValueError("hybrid SSM layer table is incomplete")
         self._mamba = MambaExecutionEngine(
             MambaModelWeights(
                 embedding=weights.embedding,
-                layers=[layer for layer in mamba_layers if layer is not None],
+                layers=mamba_layers,
                 final_norm=weights.final_norm,
                 lm_head=weights.lm_head,
                 norm_eps=weights.norm_eps,
@@ -173,16 +177,17 @@ class HybridExecutionEngine:
     def _new_cache(self) -> HybridCache:
         return HybridCache(
             kv=KVCache(num_layers=self.num_layers),
-            ssm=self._mamba._new_cache(),
+            ssm=self._mamba._new_cache(layer_count=self.num_layers),
         )
 
     def _attention_step(self, hidden: np.ndarray, index: int, cache: HybridCache, past: int) -> np.ndarray:
+        weight_index = self._weight_indices[index]
         layer = self.weights.layers[index].transformer
         if layer is None:
             raise ValueError(f"hybrid attention layer {index} has no transformer weights")
         normed = self._transformer._norm(hidden, layer.attention_norm, layer.attention_norm_bias)
         head_dim = self._transformer.head_dim
-        q = self._transformer._linear(normed, layer.q_proj, (index, "q_proj"), layer.q_proj_bias)
+        q = self._transformer._linear(normed, layer.q_proj, (weight_index, "q_proj"), layer.q_proj_bias)
         q = q.reshape(1, self.num_heads, head_dim)
         if layer.q_norm is not None:
             q = self._transformer.kernels.rmsnorm(q, layer.q_norm, self.weights.norm_eps)
@@ -192,8 +197,8 @@ class HybridExecutionEngine:
         if uses_rope:
             self._transformer._ensure_rope_capacity(past + 1)
             q = self._transformer.kernels.rope(q, self._transformer._cos, self._transformer._sin, position_offset=past)
-        k = self._transformer._linear(normed, layer.k_proj, (index, "k_proj"), layer.k_proj_bias)
-        v = self._transformer._linear(normed, layer.v_proj, (index, "v_proj"), layer.v_proj_bias)
+        k = self._transformer._linear(normed, layer.k_proj, (weight_index, "k_proj"), layer.k_proj_bias)
+        v = self._transformer._linear(normed, layer.v_proj, (weight_index, "v_proj"), layer.v_proj_bias)
         k = k.reshape(1, self.num_kv_heads, head_dim)
         v = v.reshape(1, self.num_kv_heads, head_dim)
         if layer.k_norm is not None:
@@ -208,7 +213,7 @@ class HybridExecutionEngine:
             key_positions=positions, query_positions=np.asarray([past], dtype=np.int64),
         )
         output = self._transformer._linear(
-            context.reshape(1, self.num_heads * head_dim), layer.o_proj, (index, "o_proj"), layer.o_proj_bias
+            context.reshape(1, self.num_heads * head_dim), layer.o_proj, (weight_index, "o_proj"), layer.o_proj_bias
         )
         hidden = hidden + output
         ffn_norm = self._transformer._norm(hidden, layer.ffn_norm, layer.ffn_norm_bias)
@@ -216,14 +221,14 @@ class HybridExecutionEngine:
             raise ValueError("hybrid MoE attention blocks require a routed hybrid executor")
         if layer.gate_proj is None or layer.down_proj is None:
             raise ValueError(f"hybrid attention layer {index} has incomplete FFN weights")
-        gate = self._transformer._linear(ffn_norm, layer.gate_proj, (index, "gate_proj"), layer.gate_proj_bias)
+        gate = self._transformer._linear(ffn_norm, layer.gate_proj, (weight_index, "gate_proj"), layer.gate_proj_bias)
         up = (
-            self._transformer._linear(ffn_norm, layer.up_proj, (index, "up_proj"), layer.up_proj_bias)
+            self._transformer._linear(ffn_norm, layer.up_proj, (weight_index, "up_proj"), layer.up_proj_bias)
             if layer.up_proj is not None else None
         )
         return hidden + self._transformer._linear(
             self._transformer._ffn_activation(gate, up),
-            layer.down_proj, (index, "down_proj"), layer.down_proj_bias,
+            layer.down_proj, (weight_index, "down_proj"), layer.down_proj_bias,
         )
 
     def forward(self, token_ids: np.ndarray, cache: HybridCache | None = None) -> tuple[np.ndarray, HybridCache]:
@@ -251,7 +256,9 @@ class HybridExecutionEngine:
                 hidden = hidden + self.weights.position_embedding[past:past + 1]
             for index, layer_type in enumerate(self.layer_types):
                 if layer_type == "ssm":
-                    hidden = self._mamba._step(hidden, index, cache.ssm)
+                    hidden = self._mamba._step(
+                        hidden, index, cache.ssm, weight_index=self._weight_indices[index]
+                    )
                 else:
                     hidden = self._attention_step(hidden, index, cache, past)
             hidden = self._transformer._norm(hidden, self.weights.final_norm, self.weights.final_norm_bias)
