@@ -10,6 +10,7 @@ from pathlib import Path
 
 from .protocol import (
     BASE,
+    HF_ENGINES,
     MATRIX,
     SEED,
     check_device,
@@ -75,7 +76,7 @@ def run(job, record, commit):
         finally:
             record["compilation_memory"] = monitor.result
         return
-    if engine not in ("manual", "transformers", "vllm"):
+    if engine not in HF_ENGINES and engine != "vllm":
         if not artifact.exists():
             raise RuntimeError("no admitted AEG for this model")
         record["artifact_digest"] = digest(artifact / "manifest.json")
@@ -90,8 +91,8 @@ def run(job, record, commit):
         del package
 
     def load():
-        if engine in ("manual", "transformers"):
-            return HF(src, device, engine == "manual")
+        if engine in HF_ENGINES:
+            return HF(src, device, variant=engine)
         if engine == "vllm":
             return Optimized(src, device)
         return Aether(artifact, device, ablate)
@@ -111,12 +112,21 @@ def run(job, record, commit):
         raise ValueError("precision mismatch")
     if record["engine_info"].get("in_process") is False:
         record["incomplete_allocator"] = True
+    try:
+        measure(job, record, impl, meta, out, t, capture, torch)
+    finally:
+        if engine == "inductor":
+            record["compilation_graphs"] = impl.compilation()
+
+
+def measure(job, record, impl, meta, out, t, capture, torch):
+    model, stage, engine, cpu = job["model"], job["stage"], job["engine"], job["cpu"]
 
     def prompt(length):
         return meta["prompts"][str(length)]["ids"]
 
     if stage == "quality":
-        for n, k in [(32, 4)] if cpu else [(32, 4), (256, 8), (1024, 4)]:
+        for n, k in [(32, 8)] if cpu else [(32, 16), (256, 16), (1024, 16)]:
             capture(impl, prompt(n), meta["labels"][:k], out / "traces" / model / engine / str(n))
         return
     if stage == "kernel":
@@ -195,8 +205,11 @@ def run(job, record, commit):
                 cell["memory"] = meter.result
                 cell["phases"] = t.phase_memory(impl, prompt(p), n, b)
             else:
+                graphs = impl.compilation()["graphs"] if engine == "inductor" else None
                 for _ in range(3 if cpu else 10):
                     cell["samples"].append(timed())
+                if graphs is not None and impl.compilation()["graphs"] != graphs:
+                    raise ValueError("Inductor compilation occurred during warm timings")
                 cell["one_token"] = [timed(1) for _ in range(3 if cpu else 5)]
                 # Distinct synchronized probes, not streamed wall-clock milestones.
                 if hasattr(impl, "step") and b == 1:
@@ -231,6 +244,10 @@ def main():
         if commit != job["commit"]:
             raise RuntimeError("source drift")
         run(job, record, commit)
+        if job["engine"] == "inductor":
+            info = record.get("compilation_graphs", {})
+            if not info.get("graphs") or info.get("breaks") or not info.get("calls"):
+                raise RuntimeError("no verified full-graph Inductor execution")
         record["status"] = "ok"
     except Exception as e:
         record.update(status="failed", error=traceback.format_exc())

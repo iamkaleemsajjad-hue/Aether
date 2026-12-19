@@ -252,7 +252,9 @@ def ranges(engine):
                 wrap(target, "forward", "pass")
         if hasattr(engine, "model"):
             wrap(engine.model, "forward", "pass")
-            for name, module in engine.model.named_modules():
+            # Injecting Python calls into the submodules invalidates a compiled graph.
+            modules = () if getattr(engine, "compiled", False) else engine.model.named_modules()
+            for name, module in modules:
                 label = name.rsplit(".", 1)[-1]
                 if label in {
                     "self_attn",

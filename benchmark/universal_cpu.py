@@ -20,7 +20,17 @@ from collections import Counter
 from pathlib import Path
 from unittest.mock import patch
 
-from .research_t4.protocol import MODELS, ROOT, data, digest, environment, revision, save, verify
+from .research_t4.protocol import (
+    HF_ENGINES,
+    MODELS,
+    ROOT,
+    data,
+    digest,
+    environment,
+    revision,
+    save,
+    verify,
+)
 from .research_t4.run import launch
 
 BASE = "e96aaa3b97f7f2bfb15dec604b626bc615bcbbf8"
@@ -144,7 +154,7 @@ def execute(model, work, out, variant, rec, baseline):
     meta = data(out / "sources" / (model + ".json"))
     path = verify(model, work, meta)
     artifact = work / "aeg" / (model + ".aeg")
-    source = variant in ("manual", "transformers")
+    source = variant in HF_ENGINES
     rec.update(
         checkpoint=meta["revision"],
         source_digest=digest(out / "sources" / (model + ".json")),
@@ -156,7 +166,7 @@ def execute(model, work, out, variant, rec, baseline):
         artifact=None if source else digest(artifact / "manifest.json"),
     )
     with Meter() as meter:
-        adapter = HF(path, "cpu", variant == "manual") if source else Aether(artifact, "cpu")
+        adapter = HF(path, "cpu", variant=variant) if source else Aether(artifact, "cpu")
     rec.update(loading=meter.result, engine_info=adapter.metadata(), cells=[])
     if not source:
         engine = adapter.engine
@@ -204,8 +214,12 @@ def execute(model, work, out, variant, rec, baseline):
         try:
             cell["cold"] = request(ids, n)
             cell["warmup"] = request(ids, n)
+            if variant == "inductor":
+                rec["compilation_graphs"] = adapter.compilation()
             for _ in range(7 if (p, n) == SHAPES[0] else 3):
                 cell["samples"].append(request(ids, n))
+            if variant == "inductor" and adapter.compilation() != rec["compilation_graphs"]:
+                raise ValueError("Inductor tracing during timing")
             cell["one"] = [request(ids, 1) for _ in range(3)]
             with Meter() as meter:
                 cell["probe"] = request(ids, n)
@@ -241,10 +255,14 @@ def execute(model, work, out, variant, rec, baseline):
         except Exception:
             cell.update(status="failed", error=traceback.format_exc())
         save(out / (variant + ".json"), rec)
-    if variant not in {"repeat", "manual"}:
-        for p in (32, 256, 1024):
+    if variant != "repeat":
+        for p in dict.fromkeys(p for p, _ in SHAPES):
             # Align the free and teacher histories before comparing logits.
             capture(adapter, prompt(p), meta["labels"][:8], out / "traces" / variant / str(p))
+    if variant == "inductor":
+        info = rec["compilation_graphs"] = adapter.compilation()
+        if not info["graphs"] or info["breaks"] or not info["calls"]:
+            raise RuntimeError("missing full-graph Inductor evidence")
     assert all(c["status"] == "ok" for c in rec["cells"])
 
 
@@ -273,8 +291,8 @@ def evaluate(out, variants):
             issues.append(f"{v} failed, inspect its log")
         if job.get("source_digest") != ref.get("source_digest"):
             issues.append(f"{v} checkpoint mismatch")
-        if v not in ("transformers", "manual") and job.get("artifact") != jobs.get(
-            "before", {}
+        if v not in HF_ENGINES and job.get("artifact") != jobs.get(
+            "before", jobs.get("candidate", {})
         ).get("artifact"):
             issues.append(f"{v} artifact mismatch")
         for i, (p, n) in enumerate(SHAPES):
@@ -323,9 +341,9 @@ def evaluate(out, variants):
                 )
             except Exception:
                 issues.append(f"{v} {p}/{n} incomplete: {traceback.format_exc()}")
-        if v in ("repeat", "manual"):
+        if v == "repeat":
             continue
-        for p in (32, 256, 1024):
+        for p in dict.fromkeys(p for p, _ in SHAPES):
             try:
                 traces = out / "traces"
                 check = compare(traces / "transformers" / str(p), traces / v / str(p))
@@ -342,13 +360,17 @@ def evaluate(out, variants):
 
 
 def main():
+    global SHAPES
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("model", choices=MODELS)
     parser.add_argument("work", type=Path)
     parser.add_argument("out", type=Path)
     parser.add_argument("--variant")
     parser.add_argument("--baseline-only", action="store_true")
+    parser.add_argument("--controls", action="store_true", help="32/8 compiled PyTorch comparison")
     args = parser.parse_args()
+    if args.controls:
+        SHAPES = SHAPES[:1]
     os.environ.update(
         CUDA_VISIBLE_DEVICES="",
         OMP_NUM_THREADS="2",
@@ -380,6 +402,9 @@ def main():
     tests = ["before"] if args.baseline_only else ["before", "candidate", "repeat"]
     variants.insert(1, tests[0])
     variants[2:2] = tests[1:]
+    if args.controls:
+        variants = [*HF_ENGINES, "candidate"]
+        random.Random(713 + list(MODELS).index(m)).shuffle(variants)
     save(out / "order.json", variants)
     for v in variants:
         src = work / "baseline" / "src" if v in ("before", "repeat") else ROOT / "src"
@@ -389,6 +414,8 @@ def main():
             PYTHONNOUSERSITE="1",
             HF_HUB_OFFLINE="1",
             TRANSFORMERS_OFFLINE="1",
+            TORCHINDUCTOR_COMPILE_THREADS="1",
+            TORCHINDUCTOR_CACHE_DIR=str(work / "compiler-cache" / v),
         )
         with (out / (v + ".log")).open("w") as log:
             proc = subprocess.run(
@@ -401,6 +428,7 @@ def main():
                     str(out),
                     "--variant",
                     v,
+                    *(["--controls"] if args.controls else []),
                 ],
                 cwd=ROOT,
                 env=child_env,

@@ -223,8 +223,21 @@ def aggregate(out):
                     paired = all(
                         w.get("source_digest") == ref.get("source_digest")
                         and w.get("source_digest")
+                        and w.get("status") == "ok"
                         for w in workers + [mw, lookup(model, "quality", eng)]
                     )
+                    if eng == "inductor":
+                        paired = paired and all(
+                            w.get("compilation_graphs", {}).get("graphs")
+                            and w["compilation_graphs"].get("breaks") == 0
+                            and w["compilation_graphs"].get("calls")
+                            for w in workers + [mw, lookup(model, "quality", eng)]
+                        )
+                    if not cpu:
+                        paired = paired and all(
+                            w.get("hardware", {}).get("uuid") == env["gpu"]["uuid"]
+                            for w in [mw, lookup(model, "quality", eng)]
+                        )
                     if eng in {"aether", "prior"}:
                         paired = paired and all(
                             w.get("artifact_digest")

@@ -23,7 +23,8 @@ MODELS = {
         "GPTNeoForCausalLM",
     ),
 }
-ENGINES = ("transformers", "manual", "aether", "vllm")
+ENGINES = ("transformers", "manual", "aether", "vllm", "reference", "inductor")
+HF_ENGINES = ("manual", "transformers", "reference", "inductor")
 MATRIX = [(b, 256, 128) for b in (1, 2, 4, 8, 16)] + [
     (1, 32, 128),
     (1, 1024, 128),
@@ -31,7 +32,7 @@ MATRIX = [(b, 256, 128) for b in (1, 2, 4, 8, 16)] + [
     (1, 256, 512),
 ]
 SEED = 1234
-BASE = "27426ab520bd0ff6ee67bb755fe9fb02acee0206"
+BASE = "e96aaa3b97f7f2bfb15dec604b626bc615bcbbf8"
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -138,7 +139,7 @@ def snapshot(model, work):
         " The results can be verified by repeating the measurements on the same hardware with the same input sequence.",
         add_special_tokens=False,
     ).input_ids
-    if len(labels) < 8:
+    if len(labels) < 16:
         raise ValueError("short labels")
     return dict(
         repo=repo,
@@ -146,7 +147,7 @@ def snapshot(model, work):
         architecture=arch,
         files=hashes,
         prompts=prompts,
-        labels=labels[:8],
+        labels=labels[:16],
         config=config,
     )
 

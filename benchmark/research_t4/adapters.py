@@ -13,11 +13,14 @@ from .protocol import SEED
 
 
 class HF:
-    def __init__(self, path, device, manual=False):
+    def __init__(self, path, device, manual=False, *, variant=None):
         from transformers import AutoModelForCausalLM, GenerationConfig
 
         self.device = device
-        self.manual = manual
+        self.variant = variant or ("manual" if manual else "transformers")
+        self.manual = self.variant != "transformers"
+        self.compiled = self.variant == "inductor"
+        options = {"attn_implementation": "eager"} if self.variant == "reference" else {}
         self.model = (
             AutoModelForCausalLM.from_pretrained(
                 str(path),
@@ -25,6 +28,7 @@ class HF:
                 torch_dtype=torch.float32 if device == "cpu" else torch.float16,
                 trust_remote_code=False,
                 use_safetensors=True,
+                **options,
             )
             .eval()
             .to(device)
@@ -48,13 +52,38 @@ class HF:
         # Transformers can import the model EOS when a generation config omits it.
         # The test is fixed work, with no logits processors suppressing an EOS ID.
         self.model.generation_config = self.config
+        if self.compiled:
+            # One isolated process per engine. Guard exhaustion must fail the attempt
+            # rather than mix eager fallback samples into the compiled measurement.
+            import torch._dynamo.config as config
+
+            config.suppress_errors = False
+            config.fail_on_recompile_limit_hit = True
+            config.recompile_limit = 32
+            self.options = dict(backend="inductor", dynamic=True, fullgraph=True, mode="default")
+            self.model.forward = torch.compile(self.model.forward, **self.options)
+
+    def compilation(self):
+        from torch._dynamo.utils import counters
+
+        return dict(
+            **self.options,
+            recompile_limit=32,
+            graphs=int(counters["stats"]["unique_graphs"]),
+            breaks=sum(counters["graph_break"].values()),
+            calls=int(counters["stats"]["calls_captured"]),
+        )
 
     def metadata(self):
         params = list(self.model.parameters())
         dtypes = sorted({str(p.dtype) for p in params})
         if len(dtypes) != 1 or any(p.device != torch.device(self.device) for p in params):
             raise ValueError("mixed HF parameter placement or precision")
+        if self.variant == "reference" and self.model.config._attn_implementation != "eager":
+            raise RuntimeError("reference requested eager attention but got a different backend")
         return dict(
+            generation=self.variant,
+            cache="model default, fresh per request",
             precision=dtypes[0].split(".")[-1],
             device=self.device,
             model=type(self.model).__name__,

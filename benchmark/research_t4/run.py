@@ -48,6 +48,8 @@ def launch(work, out, model, stage, engine, block, cpu):
         AETHER_TORCH_DTYPE="float32" if cpu else "float16",
         AETHER_EXPECTED_SRC=str(src),
         AETHER_CACHE_DIR=str(work / "cache" / name),
+        TORCHINDUCTOR_CACHE_DIR=str(work / "inductor" / name),
+        TORCHINDUCTOR_COMPILE_THREADS="1",
         VLLM_ENABLE_V1_MULTIPROCESSING="0",
         VLLM_WORKER_MULTIPROC_METHOD="spawn",
         HF_HUB_OFFLINE="0" if stage == "download" else "1",

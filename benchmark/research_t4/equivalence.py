@@ -74,7 +74,8 @@ def summarize(rows):
         )
     out["passed"] = bool(
         out["max_kl"] <= 0.01
-        and out["relative_ppl_change"] <= 0.01
+        and abs(out["relative_ppl_change"]) <= 0.01
+        and out["top1_agreement"] == 1.0
         and out.get("min_cosine", 0) >= 0.999
         and out.get("mae", float("inf")) <= 0.1
     )
