@@ -1,0 +1,53 @@
+name: Pinned checkpoint CPU evidence
+on:
+  workflow_dispatch:
+  push:
+    branches: [W]
+    paths: ['.github/workflows/t4-cpu-evidence.yml']
+permissions:
+  contents: read
+jobs:
+  cpu-reference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    strategy:
+      fail-fast: false
+      matrix:
+        model: [smol, qwen, neo]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install CPU-only Torch and the checked out source
+        run: |
+          python -m pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -e ".[formats,transformers-frontend]" transformers==4.57.3 numpy==1.26.4 huggingface-hub==0.36.0
+      - name: Download, compile, compare and measure in fresh processes
+        run: python -m benchmark.research_t4.run cpu --model ${{ matrix.model }} --work "$RUNNER_TEMP/t4" --out "$RUNNER_TEMP/results"
+        env:
+          HF_HUB_DISABLE_XET: '1'
+          OMP_NUM_THREADS: '2'
+          OPENBLAS_NUM_THREADS: '2'
+          MKL_NUM_THREADS: '2'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cpu-${{ matrix.model }}
+          path: ${{ runner.temp }}/results
+          if-no-files-found: error
+          retention-days: 14
+      - name: Check raw worker outcomes and numerical acceptance
+        run: |
+          python - <<'PY'
+          import json, os, pathlib
+          root = pathlib.Path(os.environ["RUNNER_TEMP"])/"results"
+          workers = [json.loads(f.read_text()) for f in (root/"records").glob("*.json")]
+          checks = json.loads((root/"correctness_results.json").read_text())
+          print([(w['stage'], w['engine'], w['status']) for w in workers])
+          for w in workers:
+              if w['status'] != 'ok':
+                  print(w.get('error','check log')[-1500:])
+          assert len(workers)==11 and all(w['status']=='ok' for w in workers)
+          assert len(checks)==3 and all(v['passed'] for v in checks.values())
+          PY

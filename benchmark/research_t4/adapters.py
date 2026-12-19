@@ -1,0 +1,286 @@
+"""ID-only interfaces. All generated rows are retained. No detokenization in timings."""
+
+from __future__ import annotations
+
+import inspect
+import os
+from pathlib import Path
+
+import numpy as np
+import torch
+
+from .protocol import SEED
+
+
+class HF:
+    def __init__(self, path, device, manual=False):
+        from transformers import AutoModelForCausalLM, GenerationConfig
+
+        self.device = device
+        self.manual = manual
+        self.model = (
+            AutoModelForCausalLM.from_pretrained(
+                str(path),
+                local_files_only=True,
+                torch_dtype=torch.float32 if device == "cpu" else torch.float16,
+                trust_remote_code=False,
+                use_safetensors=True,
+            )
+            .eval()
+            .to(device)
+        )
+        self.keep = (
+            {"logits_to_keep": 1}
+            if "logits_to_keep" in inspect.signature(self.model.forward).parameters
+            else {}
+        )
+        self.config = GenerationConfig(
+            do_sample=False,
+            num_beams=1,
+            use_cache=True,
+            pad_token_id=0,
+            eos_token_id=None,
+            forced_eos_token_id=None,
+            temperature=1.0,
+            top_k=50,
+            top_p=1.0,
+        )
+        # Transformers can import the model EOS when a generation config omits it.
+        # The test is fixed work, with no logits processors suppressing an EOS ID.
+        self.model.generation_config = self.config
+
+    def metadata(self):
+        params = list(self.model.parameters())
+        dtypes = sorted({str(p.dtype) for p in params})
+        if len(dtypes) != 1 or any(p.device != torch.device(self.device) for p in params):
+            raise ValueError("mixed HF parameter placement or precision")
+        return dict(
+            precision=dtypes[0].split(".")[-1],
+            device=self.device,
+            model=type(self.model).__name__,
+            resolved_attention=self.model.config._attn_implementation,
+            last_only=bool(self.keep),
+            weight_bytes=sum(p.numel() * p.element_size() for p in params),
+        )
+
+    def forward(self, x, cache, past):
+        b, n = x.shape
+        return self.model(
+            input_ids=x,
+            past_key_values=cache,
+            use_cache=True,
+            attention_mask=torch.ones(b, past + n, device=self.device, dtype=torch.long),
+            position_ids=torch.arange(past, past + n, device=self.device).expand(b, -1),
+            **self.keep,
+        )
+
+    @torch.inference_mode()
+    def step(self, ids, cache=None):
+        kv, past = cache if cache is not None else (None, 0)
+        out = self.forward(torch.tensor([ids], device=self.device), kv, past)
+        return out.logits[0, -1].float().cpu().numpy().copy(), (
+            out.past_key_values,
+            past + len(ids),
+        )
+
+    @torch.inference_mode()
+    def generate(self, prompt, count, batch=1):
+        x = torch.tensor([prompt] * batch, dtype=torch.long, device=self.device)
+        if not self.manual:
+            out = self.model.generate(
+                input_ids=x,
+                attention_mask=torch.ones_like(x),
+                generation_config=self.config,
+                max_new_tokens=count,
+            )
+            return out[:, len(prompt) :].tolist()
+        cache = None
+        past = 0
+        tokens = []
+        for _ in range(count):
+            out = self.forward(x, cache, past)
+            past += x.size(1)
+            cache = out.past_key_values
+            x = out.logits[:, -1].argmax(-1, keepdim=True)
+            tokens.append(x)
+            del out
+        return torch.cat(tokens, dim=1).tolist()
+
+
+class Aether:
+    def __init__(self, path, device, ablation=None):
+        from aether.runtime.aeg_loader import load_engine_from_path
+        from aether.runtime.torch_engine import TorchAEGEngine
+
+        self.device = device
+        host = load_engine_from_path(path, prepare_native_kernels=device == "cpu")
+        if device == "cpu":
+            self.engine = host
+            return
+        os.environ["AETHER_TORCH_DTYPE"] = "float16"
+
+        class Variant(TorchAEGEngine):
+            def _fusible(self, layer, names, in_features):
+                if (ablation == "split_qkv" and names[0] == "q_proj") or (
+                    ablation == "split_gate" and names[0] == "gate_proj"
+                ):
+                    return None
+                return super()._fusible(layer, names, in_features)
+
+            def _project_logits(self, hidden, *, batched, mode):
+                if mode == "last" and ablation == "full_projection":
+                    return super()._project_logits(hidden, batched=batched, mode="all")[..., -1:, :]
+                return super()._project_logits(hidden, batched=batched, mode=mode)
+
+            def _activation(self, gate, up):
+                if ablation == "extra_product" and up is not None:
+                    return (
+                        self._gelu(gate) if self.ffn_is_gelu else torch.nn.functional.silu(gate)
+                    ) * up
+                return super()._activation(gate, up)
+
+        # Use the very same dense executor as normal portable single-device generation.
+        self.engine = (Variant if ablation else TorchAEGEngine)(host, device)
+        self.engine.release_host_weights()
+
+    def metadata(self):
+        e = self.engine
+        if self.device == "cpu":
+            return dict(
+                precision="float32",
+                device="cpu",
+                model=type(e).__name__,
+                kernels=type(e.kernels).__name__,
+            )
+        tensors = [e.embedding, e.lm_head, e.final_norm]
+
+        def visit(value):
+            if isinstance(value, torch.Tensor):
+                tensors.append(value)
+            elif isinstance(value, dict):
+                for v in value.values():
+                    visit(v)
+            elif isinstance(value, (tuple, list)):
+                for v in value:
+                    visit(v)
+
+        visit(e.layers)
+        if any(t.device != torch.device(self.device) for t in tensors):
+            raise ValueError("Off-device AEG tensor")
+        return dict(
+            precision=str(e.compute_dtype).split(".")[-1],
+            device=str(e.device),
+            model=type(e).__name__,
+            parameter_types=sorted({str(t.dtype) for t in tensors}),
+            qkv=sum(layer.get("qkv_weight") is not None for layer in e.layers),
+            gates=sum(layer.get("gate_up_weight") is not None for layer in e.layers),
+            weight_bytes=sum(
+                {
+                    t.untyped_storage().data_ptr(): t.untyped_storage().nbytes() for t in tensors
+                }.values()
+            ),
+        )
+
+    def step(self, ids, cache=None):
+        out, cache = self.engine.forward_step(np.array(ids, dtype=np.int64), cache)
+        return np.asarray(out).reshape(-1).copy(), cache
+
+    def generate(self, prompt, count, batch=1):
+        if self.device == "cpu":
+            if batch != 1:
+                raise ValueError("CPU diagnostic is batch one")
+            return [
+                list(
+                    map(
+                        int,
+                        self.engine.generate_iter(
+                            np.asarray(prompt), max_tokens=count, temperature=0.0, eos_token_id=None
+                        ),
+                    )
+                )
+            ]
+        return self.engine.generate_batch(
+            [prompt] * batch,
+            max_tokens=count,
+            temperature=0.0,
+            top_p=1.0,
+            top_k=0,
+            eos_token_id=None,
+        )
+
+
+class Optimized:
+    def __init__(self, path: Path, device):
+        from vllm import LLM
+
+        self.llm = LLM(
+            model=str(path),
+            tokenizer=str(path),
+            trust_remote_code=False,
+            tensor_parallel_size=1,
+            dtype="float16",
+            max_model_len=1536,
+            max_num_seqs=16,
+            max_num_batched_tokens=8192,
+            gpu_memory_utilization=0.40,
+            enable_prefix_caching=False,
+            seed=SEED,
+            disable_log_stats=True,
+            generation_config="vllm",
+            max_logprobs=-1,
+        )
+        self.device = device
+
+    def metadata(self):
+        import vllm
+
+        def inspect_model(model):
+            params = list(model.parameters())
+            return dict(
+                model=type(model).__module__ + "." + type(model).__name__,
+                dtypes=sorted({str(p.dtype) for p in params}),
+                devices=sorted({str(p.device) for p in params}),
+                pid=os.getpid(),
+                weight_bytes=sum(p.numel() * p.element_size() for p in params),
+            )
+
+        info = self.llm.apply_model(inspect_model)[0]
+        if info["devices"] != ["cuda:0"] or info["dtypes"] != ["torch.float16"]:
+            raise ValueError(f"vLLM placement or precision mismatch {info}")
+        return dict(
+            **info,
+            precision="float16",
+            device="cuda:0",
+            version=vllm.__version__,
+            in_process=info["pid"] == os.getpid(),
+            prefix_cache=False,
+            pool_fraction=0.40,
+            fallback="transformers" in info["model"].lower(),
+        )
+
+    def request(self, prompt, count, batch, **kwargs):
+        from vllm import SamplingParams
+
+        config = SamplingParams(
+            temperature=0.0,
+            top_p=1.0,
+            top_k=-1,
+            seed=SEED,
+            max_tokens=count,
+            ignore_eos=True,
+            detokenize=False,
+            **kwargs,
+        )
+        return self.llm.generate(
+            [{"prompt_token_ids": prompt.copy()} for _ in range(batch)], config, use_tqdm=False
+        )
+
+    def generate(self, prompt, count, batch=1):
+        return [list(row.outputs[0].token_ids) for row in self.request(prompt, count, batch)]
+
+    def log_probs(self, ids):
+        """One distribution at a time prevents a prompt x vocab Python dictionary."""
+        row = self.request(ids, 1, 1, logprobs=-1)[0].outputs[0].logprobs[0]
+        if set(row) != set(range(len(row))):
+            raise ValueError("truncated distribution")
+        return np.array([row[i].logprob for i in range(len(row))], dtype=np.float64)

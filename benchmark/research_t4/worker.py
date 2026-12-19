@@ -1,0 +1,241 @@
+"""A single model and engine in a fresh interpreter. Failures are evidence."""
+
+from __future__ import annotations
+
+import os
+import random
+import sys
+import traceback
+from pathlib import Path
+
+from .protocol import (
+    BASE,
+    MATRIX,
+    SEED,
+    check_device,
+    compile_fresh,
+    data,
+    digest,
+    revision,
+    save,
+    snapshot,
+    verify,
+)
+
+
+def run(job, record, commit):
+    import numpy as np
+    import torch
+
+    from . import telemetry as t
+    from .adapters import HF, Aether, Optimized
+    from .equivalence import capture
+
+    cpu = job["cpu"]
+    work = Path(job["work"])
+    out = Path(job["out"])
+    device = "cpu" if cpu else "cuda:0"
+    torch.set_num_threads(2)
+    torch.manual_seed(SEED)
+    random.seed(SEED)
+    np.random.seed(SEED)
+    if not cpu:
+        record["hardware"] = check_device()
+        torch.cuda.set_device(0)
+        torch.cuda.synchronize()
+    elif torch.cuda.is_available():
+        raise RuntimeError("CPU study must not see CUDA")
+    model, stage, engine = job["model"], job["stage"], job["engine"]
+    source = out / "sources" / (model + ".json")
+    if stage == "download":
+        meta = snapshot(model, work)
+        save(source, meta)
+        record["revision"] = meta["revision"]
+        return
+    meta = data(source)
+    record["revision"] = meta["revision"]
+    record["source_digest"] = digest(source)
+    src = verify(model, work, meta)
+    artifact = work / "aeg" / (model + ".aeg")
+    old = engine == "prior"
+    ablate = engine if stage == "ablation" and engine != "aether" else None
+    if engine in {"aether", "prior"} or ablate:
+        import aether
+
+        root = Path(os.environ["AETHER_EXPECTED_SRC"])
+        if not Path(aether.__file__).resolve().is_relative_to(root.resolve()):
+            raise RuntimeError("unexpected Aether import")
+        record["aether_revision"] = BASE if old else commit
+    if stage == "compile":
+        artifact.parent.mkdir(parents=True, exist_ok=True)
+        monitor = t.Meter()
+        try:
+            with monitor:
+                record["compilation"] = compile_fresh(src, artifact, meta, cpu)
+        finally:
+            record["compilation_memory"] = monitor.result
+        return
+    if engine not in ("manual", "transformers", "vllm"):
+        if not artifact.exists():
+            raise RuntimeError("no admitted AEG for this model")
+        record["artifact_digest"] = digest(artifact / "manifest.json")
+        from aether.core.aeg_format import AEGPackage
+        from aether.core.quality_gate import read_gate
+
+        package = AEGPackage(artifact).load()
+        package.verify_integrity()
+        read_gate(package)
+        if digest(artifact / "tokenizer/tokenizer.json") != meta["files"]["tokenizer.json"]:
+            raise RuntimeError("AEG tokenizer drift")
+        del package
+
+    def load():
+        if engine in ("manual", "transformers"):
+            return HF(src, device, engine == "manual")
+        if engine == "vllm":
+            return Optimized(src, device)
+        return Aether(artifact, device, ablate)
+
+    meter = t.Meter()
+    try:
+        with meter:
+            impl = load()
+    finally:
+        record["loading"] = meter.result
+    record["engine_info"] = impl.metadata()
+    if record["engine_info"]["precision"] != ("float32" if cpu else "float16"):
+        raise ValueError("precision mismatch")
+    if record["engine_info"].get("in_process") is False:
+        record["incomplete_allocator"] = True
+
+    def prompt(length):
+        return meta["prompts"][str(length)]["ids"]
+
+    if stage == "quality":
+        for n, k in [(32, 4)] if cpu else [(32, 4), (256, 8), (1024, 4)]:
+            capture(impl, prompt(n), meta["labels"][:k], work / "traces" / model / engine / str(n))
+        return
+    if stage == "kernel":
+        path = out / "kernel_profiles" / f"{model}-{engine}"
+        impl.generate(prompt(32), 2, 1)
+        _, record["profile"] = t.profile(
+            lambda: impl.generate(prompt(256), 8, 1), path / "generation.json", impl
+        )
+        if not cpu:
+            try:
+                # Sanitized segment/block states only, never user data or memory contents.
+                snap = torch.cuda.memory_snapshot()
+                save(
+                    path / "segments.json",
+                    [
+                        {
+                            k: x.get(k)
+                            for k in (
+                                "device",
+                                "total_size",
+                                "allocated_size",
+                                "active_size",
+                                "segment_type",
+                            )
+                        }
+                        for x in snap
+                    ],
+                )
+            except Exception as e:
+                record["snapshot_error"] = str(e)
+        return
+    if stage == "warmup":
+        record["calibration_ms"] = [
+            t.measured(lambda: impl.generate(prompt(32), 4, 1))[0] for _ in range(3)
+        ]
+        return
+    if stage == "ablation":
+        if (engine == "split_gate" and record["engine_info"]["gates"]) or (
+            engine == "split_qkv" and record["engine_info"]["qkv"]
+        ):
+            raise ValueError("ablation did not disable packing")
+    matrix = list(MATRIX)
+    if cpu:
+        matrix = [(1, 32, 8)]
+    if stage == "ablation":
+        matrix = [(1, 256, 128), (8, 256, 128)]
+    random.Random(SEED + job["block"]).shuffle(matrix)
+    record["cells"] = []
+    for b, p, n in matrix:
+        cell = dict(
+            batch=b,
+            prompt=p,
+            output=n,
+            samples=[],
+            status="running",
+            process_first_request=not record["cells"],
+        )
+        record["cells"].append(cell)
+
+        def call(count=n):
+            return impl.generate(prompt(p), count, b)
+
+        def timed(count=n):
+            ms, rows = t.measured(lambda: call(count))
+            if len(rows) != b or any(len(r) != count for r in rows):
+                raise ValueError("incomplete row(s)")
+            return dict(ms=ms, ids=rows)
+
+        try:
+            cell["cold_shape"] = timed()
+            cell["warmups"] = [timed() for _ in range(1 if cpu else 3)]
+            if stage == "memory":
+                meter = t.Meter()
+                with meter:
+                    cell["probe"] = timed()
+                cell["memory"] = meter.result
+                cell["phases"] = t.phase_memory(impl, prompt(p), n, b)
+            else:
+                for _ in range(3 if cpu else 10):
+                    cell["samples"].append(timed())
+                cell["one_token"] = [timed(1) for _ in range(3 if cpu else 5)]
+                # Distinct synchronized probes, not streamed wall-clock milestones.
+                if hasattr(impl, "step") and b == 1:
+                    pre, (_, cache) = t.measured(lambda: impl.step(prompt(p)))
+                    cell["prefill_with_host_logits_ms"] = pre
+                    steps = []
+                    for token in cell["samples"][0]["ids"][0][:-1]:
+                        step, (_, cache) = t.measured(lambda: impl.step([token], cache))
+                        steps.append(step)
+                    cell["cached_step_with_host_logits_ms"] = steps
+                    del cache
+                if cpu:
+                    meter = t.Meter()
+                    with meter:
+                        cell["probe"] = timed()
+                    cell["memory"] = meter.result
+                    cell["phases"] = t.phase_memory(impl, prompt(p), n, b)
+            cell["status"] = "ok"
+        except Exception:
+            cell.update(status="failed", error=traceback.format_exc())
+        save(job["record"], record)
+    if any(c["status"] != "ok" for c in record["cells"]):
+        raise RuntimeError("incomplete cells")
+
+
+def main():
+    job = data(sys.argv[1])
+    commit = revision()
+    record = {**job, "commit": commit, "status": "running", "pid": os.getpid()}
+    save(job["record"], record)
+    try:
+        if commit != job["commit"]:
+            raise RuntimeError("source drift")
+        run(job, record, commit)
+        record["status"] = "ok"
+    except Exception as e:
+        record.update(status="failed", error=traceback.format_exc())
+        if getattr(e, "details", None):
+            record["details"] = str(e.details)
+        raise
+    finally:
+        save(job["record"], record)
+
+
+if __name__ == "__main__":
+    main()
