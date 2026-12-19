@@ -48,10 +48,10 @@ including the baseline. Pass 3 deliberately requests uniform Q4_K_M. Thus the
 `(1,2,3)` combination exercises fusion plus sensitivity plus explicit precision.
 The additional `(2,3)` case uses the real default sensitivity mode with no
 explicit precision override; its conservative BF16 selection is observable in
-the compiler configuration. Sparse
-attention deliberately uses threshold **16**, instead of the default **32768**,
-with a 64-token B prompt. Its default sparse windows may still behave densely;
-this is not long-context validation. Cross-layer sharing uses threshold 0.1 to
+the compiler configuration. The sparse attention test
+uses threshold **16** with a 64-token B prompt. Without per-layer calibration
+maps, the updated compiler skips the mask and keeps dense attention.
+This case checks the fallback. Cross-layer sharing uses threshold 0.1 to
 produce groups even on a two-layer model. These overrides are in the report.
 
 The report preserves the distinction between:
@@ -240,3 +240,13 @@ Use the default 512 MiB free headroom on a suitable host. Explicitly selecting
 128 MiB retains admission/live guards and labels timings as a constrained-host
 diagnostic. Blocked/failed workers and byte or numerical differences produce a
 nonzero result. Output directories must be new; evidence is never overwritten.
+
+
+## Retry checks
+
+For each single-pass selection, the diagnostic executes the same pass twice
+on the same graph. Any changed graph content, changed emitted bytes, or failed
+report fails the worker and the full manual integration audit. An ordinary
+skip remains a valid result when prerequisites are absent. See the
+[before-and-after evidence](../docs/measurements/pass-retries-2026-12.json)
+for the all-off baselines, combinations, and individual cases.

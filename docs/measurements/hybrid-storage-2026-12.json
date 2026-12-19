@@ -1,0 +1,42 @@
+{
+  "84fcfdf": {
+    "manifest_sha256": "b5d56c1bb60ec7f0c861185fe871aee47f231d4a7166ceb14f60b72df72eb7b0",
+    "schedule": [
+      "ssm",
+      "attention"
+    ],
+    "numpy_layer_parameter_bytes": 9792,
+    "torch_cpu_layer_storage_bytes": 9792,
+    "scope": "Per-layer parameters only. CPU and Torch may alias. Do not sum columns.",
+    "numpy": {
+      "full_sha256": "15bf7e7b76c8d08f90bbf22a400aa2ed40271bf1a7aac70433b51efa064b11b3",
+      "max_step_error": 0.0,
+      "greedy": 11
+    },
+    "torch_cpu": {
+      "full_sha256": "f31dbb9c7b5fa476d406bb7f9fde9791d74b127f9cd1e4dceddacec59d7b25aa",
+      "max_step_error": 0.0,
+      "greedy": 11
+    }
+  },
+  "412737c": {
+    "manifest_sha256": "b5d56c1bb60ec7f0c861185fe871aee47f231d4a7166ceb14f60b72df72eb7b0",
+    "schedule": [
+      "ssm",
+      "attention"
+    ],
+    "numpy_layer_parameter_bytes": 4960,
+    "torch_cpu_layer_storage_bytes": 4960,
+    "scope": "Per-layer parameters only. CPU and Torch may alias. Do not sum columns.",
+    "numpy": {
+      "full_sha256": "15bf7e7b76c8d08f90bbf22a400aa2ed40271bf1a7aac70433b51efa064b11b3",
+      "max_step_error": 0.0,
+      "greedy": 11
+    },
+    "torch_cpu": {
+      "full_sha256": "f31dbb9c7b5fa476d406bb7f9fde9791d74b127f9cd1e4dceddacec59d7b25aa",
+      "max_step_error": 0.0,
+      "greedy": 11
+    }
+  }
+}

@@ -1,0 +1,2911 @@
+{
+  "scope": "Selected measurements from GitHub Actions pass-audit reports. Untrained fixtures, 4 and 64 input IDs (A and B), 8 generated IDs, 4 fixed labels. All-off AEG reference. Null retry flags mean baseline or combination.",
+  "runs": [
+    {
+      "commit": "8f0000d838e0c7b56a3482c740c67fd0e126fd43",
+      "integration_run": 50456759164,
+      "cases": [
+        {
+          "fixture": "adapter",
+          "case": "baseline",
+          "passes": [],
+          "status": "observed",
+          "rebuild": "identical",
+          "same_graph": null,
+          "same_files": null,
+          "artifact_bytes": 159071,
+          "change_bytes": null,
+          "evidence": [],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          }
+        },
+        {
+          "fixture": "adapter",
+          "case": "pass_21",
+          "passes": [
+            21
+          ],
+          "status": "observed",
+          "rebuild": "identical",
+          "same_graph": false,
+          "same_files": true,
+          "artifact_bytes": 161594,
+          "change_bytes": 2523,
+          "evidence": [
+            {
+              "number": 21,
+              "pass": "advanced_peft_compilation",
+              "compile_status": "applied",
+              "runtime_consumer": "compiled_adapter_selected_and_executed"
+            }
+          ],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          },
+          "versus_all_off": {
+            "A": {
+              "min_cosine": 0.9999989193075033,
+              "max_abs_logit_error": 0.0004612952470779419,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 3.546334972686592e-05
+            },
+            "B": {
+              "min_cosine": 0.999999779238745,
+              "max_abs_logit_error": 0.00018834322690963745,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": -4.501267543416389e-06
+            }
+          }
+        },
+        {
+          "fixture": "moe",
+          "case": "baseline",
+          "passes": [],
+          "status": "observed",
+          "rebuild": "identical",
+          "same_graph": null,
+          "same_files": null,
+          "artifact_bytes": 269695,
+          "change_bytes": null,
+          "evidence": [],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          }
+        },
+        {
+          "fixture": "moe",
+          "case": "pass_5",
+          "passes": [
+            5
+          ],
+          "status": "observed",
+          "rebuild": "identical",
+          "same_graph": true,
+          "same_files": true,
+          "artifact_bytes": 270454,
+          "change_bytes": 759,
+          "evidence": [
+            {
+              "number": 5,
+              "pass": "moe_routing",
+              "compile_status": "applied",
+              "runtime_consumer": "not_exercised"
+            }
+          ],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          },
+          "versus_all_off": {
+            "A": {
+              "min_cosine": 0.9999999999999999,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            },
+            "B": {
+              "min_cosine": 0.9999999999999998,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            }
+          }
+        },
+        {
+          "fixture": "mtp",
+          "case": "baseline",
+          "passes": [],
+          "status": "observed",
+          "rebuild": "identical",
+          "same_graph": null,
+          "same_files": null,
+          "artifact_bytes": 161131,
+          "change_bytes": null,
+          "evidence": [],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          }
+        },
+        {
+          "fixture": "mtp",
+          "case": "pass_10",
+          "passes": [
+            10
+          ],
+          "status": "observed",
+          "rebuild": "identical",
+          "same_graph": false,
+          "same_files": true,
+          "artifact_bytes": 178522,
+          "change_bytes": 17391,
+          "evidence": [
+            {
+              "number": 10,
+              "pass": "mtp_head_compilation",
+              "compile_status": "applied",
+              "runtime_consumer": "not_exercised"
+            }
+          ],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          },
+          "versus_all_off": {
+            "A": {
+              "min_cosine": 0.9999999999999999,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            },
+            "B": {
+              "min_cosine": 1.0,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            }
+          }
+        },
+        {
+          "fixture": "tiny",
+          "case": "baseline",
+          "passes": [],
+          "status": "observed",
+          "rebuild": "identical",
+          "same_graph": null,
+          "same_files": null,
+          "artifact_bytes": 154734,
+          "change_bytes": null,
+          "evidence": [],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          }
+        },
+        {
+          "fixture": "tiny",
+          "case": "pass_1",
+          "passes": [
+            1
+          ],
+          "status": "observed",
+          "rebuild": "identical",
+          "same_graph": false,
+          "same_files": true,
+          "artifact_bytes": 149292,
+          "change_bytes": -5442,
+          "evidence": [
+            {
+              "number": 1,
+              "pass": "operator_fusion",
+              "compile_status": "applied",
+              "runtime_consumer": "not_exercised"
+            }
+          ],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          },
+          "versus_all_off": {
+            "A": {
+              "min_cosine": 0.9999999999999999,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            },
+            "B": {
+              "min_cosine": 0.9999999999999999,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            }
+          }
+        },
+        {
+          "fixture": "tiny",
+          "case": "pass_2",
+          "passes": [
+            2
+          ],
+          "status": "observed",
+          "rebuild": "identical",
+          "same_graph": true,
+          "same_files": true,
+          "artifact_bytes": 157088,
+          "change_bytes": 2354,
+          "evidence": [
+            {
+              "number": 2,
+              "pass": "sensitivity_analysis",
+              "compile_status": "applied",
+              "runtime_consumer": "not_exercised"
+            }
+          ],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          },
+          "versus_all_off": {
+            "A": {
+              "min_cosine": 0.9999999999999999,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            },
+            "B": {
+              "min_cosine": 0.9999999999999999,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            }
+          }
+        },
+        {
+          "fixture": "tiny",
+          "case": "pass_3",
+          "passes": [
+            3
+          ],
+          "status": "observed",
+          "rebuild": "identical",
+          "same_graph": true,
+          "same_files": true,
+          "artifact_bytes": 124618,
+          "change_bytes": -30116,
+          "evidence": [
+            {
+              "number": 3,
+              "pass": "precision_assignment",
+              "compile_status": "applied",
+              "runtime_consumer": "decoded_weight_transform_executed"
+            }
+          ],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          },
+          "versus_all_off": {
+            "A": {
+              "min_cosine": 0.9920901212118244,
+              "max_abs_logit_error": 0.03756563365459442,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.00866553736975414
+            },
+            "B": {
+              "min_cosine": 0.9936525275836182,
+              "max_abs_logit_error": 0.040369123220443726,
+              "greedy_fraction": 0.875,
+              "relative_ppl_change": 0.004508158577210047
+            }
+          }
+        },
+        {
+          "fixture": "tiny",
+          "case": "pass_4",
+          "passes": [
+            4
+          ],
+          "status": "observed",
+          "rebuild": "identical",
+          "same_graph": true,
+          "same_files": true,
+          "artifact_bytes": 156044,
+          "change_bytes": 1310,
+          "evidence": [
+            {
+              "number": 4,
+              "pass": "kv_cache_structuring",
+              "compile_status": "applied",
+              "runtime_consumer": "not_exercised"
+            }
+          ],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          },
+          "versus_all_off": {
+            "A": {
+              "min_cosine": 0.9999999999999999,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            },
+            "B": {
+              "min_cosine": 0.9999999999999999,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            }
+          }
+        },
+        {
+          "fixture": "tiny",
+          "case": "pass_5",
+          "passes": [
+            5
+          ],
+          "status": "skipped",
+          "rebuild": "identical",
+          "same_graph": true,
+          "same_files": true,
+          "artifact_bytes": 154734,
+          "change_bytes": 0,
+          "evidence": [
+            {
+              "number": 5,
+              "pass": "moe_routing",
+              "compile_status": "skipped",
+              "runtime_consumer": "not_exercised"
+            }
+          ],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          },
+          "versus_all_off": {
+            "A": {
+              "min_cosine": 0.9999999999999999,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            },
+            "B": {
+              "min_cosine": 0.9999999999999999,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            }
+          }
+        },
+        {
+          "fixture": "tiny",
+          "case": "pass_6",
+          "passes": [
+            6
+          ],
+          "status": "observed",
+          "rebuild": "identical",
+          "same_graph": true,
+          "same_files": true,
+          "artifact_bytes": 159236,
+          "change_bytes": 4502,
+          "evidence": [
+            {
+              "number": 6,
+              "pass": "parallelism_discovery",
+              "compile_status": "applied",
+              "runtime_consumer": "not_exercised"
+            }
+          ],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          },
+          "versus_all_off": {
+            "A": {
+              "min_cosine": 0.9999999999999999,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            },
+            "B": {
+              "min_cosine": 0.9999999999999999,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            }
+          }
+        },
+        {
+          "fixture": "tiny",
+          "case": "pass_7",
+          "passes": [
+            7
+          ],
+          "status": "observed",
+          "rebuild": "identical",
+          "same_graph": true,
+          "same_files": true,
+          "artifact_bytes": 156835,
+          "change_bytes": 2101,
+          "evidence": [
+            {
+              "number": 7,
+              "pass": "reasoning_graph",
+              "compile_status": "applied",
+              "runtime_consumer": "not_exercised"
+            }
+          ],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          },
+          "versus_all_off": {
+            "A": {
+              "min_cosine": 0.9999999999999999,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            },
+            "B": {
+              "min_cosine": 0.9999999999999999,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            }
+          }
+        },
+        {
+          "fixture": "tiny",
+          "case": "pass_8",
+          "passes": [
+            8
+          ],
+          "status": "skipped",
+          "rebuild": "identical",
+          "same_graph": true,
+          "same_files": true,
+          "artifact_bytes": 155398,
+          "change_bytes": 664,
+          "evidence": [
+            {
+              "number": 8,
+              "pass": "sparse_attention",
+              "compile_status": "skipped",
+              "runtime_consumer": "not_exercised"
+            }
+          ],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          },
+          "versus_all_off": {
+            "A": {
+              "min_cosine": 0.9999999999999999,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            },
+            "B": {
+              "min_cosine": 0.9999999999999999,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            }
+          }
+        },
+        {
+          "fixture": "tiny",
+          "case": "pass_9",
+          "passes": [
+            9
+          ],
+          "status": "observed",
+          "rebuild": "identical",
+          "same_graph": true,
+          "same_files": true,
+          "artifact_bytes": 167474,
+          "change_bytes": 12740,
+          "evidence": [
+            {
+              "number": 9,
+              "pass": "pruning_sparsity",
+              "compile_status": "applied",
+              "runtime_consumer": "decoded_weight_transform_executed"
+            }
+          ],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          },
+          "versus_all_off": {
+            "A": {
+              "min_cosine": 0.9684457586145354,
+              "max_abs_logit_error": 0.08525609970092773,
+              "greedy_fraction": 0.0,
+              "relative_ppl_change": 0.007683682341482478
+            },
+            "B": {
+              "min_cosine": 0.9674168068237923,
+              "max_abs_logit_error": 0.09172143787145615,
+              "greedy_fraction": 0.0,
+              "relative_ppl_change": 0.0076659466853925455
+            }
+          }
+        },
+        {
+          "fixture": "tiny",
+          "case": "pass_10",
+          "passes": [
+            10
+          ],
+          "status": "skipped",
+          "rebuild": "identical",
+          "same_graph": true,
+          "same_files": true,
+          "artifact_bytes": 154734,
+          "change_bytes": 0,
+          "evidence": [
+            {
+              "number": 10,
+              "pass": "mtp_head_compilation",
+              "compile_status": "skipped",
+              "runtime_consumer": "not_exercised"
+            }
+          ],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          },
+          "versus_all_off": {
+            "A": {
+              "min_cosine": 0.9999999999999999,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            },
+            "B": {
+              "min_cosine": 0.9999999999999999,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            }
+          }
+        },
+        {
+          "fixture": "tiny",
+          "case": "pass_11",
+          "passes": [
+            11
+          ],
+          "status": "observed",
+          "rebuild": "identical",
+          "same_graph": true,
+          "same_files": true,
+          "artifact_bytes": 155749,
+          "change_bytes": 1015,
+          "evidence": [
+            {
+              "number": 11,
+              "pass": "grammar_constraint_compilation",
+              "compile_status": "applied",
+              "runtime_consumer": "not_exercised"
+            }
+          ],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          },
+          "versus_all_off": {
+            "A": {
+              "min_cosine": 0.9999999999999999,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            },
+            "B": {
+              "min_cosine": 0.9999999999999999,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            }
+          }
+        },
+        {
+          "fixture": "tiny",
+          "case": "pass_12",
+          "passes": [
+            12
+          ],
+          "status": "observed",
+          "rebuild": "identical",
+          "same_graph": false,
+          "same_files": true,
+          "artifact_bytes": 155922,
+          "change_bytes": 1188,
+          "evidence": [
+            {
+              "number": 12,
+              "pass": "model_merging",
+              "compile_status": "applied",
+              "runtime_consumer": "decoded_weight_transform_executed"
+            }
+          ],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          },
+          "versus_all_off": {
+            "A": {
+              "min_cosine": 0.999999879442282,
+              "max_abs_logit_error": 0.00015350058674812317,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 2.3326354594477546e-05
+            },
+            "B": {
+              "min_cosine": 0.9999998677975024,
+              "max_abs_logit_error": 0.00019144266843795776,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": -1.2343177736105523e-06
+            }
+          }
+        },
+        {
+          "fixture": "tiny",
+          "case": "pass_13",
+          "passes": [
+            13
+          ],
+          "status": "observed",
+          "rebuild": "identical",
+          "same_graph": false,
+          "same_files": true,
+          "artifact_bytes": 163062,
+          "change_bytes": 8328,
+          "evidence": [
+            {
+              "number": 13,
+              "pass": "ttt_fast_weight_injection",
+              "compile_status": "applied",
+              "runtime_consumer": "not_exercised"
+            }
+          ],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          },
+          "versus_all_off": {
+            "A": {
+              "min_cosine": 0.9999999999999999,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            },
+            "B": {
+              "min_cosine": 0.9999999999999999,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            }
+          }
+        },
+        {
+          "fixture": "tiny",
+          "case": "pass_14",
+          "passes": [
+            14
+          ],
+          "status": "observed",
+          "rebuild": "identical",
+          "same_graph": false,
+          "same_files": true,
+          "artifact_bytes": 156562,
+          "change_bytes": 1828,
+          "evidence": [
+            {
+              "number": 14,
+              "pass": "semantic_kv_compression",
+              "compile_status": "applied",
+              "runtime_consumer": "plan_attached_and_generation_executed"
+            }
+          ],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          },
+          "versus_all_off": {
+            "A": {
+              "min_cosine": 0.9999999999999999,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 0.25,
+              "relative_ppl_change": 0.0
+            },
+            "B": {
+              "min_cosine": 0.9999999999999999,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 0.25,
+              "relative_ppl_change": 0.0
+            }
+          }
+        },
+        {
+          "fixture": "tiny",
+          "case": "pass_15",
+          "passes": [
+            15
+          ],
+          "status": "observed",
+          "rebuild": "identical",
+          "same_graph": false,
+          "same_files": true,
+          "artifact_bytes": 155449,
+          "change_bytes": 715,
+          "evidence": [
+            {
+              "number": 15,
+              "pass": "cross_layer_kv_sharing",
+              "compile_status": "applied",
+              "runtime_consumer": "plan_attached_and_generation_executed"
+            }
+          ],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          },
+          "versus_all_off": {
+            "A": {
+              "min_cosine": 0.8348048625266093,
+              "max_abs_logit_error": 0.19114017114043236,
+              "greedy_fraction": 0.0,
+              "relative_ppl_change": 0.02056538986812838
+            },
+            "B": {
+              "min_cosine": 0.6066202083637269,
+              "max_abs_logit_error": 0.2079106792807579,
+              "greedy_fraction": 0.0,
+              "relative_ppl_change": 0.010031788887417164
+            }
+          }
+        },
+        {
+          "fixture": "tiny",
+          "case": "pass_16",
+          "passes": [
+            16
+          ],
+          "status": "observed",
+          "rebuild": "identical",
+          "same_graph": false,
+          "same_files": true,
+          "artifact_bytes": 162594,
+          "change_bytes": 7860,
+          "evidence": [
+            {
+              "number": 16,
+              "pass": "green_energy_compilation",
+              "compile_status": "applied",
+              "runtime_consumer": "not_exercised"
+            }
+          ],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          },
+          "versus_all_off": {
+            "A": {
+              "min_cosine": 0.9999999999999999,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            },
+            "B": {
+              "min_cosine": 0.9999999999999999,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            }
+          }
+        },
+        {
+          "fixture": "tiny",
+          "case": "pass_17",
+          "passes": [
+            17
+          ],
+          "status": "skipped",
+          "rebuild": "identical",
+          "same_graph": true,
+          "same_files": true,
+          "artifact_bytes": 154734,
+          "change_bytes": 0,
+          "evidence": [
+            {
+              "number": 17,
+              "pass": "tee_kernel_wrapping",
+              "compile_status": "skipped",
+              "runtime_consumer": "not_exercised"
+            }
+          ],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          },
+          "versus_all_off": {
+            "A": {
+              "min_cosine": 0.9999999999999999,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            },
+            "B": {
+              "min_cosine": 0.9999999999999999,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            }
+          }
+        },
+        {
+          "fixture": "tiny",
+          "case": "pass_18",
+          "passes": [
+            18
+          ],
+          "status": "skipped",
+          "rebuild": "identical",
+          "same_graph": true,
+          "same_files": true,
+          "artifact_bytes": 154734,
+          "change_bytes": 0,
+          "evidence": [
+            {
+              "number": 18,
+              "pass": "mdlm_drafter_compilation",
+              "compile_status": "skipped",
+              "runtime_consumer": "not_exercised"
+            }
+          ],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          },
+          "versus_all_off": {
+            "A": {
+              "min_cosine": 0.9999999999999999,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            },
+            "B": {
+              "min_cosine": 0.9999999999999999,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            }
+          }
+        },
+        {
+          "fixture": "tiny",
+          "case": "pass_19",
+          "passes": [
+            19
+          ],
+          "status": "observed",
+          "rebuild": "identical",
+          "same_graph": false,
+          "same_files": true,
+          "artifact_bytes": 117780,
+          "change_bytes": -36954,
+          "evidence": [
+            {
+              "number": 19,
+              "pass": "sub2bit_quantization",
+              "compile_status": "applied",
+              "runtime_consumer": "decoded_weight_transform_executed"
+            }
+          ],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          },
+          "versus_all_off": {
+            "A": {
+              "min_cosine": 0.7766249486767756,
+              "max_abs_logit_error": 0.18263445049524307,
+              "greedy_fraction": 0.0,
+              "relative_ppl_change": 0.01214176927796345
+            },
+            "B": {
+              "min_cosine": 0.7368418794775372,
+              "max_abs_logit_error": 0.21293634548783302,
+              "greedy_fraction": 0.0,
+              "relative_ppl_change": 0.01951717907020951
+            }
+          }
+        },
+        {
+          "fixture": "tiny",
+          "case": "pass_20",
+          "passes": [
+            20
+          ],
+          "status": "skipped",
+          "rebuild": "identical",
+          "same_graph": true,
+          "same_files": true,
+          "artifact_bytes": 154734,
+          "change_bytes": 0,
+          "evidence": [
+            {
+              "number": 20,
+              "pass": "video_token_compression",
+              "compile_status": "skipped",
+              "runtime_consumer": "not_exercised"
+            }
+          ],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          },
+          "versus_all_off": {
+            "A": {
+              "min_cosine": 0.9999999999999999,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            },
+            "B": {
+              "min_cosine": 0.9999999999999999,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            }
+          }
+        },
+        {
+          "fixture": "tiny",
+          "case": "pass_21",
+          "passes": [
+            21
+          ],
+          "status": "skipped",
+          "rebuild": "identical",
+          "same_graph": true,
+          "same_files": true,
+          "artifact_bytes": 154734,
+          "change_bytes": 0,
+          "evidence": [
+            {
+              "number": 21,
+              "pass": "advanced_peft_compilation",
+              "compile_status": "skipped",
+              "runtime_consumer": "not_exercised"
+            }
+          ],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          },
+          "versus_all_off": {
+            "A": {
+              "min_cosine": 0.9999999999999999,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            },
+            "B": {
+              "min_cosine": 0.9999999999999999,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            }
+          }
+        },
+        {
+          "fixture": "tiny",
+          "case": "pass_22",
+          "passes": [
+            22
+          ],
+          "status": "observed",
+          "rebuild": "identical",
+          "same_graph": false,
+          "same_files": true,
+          "artifact_bytes": 156127,
+          "change_bytes": 1393,
+          "evidence": [
+            {
+              "number": 22,
+              "pass": "rlvr_verifier_head_injection",
+              "compile_status": "applied",
+              "runtime_consumer": "not_exercised"
+            }
+          ],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          },
+          "versus_all_off": {
+            "A": {
+              "min_cosine": 0.9999999999999999,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            },
+            "B": {
+              "min_cosine": 0.9999999999999999,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            }
+          }
+        },
+        {
+          "fixture": "tiny",
+          "case": "pass_1_2_3",
+          "passes": [
+            1,
+            2,
+            3
+          ],
+          "status": "observed",
+          "rebuild": "identical",
+          "same_graph": null,
+          "same_files": null,
+          "artifact_bytes": 120940,
+          "change_bytes": -33794,
+          "evidence": [
+            {
+              "number": 1,
+              "pass": "operator_fusion",
+              "compile_status": "applied",
+              "runtime_consumer": "not_exercised"
+            },
+            {
+              "number": 2,
+              "pass": "sensitivity_analysis",
+              "compile_status": "applied",
+              "runtime_consumer": "not_exercised"
+            },
+            {
+              "number": 3,
+              "pass": "precision_assignment",
+              "compile_status": "applied",
+              "runtime_consumer": "decoded_weight_transform_executed"
+            }
+          ],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          },
+          "versus_all_off": {
+            "A": {
+              "min_cosine": 0.9920901212118244,
+              "max_abs_logit_error": 0.03756563365459442,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.00866553736975414
+            },
+            "B": {
+              "min_cosine": 0.9936525275836182,
+              "max_abs_logit_error": 0.040369123220443726,
+              "greedy_fraction": 0.875,
+              "relative_ppl_change": 0.004508158577210047
+            }
+          }
+        },
+        {
+          "fixture": "tiny",
+          "case": "pass_3_9",
+          "passes": [
+            3,
+            9
+          ],
+          "status": "observed",
+          "rebuild": "identical",
+          "same_graph": null,
+          "same_files": null,
+          "artifact_bytes": 137356,
+          "change_bytes": -17378,
+          "evidence": [
+            {
+              "number": 3,
+              "pass": "precision_assignment",
+              "compile_status": "applied",
+              "runtime_consumer": "decoded_weight_transform_executed"
+            },
+            {
+              "number": 9,
+              "pass": "pruning_sparsity",
+              "compile_status": "applied",
+              "runtime_consumer": "decoded_weight_transform_executed"
+            }
+          ],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          },
+          "versus_all_off": {
+            "A": {
+              "min_cosine": 0.9669900194122155,
+              "max_abs_logit_error": 0.08541710674762726,
+              "greedy_fraction": 0.0,
+              "relative_ppl_change": 0.012529219325405856
+            },
+            "B": {
+              "min_cosine": 0.9637893786734725,
+              "max_abs_logit_error": 0.0906694158911705,
+              "greedy_fraction": 0.0,
+              "relative_ppl_change": 0.011505694237084403
+            }
+          }
+        },
+        {
+          "fixture": "tiny",
+          "case": "pass_4_8_14",
+          "passes": [
+            4,
+            8,
+            14
+          ],
+          "status": "observed",
+          "rebuild": "identical",
+          "same_graph": null,
+          "same_files": null,
+          "artifact_bytes": 158534,
+          "change_bytes": 3800,
+          "evidence": [
+            {
+              "number": 4,
+              "pass": "kv_cache_structuring",
+              "compile_status": "applied",
+              "runtime_consumer": "not_exercised"
+            },
+            {
+              "number": 8,
+              "pass": "sparse_attention",
+              "compile_status": "skipped",
+              "runtime_consumer": "not_exercised"
+            },
+            {
+              "number": 14,
+              "pass": "semantic_kv_compression",
+              "compile_status": "applied",
+              "runtime_consumer": "plan_attached_and_generation_executed"
+            }
+          ],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          },
+          "versus_all_off": {
+            "A": {
+              "min_cosine": 0.9999999999999999,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 0.25,
+              "relative_ppl_change": 0.0
+            },
+            "B": {
+              "min_cosine": 0.9999999999999999,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 0.25,
+              "relative_ppl_change": 0.0
+            }
+          }
+        },
+        {
+          "fixture": "tiny",
+          "case": "pass_14_15",
+          "passes": [
+            14,
+            15
+          ],
+          "status": "observed",
+          "rebuild": "identical",
+          "same_graph": null,
+          "same_files": null,
+          "artifact_bytes": 157275,
+          "change_bytes": 2541,
+          "evidence": [
+            {
+              "number": 14,
+              "pass": "semantic_kv_compression",
+              "compile_status": "applied",
+              "runtime_consumer": "plan_attached_and_generation_executed"
+            },
+            {
+              "number": 15,
+              "pass": "cross_layer_kv_sharing",
+              "compile_status": "applied",
+              "runtime_consumer": "plan_attached_and_generation_executed"
+            }
+          ],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          },
+          "versus_all_off": {
+            "A": {
+              "min_cosine": 0.8348048625266093,
+              "max_abs_logit_error": 0.19114017114043236,
+              "greedy_fraction": 0.0,
+              "relative_ppl_change": 0.02056538986812838
+            },
+            "B": {
+              "min_cosine": 0.6066202083637269,
+              "max_abs_logit_error": 0.2079106792807579,
+              "greedy_fraction": 0.0,
+              "relative_ppl_change": 0.010031788887417164
+            }
+          }
+        },
+        {
+          "fixture": "tiny",
+          "case": "pass_10_11",
+          "passes": [
+            10,
+            11
+          ],
+          "status": "observed",
+          "rebuild": "identical",
+          "same_graph": null,
+          "same_files": null,
+          "artifact_bytes": 155749,
+          "change_bytes": 1015,
+          "evidence": [
+            {
+              "number": 10,
+              "pass": "mtp_head_compilation",
+              "compile_status": "skipped",
+              "runtime_consumer": "not_exercised"
+            },
+            {
+              "number": 11,
+              "pass": "grammar_constraint_compilation",
+              "compile_status": "applied",
+              "runtime_consumer": "not_exercised"
+            }
+          ],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          },
+          "versus_all_off": {
+            "A": {
+              "min_cosine": 0.9999999999999999,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            },
+            "B": {
+              "min_cosine": 0.9999999999999999,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            }
+          }
+        },
+        {
+          "fixture": "tiny",
+          "case": "pass_5_21",
+          "passes": [
+            5,
+            21
+          ],
+          "status": "skipped",
+          "rebuild": "identical",
+          "same_graph": null,
+          "same_files": null,
+          "artifact_bytes": 154734,
+          "change_bytes": 0,
+          "evidence": [
+            {
+              "number": 5,
+              "pass": "moe_routing",
+              "compile_status": "skipped",
+              "runtime_consumer": "not_exercised"
+            },
+            {
+              "number": 21,
+              "pass": "advanced_peft_compilation",
+              "compile_status": "skipped",
+              "runtime_consumer": "not_exercised"
+            }
+          ],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          },
+          "versus_all_off": {
+            "A": {
+              "min_cosine": 0.9999999999999999,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            },
+            "B": {
+              "min_cosine": 0.9999999999999999,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            }
+          }
+        },
+        {
+          "fixture": "tiny",
+          "case": "pass_2_3_sensitivity_default",
+          "passes": [
+            2,
+            3
+          ],
+          "status": "observed",
+          "rebuild": "identical",
+          "same_graph": null,
+          "same_files": null,
+          "artifact_bytes": 158055,
+          "change_bytes": 3321,
+          "evidence": [
+            {
+              "number": 2,
+              "pass": "sensitivity_analysis",
+              "compile_status": "applied",
+              "runtime_consumer": "not_exercised"
+            },
+            {
+              "number": 3,
+              "pass": "precision_assignment",
+              "compile_status": "applied",
+              "runtime_consumer": "decoded_weight_transform_executed"
+            }
+          ],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          },
+          "versus_all_off": {
+            "A": {
+              "min_cosine": 0.9999999999999999,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            },
+            "B": {
+              "min_cosine": 0.9999999999999999,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "commit": "412737c73dc380b0022b6806226319e057bbeb42",
+      "integration_run": 50458244244,
+      "cases": [
+        {
+          "fixture": "adapter",
+          "case": "baseline",
+          "passes": [],
+          "status": "observed",
+          "rebuild": "identical",
+          "same_graph": null,
+          "same_files": null,
+          "artifact_bytes": 159071,
+          "change_bytes": null,
+          "evidence": [],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          }
+        },
+        {
+          "fixture": "adapter",
+          "case": "pass_21",
+          "passes": [
+            21
+          ],
+          "status": "observed",
+          "rebuild": "identical",
+          "same_graph": true,
+          "same_files": true,
+          "artifact_bytes": 161594,
+          "change_bytes": 2523,
+          "evidence": [
+            {
+              "number": 21,
+              "pass": "advanced_peft_compilation",
+              "compile_status": "applied",
+              "runtime_consumer": "compiled_adapter_selected_and_executed"
+            }
+          ],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          },
+          "versus_all_off": {
+            "A": {
+              "min_cosine": 0.9999989193075033,
+              "max_abs_logit_error": 0.0004612952470779419,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 3.546334972686592e-05
+            },
+            "B": {
+              "min_cosine": 0.999999779238745,
+              "max_abs_logit_error": 0.00018834322690963745,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": -4.501267543416389e-06
+            }
+          }
+        },
+        {
+          "fixture": "moe",
+          "case": "baseline",
+          "passes": [],
+          "status": "observed",
+          "rebuild": "identical",
+          "same_graph": null,
+          "same_files": null,
+          "artifact_bytes": 269695,
+          "change_bytes": null,
+          "evidence": [],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          }
+        },
+        {
+          "fixture": "moe",
+          "case": "pass_5",
+          "passes": [
+            5
+          ],
+          "status": "observed",
+          "rebuild": "identical",
+          "same_graph": true,
+          "same_files": true,
+          "artifact_bytes": 270454,
+          "change_bytes": 759,
+          "evidence": [
+            {
+              "number": 5,
+              "pass": "moe_routing",
+              "compile_status": "applied",
+              "runtime_consumer": "not_exercised"
+            }
+          ],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          },
+          "versus_all_off": {
+            "A": {
+              "min_cosine": 0.9999999999999999,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            },
+            "B": {
+              "min_cosine": 0.9999999999999998,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            }
+          }
+        },
+        {
+          "fixture": "mtp",
+          "case": "baseline",
+          "passes": [],
+          "status": "observed",
+          "rebuild": "identical",
+          "same_graph": null,
+          "same_files": null,
+          "artifact_bytes": 161131,
+          "change_bytes": null,
+          "evidence": [],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          }
+        },
+        {
+          "fixture": "mtp",
+          "case": "pass_10",
+          "passes": [
+            10
+          ],
+          "status": "observed",
+          "rebuild": "identical",
+          "same_graph": true,
+          "same_files": true,
+          "artifact_bytes": 178522,
+          "change_bytes": 17391,
+          "evidence": [
+            {
+              "number": 10,
+              "pass": "mtp_head_compilation",
+              "compile_status": "applied",
+              "runtime_consumer": "not_exercised"
+            }
+          ],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          },
+          "versus_all_off": {
+            "A": {
+              "min_cosine": 0.9999999999999999,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            },
+            "B": {
+              "min_cosine": 1.0,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            }
+          }
+        },
+        {
+          "fixture": "tiny",
+          "case": "baseline",
+          "passes": [],
+          "status": "observed",
+          "rebuild": "identical",
+          "same_graph": null,
+          "same_files": null,
+          "artifact_bytes": 159068,
+          "change_bytes": null,
+          "evidence": [],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          }
+        },
+        {
+          "fixture": "tiny",
+          "case": "pass_1",
+          "passes": [
+            1
+          ],
+          "status": "observed",
+          "rebuild": "identical",
+          "same_graph": true,
+          "same_files": true,
+          "artifact_bytes": 153626,
+          "change_bytes": -5442,
+          "evidence": [
+            {
+              "number": 1,
+              "pass": "operator_fusion",
+              "compile_status": "applied",
+              "runtime_consumer": "not_exercised"
+            }
+          ],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          },
+          "versus_all_off": {
+            "A": {
+              "min_cosine": 0.9999999999999999,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            },
+            "B": {
+              "min_cosine": 1.0,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            }
+          }
+        },
+        {
+          "fixture": "tiny",
+          "case": "pass_2",
+          "passes": [
+            2
+          ],
+          "status": "observed",
+          "rebuild": "identical",
+          "same_graph": true,
+          "same_files": true,
+          "artifact_bytes": 161410,
+          "change_bytes": 2342,
+          "evidence": [
+            {
+              "number": 2,
+              "pass": "sensitivity_analysis",
+              "compile_status": "applied",
+              "runtime_consumer": "not_exercised"
+            }
+          ],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          },
+          "versus_all_off": {
+            "A": {
+              "min_cosine": 0.9999999999999999,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            },
+            "B": {
+              "min_cosine": 1.0,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            }
+          }
+        },
+        {
+          "fixture": "tiny",
+          "case": "pass_3",
+          "passes": [
+            3
+          ],
+          "status": "observed",
+          "rebuild": "identical",
+          "same_graph": true,
+          "same_files": true,
+          "artifact_bytes": 128952,
+          "change_bytes": -30116,
+          "evidence": [
+            {
+              "number": 3,
+              "pass": "precision_assignment",
+              "compile_status": "applied",
+              "runtime_consumer": "decoded_weight_transform_executed"
+            }
+          ],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          },
+          "versus_all_off": {
+            "A": {
+              "min_cosine": 0.992090120858906,
+              "max_abs_logit_error": 0.03756561875343323,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.008665551922550509
+            },
+            "B": {
+              "min_cosine": 0.9936525295219568,
+              "max_abs_logit_error": 0.04036906361579895,
+              "greedy_fraction": 0.875,
+              "relative_ppl_change": 0.004508138719292104
+            }
+          }
+        },
+        {
+          "fixture": "tiny",
+          "case": "pass_4",
+          "passes": [
+            4
+          ],
+          "status": "observed",
+          "rebuild": "identical",
+          "same_graph": true,
+          "same_files": true,
+          "artifact_bytes": 160378,
+          "change_bytes": 1310,
+          "evidence": [
+            {
+              "number": 4,
+              "pass": "kv_cache_structuring",
+              "compile_status": "applied",
+              "runtime_consumer": "not_exercised"
+            }
+          ],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          },
+          "versus_all_off": {
+            "A": {
+              "min_cosine": 0.9999999999999999,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            },
+            "B": {
+              "min_cosine": 1.0,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            }
+          }
+        },
+        {
+          "fixture": "tiny",
+          "case": "pass_5",
+          "passes": [
+            5
+          ],
+          "status": "skipped",
+          "rebuild": "identical",
+          "same_graph": true,
+          "same_files": true,
+          "artifact_bytes": 159068,
+          "change_bytes": 0,
+          "evidence": [
+            {
+              "number": 5,
+              "pass": "moe_routing",
+              "compile_status": "skipped",
+              "runtime_consumer": "not_exercised"
+            }
+          ],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          },
+          "versus_all_off": {
+            "A": {
+              "min_cosine": 0.9999999999999999,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            },
+            "B": {
+              "min_cosine": 1.0,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            }
+          }
+        },
+        {
+          "fixture": "tiny",
+          "case": "pass_6",
+          "passes": [
+            6
+          ],
+          "status": "observed",
+          "rebuild": "identical",
+          "same_graph": true,
+          "same_files": true,
+          "artifact_bytes": 163570,
+          "change_bytes": 4502,
+          "evidence": [
+            {
+              "number": 6,
+              "pass": "parallelism_discovery",
+              "compile_status": "applied",
+              "runtime_consumer": "not_exercised"
+            }
+          ],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          },
+          "versus_all_off": {
+            "A": {
+              "min_cosine": 0.9999999999999999,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            },
+            "B": {
+              "min_cosine": 1.0,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            }
+          }
+        },
+        {
+          "fixture": "tiny",
+          "case": "pass_7",
+          "passes": [
+            7
+          ],
+          "status": "observed",
+          "rebuild": "identical",
+          "same_graph": true,
+          "same_files": true,
+          "artifact_bytes": 161169,
+          "change_bytes": 2101,
+          "evidence": [
+            {
+              "number": 7,
+              "pass": "reasoning_graph",
+              "compile_status": "applied",
+              "runtime_consumer": "not_exercised"
+            }
+          ],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          },
+          "versus_all_off": {
+            "A": {
+              "min_cosine": 0.9999999999999999,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            },
+            "B": {
+              "min_cosine": 1.0,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            }
+          }
+        },
+        {
+          "fixture": "tiny",
+          "case": "pass_8",
+          "passes": [
+            8
+          ],
+          "status": "skipped",
+          "rebuild": "identical",
+          "same_graph": true,
+          "same_files": true,
+          "artifact_bytes": 159732,
+          "change_bytes": 664,
+          "evidence": [
+            {
+              "number": 8,
+              "pass": "sparse_attention",
+              "compile_status": "skipped",
+              "runtime_consumer": "not_exercised"
+            }
+          ],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          },
+          "versus_all_off": {
+            "A": {
+              "min_cosine": 0.9999999999999999,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            },
+            "B": {
+              "min_cosine": 1.0,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            }
+          }
+        },
+        {
+          "fixture": "tiny",
+          "case": "pass_9",
+          "passes": [
+            9
+          ],
+          "status": "observed",
+          "rebuild": "identical",
+          "same_graph": true,
+          "same_files": true,
+          "artifact_bytes": 171808,
+          "change_bytes": 12740,
+          "evidence": [
+            {
+              "number": 9,
+              "pass": "pruning_sparsity",
+              "compile_status": "applied",
+              "runtime_consumer": "decoded_weight_transform_executed"
+            }
+          ],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          },
+          "versus_all_off": {
+            "A": {
+              "min_cosine": 0.9684457533174495,
+              "max_abs_logit_error": 0.08525609970092773,
+              "greedy_fraction": 0.0,
+              "relative_ppl_change": 0.0076836801462390565
+            },
+            "B": {
+              "min_cosine": 0.9674168105115311,
+              "max_abs_logit_error": 0.09172148257493973,
+              "greedy_fraction": 0.0,
+              "relative_ppl_change": 0.007665940683230168
+            }
+          }
+        },
+        {
+          "fixture": "tiny",
+          "case": "pass_10",
+          "passes": [
+            10
+          ],
+          "status": "skipped",
+          "rebuild": "identical",
+          "same_graph": true,
+          "same_files": true,
+          "artifact_bytes": 159068,
+          "change_bytes": 0,
+          "evidence": [
+            {
+              "number": 10,
+              "pass": "mtp_head_compilation",
+              "compile_status": "skipped",
+              "runtime_consumer": "not_exercised"
+            }
+          ],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          },
+          "versus_all_off": {
+            "A": {
+              "min_cosine": 0.9999999999999999,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            },
+            "B": {
+              "min_cosine": 1.0,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            }
+          }
+        },
+        {
+          "fixture": "tiny",
+          "case": "pass_11",
+          "passes": [
+            11
+          ],
+          "status": "observed",
+          "rebuild": "identical",
+          "same_graph": true,
+          "same_files": true,
+          "artifact_bytes": 160083,
+          "change_bytes": 1015,
+          "evidence": [
+            {
+              "number": 11,
+              "pass": "grammar_constraint_compilation",
+              "compile_status": "applied",
+              "runtime_consumer": "not_exercised"
+            }
+          ],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          },
+          "versus_all_off": {
+            "A": {
+              "min_cosine": 0.9999999999999999,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            },
+            "B": {
+              "min_cosine": 1.0,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            }
+          }
+        },
+        {
+          "fixture": "tiny",
+          "case": "pass_12",
+          "passes": [
+            12
+          ],
+          "status": "observed",
+          "rebuild": "identical",
+          "same_graph": true,
+          "same_files": true,
+          "artifact_bytes": 160449,
+          "change_bytes": 1381,
+          "evidence": [
+            {
+              "number": 12,
+              "pass": "model_merging",
+              "compile_status": "applied",
+              "runtime_consumer": "decoded_weight_transform_executed"
+            }
+          ],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          },
+          "versus_all_off": {
+            "A": {
+              "min_cosine": 0.9999998794444843,
+              "max_abs_logit_error": 0.0001534968614578247,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 2.333324570882764e-05
+            },
+            "B": {
+              "min_cosine": 0.9999998677709179,
+              "max_abs_logit_error": 0.00019147247076034546,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": -1.257102507748498e-06
+            }
+          }
+        },
+        {
+          "fixture": "tiny",
+          "case": "pass_13",
+          "passes": [
+            13
+          ],
+          "status": "observed",
+          "rebuild": "identical",
+          "same_graph": true,
+          "same_files": true,
+          "artifact_bytes": 167396,
+          "change_bytes": 8328,
+          "evidence": [
+            {
+              "number": 13,
+              "pass": "ttt_fast_weight_injection",
+              "compile_status": "applied",
+              "runtime_consumer": "not_exercised"
+            }
+          ],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          },
+          "versus_all_off": {
+            "A": {
+              "min_cosine": 0.9999999999999999,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            },
+            "B": {
+              "min_cosine": 1.0,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            }
+          }
+        },
+        {
+          "fixture": "tiny",
+          "case": "pass_14",
+          "passes": [
+            14
+          ],
+          "status": "observed",
+          "rebuild": "identical",
+          "same_graph": true,
+          "same_files": true,
+          "artifact_bytes": 160896,
+          "change_bytes": 1828,
+          "evidence": [
+            {
+              "number": 14,
+              "pass": "semantic_kv_compression",
+              "compile_status": "applied",
+              "runtime_consumer": "plan_attached_and_generation_executed"
+            }
+          ],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          },
+          "versus_all_off": {
+            "A": {
+              "min_cosine": 0.9999999999999999,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 0.25,
+              "relative_ppl_change": 0.0
+            },
+            "B": {
+              "min_cosine": 1.0,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 0.25,
+              "relative_ppl_change": 0.0
+            }
+          }
+        },
+        {
+          "fixture": "tiny",
+          "case": "pass_15",
+          "passes": [
+            15
+          ],
+          "status": "observed",
+          "rebuild": "identical",
+          "same_graph": true,
+          "same_files": true,
+          "artifact_bytes": 159783,
+          "change_bytes": 715,
+          "evidence": [
+            {
+              "number": 15,
+              "pass": "cross_layer_kv_sharing",
+              "compile_status": "applied",
+              "runtime_consumer": "plan_attached_and_generation_executed"
+            }
+          ],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          },
+          "versus_all_off": {
+            "A": {
+              "min_cosine": 0.8348048576604464,
+              "max_abs_logit_error": 0.19114018976688385,
+              "greedy_fraction": 0.0,
+              "relative_ppl_change": 0.020565398374086157
+            },
+            "B": {
+              "min_cosine": 0.6066201962855454,
+              "max_abs_logit_error": 0.2079106867313385,
+              "greedy_fraction": 0.0,
+              "relative_ppl_change": 0.010031775981677806
+            }
+          }
+        },
+        {
+          "fixture": "tiny",
+          "case": "pass_16",
+          "passes": [
+            16
+          ],
+          "status": "observed",
+          "rebuild": "identical",
+          "same_graph": true,
+          "same_files": true,
+          "artifact_bytes": 166928,
+          "change_bytes": 7860,
+          "evidence": [
+            {
+              "number": 16,
+              "pass": "green_energy_compilation",
+              "compile_status": "applied",
+              "runtime_consumer": "not_exercised"
+            }
+          ],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          },
+          "versus_all_off": {
+            "A": {
+              "min_cosine": 0.9999999999999999,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            },
+            "B": {
+              "min_cosine": 1.0,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            }
+          }
+        },
+        {
+          "fixture": "tiny",
+          "case": "pass_17",
+          "passes": [
+            17
+          ],
+          "status": "skipped",
+          "rebuild": "identical",
+          "same_graph": true,
+          "same_files": true,
+          "artifact_bytes": 159068,
+          "change_bytes": 0,
+          "evidence": [
+            {
+              "number": 17,
+              "pass": "tee_kernel_wrapping",
+              "compile_status": "skipped",
+              "runtime_consumer": "not_exercised"
+            }
+          ],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          },
+          "versus_all_off": {
+            "A": {
+              "min_cosine": 0.9999999999999999,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            },
+            "B": {
+              "min_cosine": 1.0,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            }
+          }
+        },
+        {
+          "fixture": "tiny",
+          "case": "pass_18",
+          "passes": [
+            18
+          ],
+          "status": "skipped",
+          "rebuild": "identical",
+          "same_graph": true,
+          "same_files": true,
+          "artifact_bytes": 159068,
+          "change_bytes": 0,
+          "evidence": [
+            {
+              "number": 18,
+              "pass": "mdlm_drafter_compilation",
+              "compile_status": "skipped",
+              "runtime_consumer": "not_exercised"
+            }
+          ],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          },
+          "versus_all_off": {
+            "A": {
+              "min_cosine": 0.9999999999999999,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            },
+            "B": {
+              "min_cosine": 1.0,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            }
+          }
+        },
+        {
+          "fixture": "tiny",
+          "case": "pass_19",
+          "passes": [
+            19
+          ],
+          "status": "observed",
+          "rebuild": "identical",
+          "same_graph": true,
+          "same_files": true,
+          "artifact_bytes": 122114,
+          "change_bytes": -36954,
+          "evidence": [
+            {
+              "number": 19,
+              "pass": "sub2bit_quantization",
+              "compile_status": "applied",
+              "runtime_consumer": "decoded_weight_transform_executed"
+            }
+          ],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          },
+          "versus_all_off": {
+            "A": {
+              "min_cosine": 0.7766249574152057,
+              "max_abs_logit_error": 0.18263444304466248,
+              "greedy_fraction": 0.0,
+              "relative_ppl_change": 0.012141768637147936
+            },
+            "B": {
+              "min_cosine": 0.7368419009384776,
+              "max_abs_logit_error": 0.21293634176254272,
+              "greedy_fraction": 0.0,
+              "relative_ppl_change": 0.019517162188931604
+            }
+          }
+        },
+        {
+          "fixture": "tiny",
+          "case": "pass_20",
+          "passes": [
+            20
+          ],
+          "status": "skipped",
+          "rebuild": "identical",
+          "same_graph": true,
+          "same_files": true,
+          "artifact_bytes": 159068,
+          "change_bytes": 0,
+          "evidence": [
+            {
+              "number": 20,
+              "pass": "video_token_compression",
+              "compile_status": "skipped",
+              "runtime_consumer": "not_exercised"
+            }
+          ],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          },
+          "versus_all_off": {
+            "A": {
+              "min_cosine": 0.9999999999999999,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            },
+            "B": {
+              "min_cosine": 1.0,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            }
+          }
+        },
+        {
+          "fixture": "tiny",
+          "case": "pass_21",
+          "passes": [
+            21
+          ],
+          "status": "skipped",
+          "rebuild": "identical",
+          "same_graph": true,
+          "same_files": true,
+          "artifact_bytes": 159068,
+          "change_bytes": 0,
+          "evidence": [
+            {
+              "number": 21,
+              "pass": "advanced_peft_compilation",
+              "compile_status": "skipped",
+              "runtime_consumer": "not_exercised"
+            }
+          ],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          },
+          "versus_all_off": {
+            "A": {
+              "min_cosine": 0.9999999999999999,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            },
+            "B": {
+              "min_cosine": 1.0,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            }
+          }
+        },
+        {
+          "fixture": "tiny",
+          "case": "pass_22",
+          "passes": [
+            22
+          ],
+          "status": "observed",
+          "rebuild": "identical",
+          "same_graph": true,
+          "same_files": true,
+          "artifact_bytes": 160461,
+          "change_bytes": 1393,
+          "evidence": [
+            {
+              "number": 22,
+              "pass": "rlvr_verifier_head_injection",
+              "compile_status": "applied",
+              "runtime_consumer": "not_exercised"
+            }
+          ],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          },
+          "versus_all_off": {
+            "A": {
+              "min_cosine": 0.9999999999999999,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            },
+            "B": {
+              "min_cosine": 1.0,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            }
+          }
+        },
+        {
+          "fixture": "tiny",
+          "case": "pass_1_2_3",
+          "passes": [
+            1,
+            2,
+            3
+          ],
+          "status": "observed",
+          "rebuild": "identical",
+          "same_graph": null,
+          "same_files": null,
+          "artifact_bytes": 125265,
+          "change_bytes": -33803,
+          "evidence": [
+            {
+              "number": 1,
+              "pass": "operator_fusion",
+              "compile_status": "applied",
+              "runtime_consumer": "not_exercised"
+            },
+            {
+              "number": 2,
+              "pass": "sensitivity_analysis",
+              "compile_status": "applied",
+              "runtime_consumer": "not_exercised"
+            },
+            {
+              "number": 3,
+              "pass": "precision_assignment",
+              "compile_status": "applied",
+              "runtime_consumer": "decoded_weight_transform_executed"
+            }
+          ],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          },
+          "versus_all_off": {
+            "A": {
+              "min_cosine": 0.992090120858906,
+              "max_abs_logit_error": 0.03756561875343323,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.008665551922550509
+            },
+            "B": {
+              "min_cosine": 0.9936525295219568,
+              "max_abs_logit_error": 0.04036906361579895,
+              "greedy_fraction": 0.875,
+              "relative_ppl_change": 0.004508138719292104
+            }
+          }
+        },
+        {
+          "fixture": "tiny",
+          "case": "pass_3_9",
+          "passes": [
+            3,
+            9
+          ],
+          "status": "observed",
+          "rebuild": "identical",
+          "same_graph": null,
+          "same_files": null,
+          "artifact_bytes": 141690,
+          "change_bytes": -17378,
+          "evidence": [
+            {
+              "number": 3,
+              "pass": "precision_assignment",
+              "compile_status": "applied",
+              "runtime_consumer": "decoded_weight_transform_executed"
+            },
+            {
+              "number": 9,
+              "pass": "pruning_sparsity",
+              "compile_status": "applied",
+              "runtime_consumer": "decoded_weight_transform_executed"
+            }
+          ],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          },
+          "versus_all_off": {
+            "A": {
+              "min_cosine": 0.9669900263362255,
+              "max_abs_logit_error": 0.08541713654994965,
+              "greedy_fraction": 0.0,
+              "relative_ppl_change": 0.012529220478743192
+            },
+            "B": {
+              "min_cosine": 0.963789373424564,
+              "max_abs_logit_error": 0.09066944569349289,
+              "greedy_fraction": 0.0,
+              "relative_ppl_change": 0.011505677141539059
+            }
+          }
+        },
+        {
+          "fixture": "tiny",
+          "case": "pass_4_8_14",
+          "passes": [
+            4,
+            8,
+            14
+          ],
+          "status": "observed",
+          "rebuild": "identical",
+          "same_graph": null,
+          "same_files": null,
+          "artifact_bytes": 162868,
+          "change_bytes": 3800,
+          "evidence": [
+            {
+              "number": 4,
+              "pass": "kv_cache_structuring",
+              "compile_status": "applied",
+              "runtime_consumer": "not_exercised"
+            },
+            {
+              "number": 8,
+              "pass": "sparse_attention",
+              "compile_status": "skipped",
+              "runtime_consumer": "not_exercised"
+            },
+            {
+              "number": 14,
+              "pass": "semantic_kv_compression",
+              "compile_status": "applied",
+              "runtime_consumer": "plan_attached_and_generation_executed"
+            }
+          ],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          },
+          "versus_all_off": {
+            "A": {
+              "min_cosine": 0.9999999999999999,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 0.25,
+              "relative_ppl_change": 0.0
+            },
+            "B": {
+              "min_cosine": 1.0,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 0.25,
+              "relative_ppl_change": 0.0
+            }
+          }
+        },
+        {
+          "fixture": "tiny",
+          "case": "pass_14_15",
+          "passes": [
+            14,
+            15
+          ],
+          "status": "observed",
+          "rebuild": "identical",
+          "same_graph": null,
+          "same_files": null,
+          "artifact_bytes": 161609,
+          "change_bytes": 2541,
+          "evidence": [
+            {
+              "number": 14,
+              "pass": "semantic_kv_compression",
+              "compile_status": "applied",
+              "runtime_consumer": "plan_attached_and_generation_executed"
+            },
+            {
+              "number": 15,
+              "pass": "cross_layer_kv_sharing",
+              "compile_status": "applied",
+              "runtime_consumer": "plan_attached_and_generation_executed"
+            }
+          ],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          },
+          "versus_all_off": {
+            "A": {
+              "min_cosine": 0.8348048576604464,
+              "max_abs_logit_error": 0.19114018976688385,
+              "greedy_fraction": 0.0,
+              "relative_ppl_change": 0.020565398374086157
+            },
+            "B": {
+              "min_cosine": 0.6066201962855454,
+              "max_abs_logit_error": 0.2079106867313385,
+              "greedy_fraction": 0.0,
+              "relative_ppl_change": 0.010031775981677806
+            }
+          }
+        },
+        {
+          "fixture": "tiny",
+          "case": "pass_10_11",
+          "passes": [
+            10,
+            11
+          ],
+          "status": "observed",
+          "rebuild": "identical",
+          "same_graph": null,
+          "same_files": null,
+          "artifact_bytes": 160083,
+          "change_bytes": 1015,
+          "evidence": [
+            {
+              "number": 10,
+              "pass": "mtp_head_compilation",
+              "compile_status": "skipped",
+              "runtime_consumer": "not_exercised"
+            },
+            {
+              "number": 11,
+              "pass": "grammar_constraint_compilation",
+              "compile_status": "applied",
+              "runtime_consumer": "not_exercised"
+            }
+          ],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          },
+          "versus_all_off": {
+            "A": {
+              "min_cosine": 0.9999999999999999,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            },
+            "B": {
+              "min_cosine": 1.0,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            }
+          }
+        },
+        {
+          "fixture": "tiny",
+          "case": "pass_5_21",
+          "passes": [
+            5,
+            21
+          ],
+          "status": "skipped",
+          "rebuild": "identical",
+          "same_graph": null,
+          "same_files": null,
+          "artifact_bytes": 159068,
+          "change_bytes": 0,
+          "evidence": [
+            {
+              "number": 5,
+              "pass": "moe_routing",
+              "compile_status": "skipped",
+              "runtime_consumer": "not_exercised"
+            },
+            {
+              "number": 21,
+              "pass": "advanced_peft_compilation",
+              "compile_status": "skipped",
+              "runtime_consumer": "not_exercised"
+            }
+          ],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          },
+          "versus_all_off": {
+            "A": {
+              "min_cosine": 0.9999999999999999,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            },
+            "B": {
+              "min_cosine": 1.0,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            }
+          }
+        },
+        {
+          "fixture": "tiny",
+          "case": "pass_2_3_sensitivity_default",
+          "passes": [
+            2,
+            3
+          ],
+          "status": "observed",
+          "rebuild": "identical",
+          "same_graph": null,
+          "same_files": null,
+          "artifact_bytes": 162377,
+          "change_bytes": 3309,
+          "evidence": [
+            {
+              "number": 2,
+              "pass": "sensitivity_analysis",
+              "compile_status": "applied",
+              "runtime_consumer": "not_exercised"
+            },
+            {
+              "number": 3,
+              "pass": "precision_assignment",
+              "compile_status": "applied",
+              "runtime_consumer": "decoded_weight_transform_executed"
+            }
+          ],
+          "actions": {
+            "load": "ok",
+            "numerics": "ok",
+            "public": "ok",
+            "timing": "skipped"
+          },
+          "versus_all_off": {
+            "A": {
+              "min_cosine": 0.9999999999999999,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            },
+            "B": {
+              "min_cosine": 1.0,
+              "max_abs_logit_error": 0.0,
+              "greedy_fraction": 1.0,
+              "relative_ppl_change": 0.0
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,897 @@
+{
+  "baseline": "84fcfdf5cfd5ee2e7b7d3b2502d1b714026b44a5",
+  "candidate": "8f0000d838e0c7b56a3482c740c67fd0e126fd43",
+  "threads": 1,
+  "run_order": [
+    "baseline",
+    "candidate",
+    "candidate",
+    "baseline",
+    "baseline",
+    "candidate"
+  ],
+  "runs": [
+    {
+      "platform": "Windows-10-10.0.26300-SP0",
+      "python": "3.10.11",
+      "numpy": "1.26.4",
+      "source_sha256": {
+        "native_cpu": "1aabb19cd3ef64cfe402dbfe56cc0f93b0a210e33909124f4bbff4a14e12692d",
+        "cpu_engine": "9a3c988eec293f9943e4fb615d6413e296495c811648d6ff1751270d524066a4",
+        "torch_engine": "10732fb6415bac4be05676a3333139561d120b052cbf25de18fc0fd895cd1b3a"
+      },
+      "scope": "synthetic one-layer FP32, 8 x 16, vocab 8192, NumPy reference kernels",
+      "attention_kv8": {
+        "times_ms": [
+          39.9433,
+          47.1141,
+          47.7558,
+          43.2983,
+          40.7065,
+          44.6078,
+          37.6562,
+          46.2106,
+          37.2846
+        ],
+        "median_ms": 43.2983,
+        "traced_peaks_bytes": [
+          43001608,
+          43001608,
+          43001608
+        ],
+        "output_sha256": "e3d74c559d2cbcc4d2b92db16f0aac93ef7007bda48103da572ea38439ac8f90"
+      },
+      "attention_kv2": {
+        "times_ms": [
+          33.9935,
+          41.4074,
+          41.7548,
+          37.9552,
+          36.9968,
+          36.6046,
+          33.0602,
+          32.9783,
+          35.2158
+        ],
+        "median_ms": 36.6046,
+        "traced_peaks_bytes": [
+          43001608,
+          43001608,
+          43001608
+        ],
+        "output_sha256": "1121902a28e3b4938d5dbd9dbe5b1cc687e0423237cb0b1eb56587279af3ed1c"
+      },
+      "attention_kv1": {
+        "times_ms": [
+          39.6685,
+          34.6062,
+          32.5418,
+          30.7698,
+          38.5612,
+          42.3613,
+          55.5428,
+          42.1541,
+          33.3787
+        ],
+        "median_ms": 38.5612,
+        "traced_peaks_bytes": [
+          43001608,
+          43001608,
+          43001608
+        ],
+        "output_sha256": "d55624f2fa397713e17cea972f4f15cd8b30e99dbf538eef23c4679be5ba5e78"
+      },
+      "forward_step": {
+        "times_ms": [
+          27.5438,
+          38.5383,
+          29.6875,
+          37.6367,
+          32.4534,
+          38.3001,
+          33.5274,
+          31.2035,
+          30.3781
+        ],
+        "median_ms": 32.4534,
+        "traced_peaks_bytes": [
+          11476924,
+          11476924,
+          11476924
+        ],
+        "output_sha256": "578178da76ce0eb51434d7189604e6508dc681157881626d18ccffa6979862f0"
+      },
+      "generate_8": {
+        "times_ms": [
+          48.7545,
+          38.8866,
+          38.6652,
+          33.5603,
+          41.8465,
+          46.8365,
+          36.2016,
+          47.8983,
+          42.4813
+        ],
+        "median_ms": 41.8465,
+        "traced_peaks_bytes": [
+          11478728,
+          11478728,
+          11478728
+        ],
+        "output_sha256": "57743991a11940a9ca3ef6d36660ecd6f933fa64a34ef8e0c6b1041e58543c1a"
+      },
+      "last_logit_error": 0.0,
+      "full_top1": 6017,
+      "generation": [
+        6017,
+        1309,
+        1755,
+        3307,
+        8109,
+        4175,
+        1659,
+        5924
+      ],
+      "torch": "2.9.1+cpu",
+      "torch_max_error": 7.152557373046875e-07,
+      "torch_logits_storage_bytes": 8388608,
+      "torch_logits_row_bytes": 32768,
+      "torch_generate_8": {
+        "times_ms": [
+          8.7991,
+          7.5651,
+          11.2798,
+          11.2409,
+          8.2433,
+          7.3418,
+          9.1992,
+          12.6489,
+          11.1288
+        ],
+        "median_ms": 9.1992,
+        "traced_peaks_bytes": [
+          5797,
+          5856,
+          5856
+        ],
+        "output_sha256": "57743991a11940a9ca3ef6d36660ecd6f933fa64a34ef8e0c6b1041e58543c1a"
+      }
+    },
+    {
+      "platform": "Windows-10-10.0.26300-SP0",
+      "python": "3.10.11",
+      "numpy": "1.26.4",
+      "source_sha256": {
+        "native_cpu": "6796eacb20c5474a095470da4b0d0920e4bcafc08a4f785cdefd45e490dfe98d",
+        "cpu_engine": "a498d881c10b1d60f7cff75c15c44c33c015fddd4f1e7f0f12a7965688f6ac72",
+        "torch_engine": "8b06f2e4aa309ac81b96849797adb358ddfa51df4129ab9cdbfd7e1847f57d8e"
+      },
+      "scope": "synthetic one-layer FP32, 8 x 16, vocab 8192, NumPy reference kernels",
+      "attention_kv8": {
+        "times_ms": [
+          27.1757,
+          27.868,
+          27.9689,
+          28.1122,
+          30.1797,
+          24.5176,
+          24.5598,
+          26.374,
+          29.2074
+        ],
+        "median_ms": 27.868,
+        "traced_peaks_bytes": [
+          9579224,
+          9579224,
+          9579224
+        ],
+        "output_sha256": "e3d74c559d2cbcc4d2b92db16f0aac93ef7007bda48103da572ea38439ac8f90"
+      },
+      "attention_kv2": {
+        "times_ms": [
+          19.6129,
+          18.6067,
+          15.1367,
+          17.5264,
+          28.3895,
+          31.3103,
+          19.8172,
+          22.3799,
+          28.9442
+        ],
+        "median_ms": 19.8172,
+        "traced_peaks_bytes": [
+          9186008,
+          9186008,
+          9186008
+        ],
+        "output_sha256": "1121902a28e3b4938d5dbd9dbe5b1cc687e0423237cb0b1eb56587279af3ed1c"
+      },
+      "attention_kv1": {
+        "times_ms": [
+          23.5896,
+          17.6884,
+          16.7498,
+          16.0501,
+          17.5012,
+          21.6001,
+          32.6215,
+          25.5769,
+          20.712
+        ],
+        "median_ms": 20.712,
+        "traced_peaks_bytes": [
+          9087656,
+          9087656,
+          9087656
+        ],
+        "output_sha256": "d55624f2fa397713e17cea972f4f15cd8b30e99dbf538eef23c4679be5ba5e78"
+      },
+      "forward_step": {
+        "times_ms": [
+          9.4966,
+          7.908,
+          9.0361,
+          7.7854,
+          8.0351,
+          7.6773,
+          8.0675,
+          7.921,
+          10.8286
+        ],
+        "median_ms": 8.0351,
+        "traced_peaks_bytes": [
+          5120492,
+          5120492,
+          5120492
+        ],
+        "output_sha256": "bfd6f5bc935cc814a531c180fc58f9de752bdf7ff8c2b2a561e74b251df564b6"
+      },
+      "generate_8": {
+        "times_ms": [
+          14.3265,
+          14.7413,
+          13.8616,
+          13.9962,
+          15.7195,
+          12.7962,
+          14.5631,
+          12.8718,
+          14.4419
+        ],
+        "median_ms": 14.3265,
+        "traced_peaks_bytes": [
+          5124192,
+          5124192,
+          5124192
+        ],
+        "output_sha256": "57743991a11940a9ca3ef6d36660ecd6f933fa64a34ef8e0c6b1041e58543c1a"
+      },
+      "last_logit_error": 4.76837158203125e-07,
+      "full_top1": 6017,
+      "generation": [
+        6017,
+        1309,
+        1755,
+        3307,
+        8109,
+        4175,
+        1659,
+        5924
+      ],
+      "torch": "2.9.1+cpu",
+      "torch_max_error": 7.152557373046875e-07,
+      "torch_logits_storage_bytes": 32768,
+      "torch_logits_row_bytes": 32768,
+      "torch_generate_8": {
+        "times_ms": [
+          5.1328,
+          6.2639,
+          6.4821,
+          5.4206,
+          11.1538,
+          8.7394,
+          5.3724,
+          5.1082,
+          5.6622
+        ],
+        "median_ms": 5.6622,
+        "traced_peaks_bytes": [
+          5620,
+          5783,
+          5561
+        ],
+        "output_sha256": "57743991a11940a9ca3ef6d36660ecd6f933fa64a34ef8e0c6b1041e58543c1a"
+      }
+    },
+    {
+      "platform": "Windows-10-10.0.26300-SP0",
+      "python": "3.10.11",
+      "numpy": "1.26.4",
+      "source_sha256": {
+        "native_cpu": "6796eacb20c5474a095470da4b0d0920e4bcafc08a4f785cdefd45e490dfe98d",
+        "cpu_engine": "a498d881c10b1d60f7cff75c15c44c33c015fddd4f1e7f0f12a7965688f6ac72",
+        "torch_engine": "8b06f2e4aa309ac81b96849797adb358ddfa51df4129ab9cdbfd7e1847f57d8e"
+      },
+      "scope": "synthetic one-layer FP32, 8 x 16, vocab 8192, NumPy reference kernels",
+      "attention_kv8": {
+        "times_ms": [
+          32.8664,
+          27.6756,
+          24.5511,
+          25.1082,
+          27.1713,
+          28.3831,
+          30.0712,
+          30.1539,
+          34.3864
+        ],
+        "median_ms": 28.3831,
+        "traced_peaks_bytes": [
+          9579224,
+          9579224,
+          9579224
+        ],
+        "output_sha256": "e3d74c559d2cbcc4d2b92db16f0aac93ef7007bda48103da572ea38439ac8f90"
+      },
+      "attention_kv2": {
+        "times_ms": [
+          20.4425,
+          18.8076,
+          24.3486,
+          26.532,
+          32.3272,
+          28.8474,
+          25.3316,
+          29.9403,
+          38.7894
+        ],
+        "median_ms": 26.532,
+        "traced_peaks_bytes": [
+          9186008,
+          9186008,
+          9186008
+        ],
+        "output_sha256": "1121902a28e3b4938d5dbd9dbe5b1cc687e0423237cb0b1eb56587279af3ed1c"
+      },
+      "attention_kv1": {
+        "times_ms": [
+          21.5446,
+          20.8187,
+          21.0468,
+          29.8018,
+          26.4129,
+          17.9576,
+          19.6954,
+          18.4386,
+          23.7874
+        ],
+        "median_ms": 21.0468,
+        "traced_peaks_bytes": [
+          9087656,
+          9087656,
+          9087656
+        ],
+        "output_sha256": "d55624f2fa397713e17cea972f4f15cd8b30e99dbf538eef23c4679be5ba5e78"
+      },
+      "forward_step": {
+        "times_ms": [
+          7.8469,
+          8.3315,
+          8.2699,
+          11.3525,
+          9.7918,
+          8.9226,
+          10.9595,
+          19.857,
+          13.8298
+        ],
+        "median_ms": 9.7918,
+        "traced_peaks_bytes": [
+          5120492,
+          5120492,
+          5120492
+        ],
+        "output_sha256": "bfd6f5bc935cc814a531c180fc58f9de752bdf7ff8c2b2a561e74b251df564b6"
+      },
+      "generate_8": {
+        "times_ms": [
+          14.8886,
+          18.4241,
+          21.1559,
+          15.0036,
+          14.9066,
+          15.2692,
+          16.9342,
+          20.7086,
+          22.8139
+        ],
+        "median_ms": 16.9342,
+        "traced_peaks_bytes": [
+          5124192,
+          5124192,
+          5124192
+        ],
+        "output_sha256": "57743991a11940a9ca3ef6d36660ecd6f933fa64a34ef8e0c6b1041e58543c1a"
+      },
+      "last_logit_error": 4.76837158203125e-07,
+      "full_top1": 6017,
+      "generation": [
+        6017,
+        1309,
+        1755,
+        3307,
+        8109,
+        4175,
+        1659,
+        5924
+      ],
+      "torch": "2.9.1+cpu",
+      "torch_max_error": 7.152557373046875e-07,
+      "torch_logits_storage_bytes": 32768,
+      "torch_logits_row_bytes": 32768,
+      "torch_generate_8": {
+        "times_ms": [
+          5.1473,
+          5.2119,
+          6.1691,
+          5.3745,
+          5.0485,
+          5.654,
+          5.5829,
+          10.8844,
+          7.1369
+        ],
+        "median_ms": 5.5829,
+        "traced_peaks_bytes": [
+          5443,
+          5443,
+          5384
+        ],
+        "output_sha256": "57743991a11940a9ca3ef6d36660ecd6f933fa64a34ef8e0c6b1041e58543c1a"
+      }
+    },
+    {
+      "platform": "Windows-10-10.0.26300-SP0",
+      "python": "3.10.11",
+      "numpy": "1.26.4",
+      "source_sha256": {
+        "native_cpu": "1aabb19cd3ef64cfe402dbfe56cc0f93b0a210e33909124f4bbff4a14e12692d",
+        "cpu_engine": "9a3c988eec293f9943e4fb615d6413e296495c811648d6ff1751270d524066a4",
+        "torch_engine": "10732fb6415bac4be05676a3333139561d120b052cbf25de18fc0fd895cd1b3a"
+      },
+      "scope": "synthetic one-layer FP32, 8 x 16, vocab 8192, NumPy reference kernels",
+      "attention_kv8": {
+        "times_ms": [
+          47.8321,
+          64.6052,
+          45.0871,
+          61.4361,
+          54.2554,
+          41.7224,
+          65.058,
+          84.1261,
+          69.0377
+        ],
+        "median_ms": 61.4361,
+        "traced_peaks_bytes": [
+          43001608,
+          43001608,
+          43001608
+        ],
+        "output_sha256": "e3d74c559d2cbcc4d2b92db16f0aac93ef7007bda48103da572ea38439ac8f90"
+      },
+      "attention_kv2": {
+        "times_ms": [
+          62.9534,
+          45.8178,
+          49.0871,
+          54.5419,
+          51.7382,
+          42.6409,
+          35.2143,
+          37.8504,
+          44.023
+        ],
+        "median_ms": 45.8178,
+        "traced_peaks_bytes": [
+          43001608,
+          43001608,
+          43001608
+        ],
+        "output_sha256": "1121902a28e3b4938d5dbd9dbe5b1cc687e0423237cb0b1eb56587279af3ed1c"
+      },
+      "attention_kv1": {
+        "times_ms": [
+          37.3837,
+          49.7178,
+          61.097,
+          44.2143,
+          37.85,
+          34.6823,
+          37.5647,
+          45.9982,
+          45.7296
+        ],
+        "median_ms": 44.2143,
+        "traced_peaks_bytes": [
+          43001608,
+          43001608,
+          43001608
+        ],
+        "output_sha256": "d55624f2fa397713e17cea972f4f15cd8b30e99dbf538eef23c4679be5ba5e78"
+      },
+      "forward_step": {
+        "times_ms": [
+          34.7104,
+          27.8206,
+          26.6152,
+          26.9016,
+          33.6126,
+          34.1784,
+          26.2756,
+          32.7046,
+          27.9065
+        ],
+        "median_ms": 27.9065,
+        "traced_peaks_bytes": [
+          11476924,
+          11476924,
+          11476924
+        ],
+        "output_sha256": "578178da76ce0eb51434d7189604e6508dc681157881626d18ccffa6979862f0"
+      },
+      "generate_8": {
+        "times_ms": [
+          33.0671,
+          32.7137,
+          37.1209,
+          33.0112,
+          37.463,
+          57.9303,
+          41.5612,
+          35.1551,
+          34.5637
+        ],
+        "median_ms": 35.1551,
+        "traced_peaks_bytes": [
+          11478728,
+          11478728,
+          11478728
+        ],
+        "output_sha256": "57743991a11940a9ca3ef6d36660ecd6f933fa64a34ef8e0c6b1041e58543c1a"
+      },
+      "last_logit_error": 0.0,
+      "full_top1": 6017,
+      "generation": [
+        6017,
+        1309,
+        1755,
+        3307,
+        8109,
+        4175,
+        1659,
+        5924
+      ],
+      "torch": "2.9.1+cpu",
+      "torch_max_error": 7.152557373046875e-07,
+      "torch_logits_storage_bytes": 8388608,
+      "torch_logits_row_bytes": 32768,
+      "torch_generate_8": {
+        "times_ms": [
+          23.8184,
+          15.9521,
+          22.0165,
+          17.14,
+          15.2128,
+          13.4096,
+          14.2125,
+          12.2836,
+          14.562
+        ],
+        "median_ms": 15.2128,
+        "traced_peaks_bytes": [
+          5384,
+          5325,
+          5325
+        ],
+        "output_sha256": "57743991a11940a9ca3ef6d36660ecd6f933fa64a34ef8e0c6b1041e58543c1a"
+      }
+    },
+    {
+      "platform": "Windows-10-10.0.26300-SP0",
+      "python": "3.10.11",
+      "numpy": "1.26.4",
+      "source_sha256": {
+        "native_cpu": "1aabb19cd3ef64cfe402dbfe56cc0f93b0a210e33909124f4bbff4a14e12692d",
+        "cpu_engine": "9a3c988eec293f9943e4fb615d6413e296495c811648d6ff1751270d524066a4",
+        "torch_engine": "10732fb6415bac4be05676a3333139561d120b052cbf25de18fc0fd895cd1b3a"
+      },
+      "scope": "synthetic one-layer FP32, 8 x 16, vocab 8192, NumPy reference kernels",
+      "attention_kv8": {
+        "times_ms": [
+          39.954,
+          56.6309,
+          51.8607,
+          42.1324,
+          45.1887,
+          46.905,
+          49.5038,
+          51.9938,
+          49.2162
+        ],
+        "median_ms": 49.2162,
+        "traced_peaks_bytes": [
+          43001608,
+          43001608,
+          43001608
+        ],
+        "output_sha256": "e3d74c559d2cbcc4d2b92db16f0aac93ef7007bda48103da572ea38439ac8f90"
+      },
+      "attention_kv2": {
+        "times_ms": [
+          53.0031,
+          54.883,
+          57.216,
+          61.3126,
+          57.0424,
+          59.6428,
+          58.0638,
+          58.4832,
+          52.3109
+        ],
+        "median_ms": 57.216,
+        "traced_peaks_bytes": [
+          43001608,
+          43001608,
+          43001608
+        ],
+        "output_sha256": "1121902a28e3b4938d5dbd9dbe5b1cc687e0423237cb0b1eb56587279af3ed1c"
+      },
+      "attention_kv1": {
+        "times_ms": [
+          57.8302,
+          59.9532,
+          58.9331,
+          64.3172,
+          63.5483,
+          65.7933,
+          70.1602,
+          59.6855,
+          61.5952
+        ],
+        "median_ms": 61.5952,
+        "traced_peaks_bytes": [
+          43001608,
+          43001608,
+          43001608
+        ],
+        "output_sha256": "d55624f2fa397713e17cea972f4f15cd8b30e99dbf538eef23c4679be5ba5e78"
+      },
+      "forward_step": {
+        "times_ms": [
+          30.7144,
+          28.0002,
+          44.1023,
+          34.7951,
+          27.0008,
+          25.6618,
+          26.8049,
+          32.2473,
+          28.0887
+        ],
+        "median_ms": 28.0887,
+        "traced_peaks_bytes": [
+          11476924,
+          11476924,
+          11476924
+        ],
+        "output_sha256": "578178da76ce0eb51434d7189604e6508dc681157881626d18ccffa6979862f0"
+      },
+      "generate_8": {
+        "times_ms": [
+          32.9148,
+          39.6113,
+          35.9352,
+          38.9636,
+          40.3541,
+          54.1305,
+          35.0564,
+          35.8098,
+          37.4559
+        ],
+        "median_ms": 37.4559,
+        "traced_peaks_bytes": [
+          11478728,
+          11478728,
+          11478728
+        ],
+        "output_sha256": "57743991a11940a9ca3ef6d36660ecd6f933fa64a34ef8e0c6b1041e58543c1a"
+      },
+      "last_logit_error": 0.0,
+      "full_top1": 6017,
+      "generation": [
+        6017,
+        1309,
+        1755,
+        3307,
+        8109,
+        4175,
+        1659,
+        5924
+      ],
+      "torch": "2.9.1+cpu",
+      "torch_max_error": 7.152557373046875e-07,
+      "torch_logits_storage_bytes": 8388608,
+      "torch_logits_row_bytes": 32768,
+      "torch_generate_8": {
+        "times_ms": [
+          18.688,
+          24.5494,
+          18.6256,
+          16.1693,
+          20.4952,
+          20.3365,
+          23.7117,
+          16.838,
+          21.5078
+        ],
+        "median_ms": 20.3365,
+        "traced_peaks_bytes": [
+          5502,
+          5384,
+          5325
+        ],
+        "output_sha256": "57743991a11940a9ca3ef6d36660ecd6f933fa64a34ef8e0c6b1041e58543c1a"
+      }
+    },
+    {
+      "platform": "Windows-10-10.0.26300-SP0",
+      "python": "3.10.11",
+      "numpy": "1.26.4",
+      "source_sha256": {
+        "native_cpu": "6796eacb20c5474a095470da4b0d0920e4bcafc08a4f785cdefd45e490dfe98d",
+        "cpu_engine": "a498d881c10b1d60f7cff75c15c44c33c015fddd4f1e7f0f12a7965688f6ac72",
+        "torch_engine": "8b06f2e4aa309ac81b96849797adb358ddfa51df4129ab9cdbfd7e1847f57d8e"
+      },
+      "scope": "synthetic one-layer FP32, 8 x 16, vocab 8192, NumPy reference kernels",
+      "attention_kv8": {
+        "times_ms": [
+          26.6061,
+          29.7332,
+          30.5905,
+          23.5235,
+          19.4585,
+          22.3623,
+          18.9085,
+          19.0475,
+          22.0136
+        ],
+        "median_ms": 22.3623,
+        "traced_peaks_bytes": [
+          9579224,
+          9579224,
+          9579224
+        ],
+        "output_sha256": "e3d74c559d2cbcc4d2b92db16f0aac93ef7007bda48103da572ea38439ac8f90"
+      },
+      "attention_kv2": {
+        "times_ms": [
+          25.6285,
+          18.5093,
+          18.9159,
+          23.3843,
+          22.4401,
+          18.3124,
+          20.8009,
+          17.2978,
+          20.4293
+        ],
+        "median_ms": 20.4293,
+        "traced_peaks_bytes": [
+          9186008,
+          9186008,
+          9186008
+        ],
+        "output_sha256": "1121902a28e3b4938d5dbd9dbe5b1cc687e0423237cb0b1eb56587279af3ed1c"
+      },
+      "attention_kv1": {
+        "times_ms": [
+          24.0134,
+          25.7409,
+          22.5548,
+          24.7206,
+          19.5713,
+          22.5072,
+          27.8701,
+          23.0701,
+          16.4254
+        ],
+        "median_ms": 23.0701,
+        "traced_peaks_bytes": [
+          9087656,
+          9087656,
+          9087656
+        ],
+        "output_sha256": "d55624f2fa397713e17cea972f4f15cd8b30e99dbf538eef23c4679be5ba5e78"
+      },
+      "forward_step": {
+        "times_ms": [
+          8.4503,
+          9.8936,
+          9.1367,
+          9.4249,
+          13.3891,
+          11.6216,
+          15.5932,
+          12.6991,
+          11.1893
+        ],
+        "median_ms": 11.1893,
+        "traced_peaks_bytes": [
+          5120492,
+          5120492,
+          5120492
+        ],
+        "output_sha256": "bfd6f5bc935cc814a531c180fc58f9de752bdf7ff8c2b2a561e74b251df564b6"
+      },
+      "generate_8": {
+        "times_ms": [
+          26.8813,
+          28.6755,
+          36.2318,
+          26.4035,
+          18.4613,
+          28.5866,
+          33.1613,
+          20.7656,
+          26.4514
+        ],
+        "median_ms": 26.8813,
+        "traced_peaks_bytes": [
+          5124192,
+          5124192,
+          5124192
+        ],
+        "output_sha256": "57743991a11940a9ca3ef6d36660ecd6f933fa64a34ef8e0c6b1041e58543c1a"
+      },
+      "last_logit_error": 4.76837158203125e-07,
+      "full_top1": 6017,
+      "generation": [
+        6017,
+        1309,
+        1755,
+        3307,
+        8109,
+        4175,
+        1659,
+        5924
+      ],
+      "torch": "2.9.1+cpu",
+      "torch_max_error": 7.152557373046875e-07,
+      "torch_logits_storage_bytes": 32768,
+      "torch_logits_row_bytes": 32768,
+      "torch_generate_8": {
+        "times_ms": [
+          7.2277,
+          5.384,
+          16.4475,
+          10.1196,
+          6.6502,
+          7.8282,
+          6.1099,
+          9.4292,
+          6.0622
+        ],
+        "median_ms": 7.2277,
+        "traced_peaks_bytes": [
+          5797,
+          5856,
+          5856
+        ],
+        "output_sha256": "57743991a11940a9ca3ef6d36660ecd6f933fa64a34ef8e0c6b1041e58543c1a"
+      }
+    }
+  ]
+}

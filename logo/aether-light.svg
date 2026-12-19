@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 112 24" class="brand-lockup" role="img" aria-label="Aether Runtime" focusable="false">
+<g>
+<path d="M10.7 2h2.5L4.3 22H1.3z" fill="#141416">
+</path>
+<path d="M10.7 2h2.5L22.7 22h-3z" fill="#141416">
+</path>
+<path d="M5.3 13.2h5.9v2.4H5.3z" fill="#b73408">
+</path>
+<path d="M12.8 13.2h5.9v2.4h-5.9z" fill="#b73408">
+</path>
+</g>
+<g transform="translate(30 0)" fill="none" stroke="#141416" stroke-width="2.65" stroke-linecap="square" stroke-linejoin="miter">
+<path d="M1 20 5.4 4h1.8L11 20M2.8 13.5h6.4" transform="translate(0 0)">
+</path>
+<path d="M11 4H1v16h10M1 12h7.5" transform="translate(13.75 0)">
+</path>
+<path d="M.5 4h10M5.5 4v16" transform="translate(27.5 0)">
+</path>
+<path d="M1 4v16M11 4v16M1 12h10" transform="translate(41.25 0)">
+</path>
+<path d="M11 4H1v16h10M1 12h7.5" transform="translate(55 0)">
+</path>
+<path d="M1 20V4h5.8c2.8 0 4 1.5 4 4s-1.2 4-4 4H1m5.4 0 4.8 8" transform="translate(68.75 0)">
+</path>
+</g>
+</svg>

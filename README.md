@@ -1,9 +1,9 @@
 <p align="center">
-  <a href="https://github.com/iamkaleemsajjad-hue/Aether">
+  <a href="https://aethercompiler.vercel.app/">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="logo/logo_dark.png">
-      <source media="(prefers-color-scheme: light)" srcset="logo/logo_light.png">
-      <img alt="Aether Runtime Logo" src="logo/logo.png" width="380" style="max-width: 100%;">
+      <source media="(prefers-color-scheme: dark)" srcset="logo/aether-dark.svg">
+      <source media="(prefers-color-scheme: light)" srcset="logo/aether-light.svg">
+      <img alt="Aether Runtime Logo" src="logo/aether-light.svg" width="336" style="max-width: 100%;">
     </picture>
   </a>
 </p>
@@ -25,13 +25,13 @@
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg?style=flat-square" alt="License: Apache 2.0"></a>
   <a href="pyproject.toml"><img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python 3.10+"></a>
-  <a href="benchmark/results/BENCHMARK_RESULTS.md"><img src="https://img.shields.io/badge/Peak_Throughput-1%2C562_tok%2Fs-orange?style=flat-square&logo=speedtest&logoColor=white" alt="Peak Throughput"></a>
-  <a href="benchmark/results/BENCHMARK_RESULTS.md"><img src="https://img.shields.io/badge/vs_Transformers-3.2x_Faster-brightgreen?style=flat-square" alt="vs Transformers"></a>
+  <a href="benchmark/results/BENCHMARK_RESULTS.md"><img src="https://img.shields.io/badge/GPTNeo_B16-1%2C563_tok%2Fs-orange?style=flat-square&logo=speedtest&logoColor=white" alt="GPT-Neo batch 16 aggregate throughput"></a>
+  <a href="benchmark/results/BENCHMARK_RESULTS.md"><img src="https://img.shields.io/badge/GPTNeo_B16_vs_Transformers-3.19x-brightgreen?style=flat-square" alt="GPT-Neo batch 16 versus Transformers"></a>
   <a href="hardware_validation_matrix.json"><img src="https://img.shields.io/badge/Hardware-NVIDIA_%7C_AMD_%7C_Apple_%7C_CPU-purple?style=flat-square" alt="Hardware"></a>
 </p>
 
 <p align="center">
-  <a href="#multi-engine-benchmark-results--aether-vs-competitor-engines">📊 <b>Benchmark Results</b></a> &bull;
+  <a href="#benchmark-evidence">📊 <b>Benchmark Results</b></a> &bull;
   <a href="#quick-start">⚡ <b>Quick Start</b></a> &bull;
   <a href="#4-stage-compiler-pipeline">⚙️ <b>Architecture</b></a> &bull;
   <a href="#supported-hardware-targets">🖥️ <b>Hardware Targets</b></a> &bull;
@@ -75,173 +75,75 @@ legacy artifacts without waiving recorded failures. The real tiny run matched
 16/16 greedy IDs per executor; larger-model and ONNX/accelerator admission remain
 open. See [the gate, costs and current verification](docs/mission-numerical-admission.md).
 
-## Multi-Engine Benchmark Results — Aether vs Competitor Engines
+## Benchmark evidence
 
-For a MacBook with approximately 16 GB RAM, see the
-[Aether vs ONNX Runtime / Qwen3-8B benchmark runbook](docs/benchmark-macbook.md).
-It includes batch/token sweeps, reports and graphs, plus the current Aether CPU
-memory and batching limits: the 8B native path cannot fit a 16 GB Mac.
-The T4 results below describe a different run.
+**What was measured.** The [executed Kaggle notebook](benchmark/results/benchmark_results.ipynb)
+records Aether **1.2.8a0**, PyTorch **2.10.0+cu128** and Transformers **5.0.0**.
+The host had two Tesla T4s. Each isolated worker could see **one T4** and used
+two pinned CPU threads. Requests used greedy decoding, FP16 compute, three
+warmups and ten measured calls per setting. The tables describe that September
+2026 run. The current checkout has different compilation and validation costs.
 
-> **Hardware Testbed:** **2× NVIDIA Tesla T4 (14.6 GiB VRAM each)** · Intel Xeon @ 2.00 GHz · **FP16 Native Tensor-Core Execution** · Linux 6.12 · Kaggle Environment  
-> **Software Stack:** Aether Runtime v1.3.0 vs HuggingFace Transformers v5.0.0 (PyTorch 2.10.0 eager) vs PyTorch Native Decode Loop  
-> **Suite Version:** 2.0.0 (Strict per-engine process isolation, identical model commits, greedy evaluation, CUDA edge synchronization)  
-> 
-> 🔗 **Access Full Benchmark Results & Artifacts:**
-> - 📊 **[Interactive Kaggle Notebook (with all cell executions & 31 charts)](benchmark/results/benchmark_results.ipynb)**
-> - 📑 **[Comprehensive Markdown Benchmark Report (1,349 lines)](benchmark/results/BENCHMARK_RESULTS.md)**
-> - 🚀 **[Kaggle Benchmark Runbook & Reproduction Guide](docs/benchmark-kaggle.md)**
+**Single requests.** Each row uses a 256-token prompt and 128 output tokens.
+Rates include prefill. Within each triple the order is Aether, the manual
+PyTorch loop, then Transformers `generate`.
 
----
+| Checkpoint | Aether tok/s | PyTorch loop tok/s | Transformers tok/s | Time to first token (ms) | GPU reserved (GiB) |
+|---|---:|---:|---:|---:|---:|
+| SmolLM2-135M-Instruct | 46.18 | 27.32 | 27.06 | 52 / 40 / 43 | 0.633 / 0.318 / 0.295 |
+| Qwen3-0.6B | 48.21 | 21.93 | 23.01 | 50 / 50 / 50 | 2.277 / 1.576 / 1.502 |
+| GPTNeo350M-Instruct-SFT | 110.77 | 40.06 | 41.27 | 22 / 26 / 28 | 1.143 / 0.863 / 0.836 |
 
-### Executive Highlights — Aether Wins Across the Entire Field
+**Batching.** At batch 16, GPT-Neo reached **1,562.72 aggregate tok/s** or
+**97.67 tok/s per request**. The manual loop reached 476.01 aggregate tok/s
+and Transformers reached 489.17. The narrowest advantage was Qwen3 at batch
+16, with 273.35 versus 241.03 tok/s for Transformers. Across 27 matched
+settings, the median Aether throughput ratio was 2.04× against the manual
+loop and 1.94× against Transformers. These ratios describe these three
+models on this machine.
 
-| Performance Dimension | Aether Result | Competitor Comparison | Margin / Speedup | Evidence from Suite |
-|---|---|---|---|---|
-| **Overall Win Rate** | **100% (54 / 54)** | Transformers: 26% (14/54) · PyTorch Native: 0% (0/54) | **Undefeated across all 27 measured cells** | 0 losses, 0 ties across the full matrix |
-| **Median Advantage** | **+94.2% vs HF** | PyTorch Native: **+104.3%** | **~2x faster median throughput across all models** | Pairwise anti-symmetric matrix |
-| **Peak Throughput** | **1,562.72 tok/s** | Transformers: 489.17 tok/s · PyTorch Native: 476.01 tok/s | **3.19x faster (+219.5% margin)** | GPTNeo350M @ Batch 16 |
-| **Batch 1 (Interactive)** | **Swept #1, #2, #3** | GPTNeo: **110.77 tok/s** · Qwen3: **48.21 tok/s** · SmolLM2: **46.18 tok/s** | **Up to 2.68x faster at Batch 1** | Aether took all top 3 spots in the field |
-| **Time-to-First-Token (TTFT)** | **0.022s (22 ms)** | Transformers: 28 ms · PyTorch Native: 26 ms | **21% faster TTFT** (Prompt tok/s: **21,016.21**) | SummerSigh/GPTNeo350M-Instruct-SFT |
-| **Single-Request Latency** | **1.156s** | Transformers: 3.102s · PyTorch Native: 3.195s | **62.7% lower latency (1.95s saved per request)** | GPTNeo350M Batch 1 (p256 / o128) |
-| **Inter-Token Latency (TPOT)** | **9.00 ms** | Transformers: 24.22 ms · PyTorch Native: 24.96 ms | **2.7x faster per generated token** | Sub-10ms token generation loop |
-| **Cold Start (Fresh Process)** | **Swept #1, #2, #3** | GPTNeo: **1.415s** · SmolLM2: **2.974s** · Qwen3: **2.999s** | **All <3.0s** (Competitors take 3.65s – 6.78s) | First unwarmed inference in fresh process |
-| **Lowest Peak Host Memory** | **1.615 GiB** | PyTorch Native: 1.677 GiB · Transformers: 1.766 GiB | **Lowest host memory footprint** | SmolLM2-135M-Instruct |
+**Trade-offs.** Both baselines use Hugging Face model classes. The manual
+loop drives the model and KV cache directly. The other calls `generate`.
+Aether loads a compiled AEG and runs its own schedule, using PyTorch operators
+on the measured GPU path. It reserved more GPU memory in all three rows and
+took longer to deliver SmolLM2’s first token. Peak process RSS was a median
+21.8% higher across the 54 pairwise comparisons. The three 64-token greedy
+probes matched decoded text, with Aether IDs reconstructed from text.
+Those probes cannot establish general quality parity. Equal compute dtype
+also leaves room for differences in weight rounding.
 
----
+### Memory work on W
 
-### Overall Standings & Pairwise Head-to-Head
+The dense CPU path now processes prefill attention in query tiles, shares
+existing KV heads, reuses the NumPy softmax output, and projects only the
+last position for generation. Full-logit calls still return every position.
+Torch keeps compact final logits and releases prefill temporaries earlier.
+The changes leave weight formats and KV precision intact.
 
-Every engine was scored identically by the same measurement harness across the exact same model revisions and prompt sequences:
+On a deterministic FP32 CPU fixture with 512 positions, eight query heads
+and two KV heads, traced peak attention allocations fell from **41.01 to
+8.76 MiB**. For 256 positions and an 8,192-token vocabulary, Torch retained
+**32 KiB** for the final row, down from **8 MiB**. All eight greedy tokens
+matched. The test measures specific allocations on CPU. A fresh T4 comparison
+is needed to quantify device-wide savings.
 
-| Rank | Engine | % of Best (Median) | W / L / T | Win Rate | Median Diff vs Field | Cells Measured | Pairings Evaluated |
-|:---:|---|:---:|:---:|:---:|:---:|:---:|:---:|
-| 🥇 | **`aether`** | **100%** | **54 / 0 / 0** | **100%** | **+99.2%** | 27 | 54 / 54 |
-| 🥈 | `transformers` | 51% | 14 / 27 / 13 | 26% | -6.7% | 27 | 54 / 54 |
-| 🥉 | `pytorch_native` | 49% | 0 / 40 / 14 | 0% | -8.7% | 27 | 54 / 54 |
+A two-layer Jamba test also removed unused placeholder matrices. Per-layer
+storage fell from 9,792 to 4,960 bytes on each tested executor. The same
+artifact returned identical logits within each executor across the change.
+This preserves the tested behavior, including any pre-existing differences
+from a source model. The family support grades below still apply.
 
-#### Pairwise Matrix (Median % Advantage of Row Engine over Column Engine)
+The [hosted pass audit](https://github.com/iamkaleemsajjad-hue/Aether/actions/runs/50458244244)
+rebuilt 36 cases and exercised 25 single-pass retries on untrained fixtures.
+All 25 kept graph and file contents stable, up from 15. Some passes correctly
+skipped unsupported inputs. Approximate cache passes still changed outputs.
 
-| Engine | vs `aether` | vs `pytorch_native` | vs `transformers` |
-|---|:---:|:---:|:---:|
-| **`aether`** | — | **+104.3%** | **+94.2%** |
-| `pytorch_native` | -51.0% | — | -2.0% |
-| `transformers` | -48.5% | +2.0% | — |
-
----
-
-### Visual Benchmark Comparisons — 3 Engines across 3 Architectures
-
-The charts below illustrate empirical measurements extracted directly from the comprehensive benchmark suite across all three architectures (`SmolLM2-135M`, `GPTNeo-350M`, `Qwen3-0.6B`) executed under strictly identical conditions on 2× NVIDIA Tesla T4 GPUs (FP16 Native Tensor-Core Execution).
-
-#### 1. Output Tokens Per Second (Throughput) — 3 Engines across 3 Models
-
-![Output Tokens Per Second Comparison](benchmark/results/cross_engine_throughput_comparison.png)
-
-*Comparison of output tokens per second across all 3 evaluated models: **Single-Request Interactive Throughput** (Batch 1, prompt=256, output=128, left panel) and **Peak Batched Serving Throughput** (Batch 16, prompt=256, output=128, right panel). Aether delivers **1.71x to 2.68x** (+70.7% to +168.4%) higher single-stream throughput and scales up to **1,562.72 tok/s** at Batch 16.*
-
-#### 2. End-to-End Single-Request Latency (Not TTFT) — 3 Engines across 3 Models
-
-![End-to-End Latency Comparison](benchmark/results/cross_engine_latency_comparison.png)
-
-*Single-request end-to-end latency (seconds per request for 128 generated tokens; **▼ lower is better**). This measures full decode request completion time—distinct from Time-To-First-Token (TTFT)—where Aether decisively outperforms the field across all three architectures, cutting latency by **41.4% to 62.7%** and saving **1.95s to 2.91s per request** compared to HuggingFace Transformers and PyTorch Native.*
-
----
-
-### Model-by-Model Results with Exact Empirical Evidence
-
-#### 1. SummerSigh/GPTNeo350M-Instruct-SFT (456M Params)
-
-> **Decisive Wins**: Peak throughput reached **1,562.72 tok/s** (+219.5% margin over Transformers). Single-user Batch 1 throughput reached **110.77 tok/s** (2.68x faster than Transformers at 41.27 tok/s) with a **62.7% reduction in end-to-end latency** (1.156s vs 3.102s). TTFT dropped to **22 ms** with prefill throughput exceeding **21,016 prompt tok/s**.
-
-##### Throughput & Scaling Across Batch Sizes (Prompt: 256, Output: 128)
-
-| Batch Size | Aether (tok/s) | Transformers (tok/s) | PyTorch Native (tok/s) | Aether vs HF Speedup | Aether vs PyTorch Speedup | Scaling Efficiency |
-|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| **b1** | **110.77** | 41.27 | 40.06 | **2.68x (+168.4%)** | **2.77x (+176.5%)** | 100% |
-| **b2** | **206.79** | 83.82 | 81.90 | **2.47x (+146.7%)** | **2.52x (+152.5%)** | 93% |
-| **b4** | **447.40** | 165.86 | 161.17 | **2.70x (+169.7%)** | **2.78x (+177.6%)** | 101% |
-| **b8** | **849.21** | 303.24 | 295.32 | **2.80x (+180.0%)** | **2.88x (+187.6%)** | 96% |
-| **b16** | **1,562.72** | 489.17 | 476.01 | **3.19x (+219.5%)** | **3.28x (+228.3%)** | 88% |
-
-##### Prompt & Output Length Sweeps at Batch 1
-
-| Prompt Tokens | Output Tokens | Aether (tok/s) | Aether Latency | HF (tok/s) | HF Latency | PyTorch Native (tok/s) | Aether Margin |
-|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| 32 | 128 | **112.92** | **1.134s** | 39.60 | 3.232s | 40.04 | **+185.1% (2.85x)** |
-| 256 | 32 | **102.20** | **0.313s** | 40.88 | 0.783s | 39.22 | **+150.0% (2.50x)** |
-| 256 | 128 | **110.77** | **1.156s** | 41.27 | 3.102s | 40.06 | **+168.4% (2.68x)** |
-| 256 | 512 | **116.76** | **4.385s** | 41.05 | 12.473s | 40.42 | **+184.5% (2.84x)** |
-| 1024 | 128 | **116.15** | **1.102s** | 39.78 | 3.218s | 39.19 | **+192.0% (2.92x)** |
-
----
-
-#### 2. Qwen/Qwen3-0.6B (752M Params — RoPE + Per-Head Q/K Norm)
-
-> **Decisive Wins**: Batch 1 throughput achieved **48.21 tok/s** (more than double Transformers' 23.01 tok/s, a **+109.5% margin**). Request latency dropped from 5.56s to **2.65s (52.3% lower)**. Inter-token latency improved from 43.42 ms down to **20.63 ms/token**. First-call cold start took only **2.99s** compared to Transformers' 6.14s.
-
-##### Throughput & Scaling Across Batch Sizes (Prompt: 256, Output: 128)
-
-| Batch Size | Aether (tok/s) | Transformers (tok/s) | PyTorch Native (tok/s) | Aether vs HF Speedup | Aether vs PyTorch Speedup |
-|:---:|:---:|:---:|:---:|:---:|:---:|
-| **b1** | **48.21** | 23.01 | 21.93 | **2.10x (+109.5%)** | **2.20x (+119.8%)** |
-| **b2** | **82.63** | 44.86 | 43.39 | **1.84x (+84.2%)** | **1.90x (+90.4%)** |
-| **b4** | **165.54** | 88.96 | 85.60 | **1.86x (+86.1%)** | **1.93x (+93.4%)** |
-| **b8** | **234.55** | 171.74 | 165.88 | **1.37x (+36.6%)** | **1.41x (+41.4%)** |
-| **b16** | **273.35** | 241.03 | 239.23 | **1.13x (+13.4%)** | **1.14x (+14.3%)** |
-
-##### Prompt & Output Length Sweeps at Batch 1
-
-| Prompt Tokens | Output Tokens | Aether (tok/s) | Aether Latency | HF (tok/s) | HF Latency | PyTorch Native (tok/s) | Aether Margin |
-|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| 32 | 128 | **48.34** | **2.648s** | 22.53 | 5.681s | 21.89 | **+114.6% (2.15x)** |
-| 256 | 32 | **44.30** | **0.722s** | 22.81 | 1.403s | 21.69 | **+94.2% (1.94x)** |
-| 256 | 128 | **48.21** | **2.655s** | 23.01 | 5.563s | 21.93 | **+109.5% (2.10x)** |
-| 256 | 512 | **50.37** | **10.164s** | 22.49 | 22.766s | 22.22 | **+124.0% (2.24x)** |
-| 1024 | 128 | **46.10** | **2.777s** | 22.11 | 5.788s | 21.52 | **+108.5% (2.09x)** |
-
----
-
-#### 3. HuggingFaceTB/SmolLM2-135M-Instruct (135M Params)
-
-> **Decisive Wins**: Smooth scaling from **46.18 tok/s** at Batch 1 to **674.99 tok/s** at Batch 16 (+63.4% margin over Transformers). Interactive latency improved from 4.73s to **2.77s (41.4% faster)**. Peak host resident memory was only **1.615 GiB** (lowest of any engine). Prompt processing speed reached **8,905.61 prompt tok/s** (+44.2% faster prefill).
-
-##### Throughput & Scaling Across Batch Sizes (Prompt: 256, Output: 128)
-
-| Batch Size | Aether (tok/s) | Transformers (tok/s) | PyTorch Native (tok/s) | Aether vs HF Speedup | Aether vs PyTorch Speedup |
-|:---:|:---:|:---:|:---:|:---:|:---:|
-| **b1** | **46.18** | 27.06 | 27.32 | **1.71x (+70.6%)** | **1.69x (+69.1%)** |
-| **b2** | **85.74** | 52.91 | 52.90 | **1.62x (+62.0%)** | **1.62x (+62.1%)** |
-| **b4** | **178.19** | 105.85 | 105.23 | **1.68x (+68.3%)** | **1.69x (+69.3%)** |
-| **b8** | **355.94** | 210.49 | 208.09 | **1.69x (+69.1%)** | **1.71x (+71.0%)** |
-| **b16** | **674.99** | 413.00 | 410.20 | **1.63x (+63.4%)** | **1.65x (+64.6%)** |
-
-##### Prompt & Output Length Sweeps at Batch 1
-
-| Prompt Tokens | Output Tokens | Aether (tok/s) | Aether Latency | HF (tok/s) | HF Latency | PyTorch Native (tok/s) | Aether Margin |
-|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| 32 | 128 | **44.93** | **2.849s** | 27.24 | 4.700s | 27.30 | **+65.0% (1.65x)** |
-| 256 | 32 | **42.75** | **0.749s** | 27.16 | 1.178s | 26.62 | **+57.4% (1.57x)** |
-| 256 | 128 | **46.18** | **2.772s** | 27.06 | 4.729s | 27.32 | **+70.6% (1.71x)** |
-| 256 | 512 | **48.07** | **10.651s** | 27.05 | 18.927s | 27.45 | **+77.7% (1.78x)** |
-| 1024 | 128 | **46.94** | **2.727s** | 26.59 | 4.814s | 27.00 | **+76.6% (1.77x)** |
-
----
-
-### Interpreting the recorded benchmark
-
-These results describe the recorded T4 workload and backend configuration.
-Compilation prepares graph and weight layouts, but does not universally remove
-Python or framework dispatch. Native C++ CPU kernels are optional; Torch paths
-still execute through the installed framework. Cache layouts and operator fusion
-depend on the selected execution engine.
-
-For the recorded SmolLM2-135M request, a 7.0-second compilation and 1.96-second
-generation-time difference imply amortization after about four identical
-requests. This calculation does not establish a speedup for other prompts,
-models, precision policies or hardware.
-
-> 💡 **View the complete suite run, raw measurements, and all 31 charts in [`benchmark/results/benchmark_results.ipynb`](benchmark/results/benchmark_results.ipynb) and [`benchmark/results/BENCHMARK_RESULTS.md`](benchmark/results/BENCHMARK_RESULTS.md).**
+- [Compiler retry and numerical results](docs/measurements/pass-retries-2026-12.json)
+- [Hybrid layer storage](docs/measurements/hybrid-storage-2026-12.json) and [measurement script](tools/measure_hybrid_storage.py)
+- [Research report and methods (Word)](docs/Aether-inference-study.docx)
+- [Recomputed notebook tables](docs/measurements/kaggle-2026-09-audit.json) and [extraction script](tools/audit_kaggle_results.py)
+- [Paired CPU samples](docs/measurements/prefill-memory-2026-12.json) and [measurement script](tools/measure_memory_paths.py)
+- [Kaggle runbook](docs/benchmark-kaggle.md) and [archived benchmark report](benchmark/results/BENCHMARK_RESULTS.md)
 
 ---
 
@@ -438,7 +340,7 @@ roofline model does not contain, and for small-model decode it is the binding on
 t_stage = max( FLOPs/(theta_flops*u) , bytes/theta_bw , n_ops*t_dispatch )
 ```
 
-Aether measures Qwen3-0.6B at 41.96 tok/s on one T4 — 23.8 ms/token. The two-roof model
+A separate placement experiment measured Qwen3-0.6B at 41.96 tok/s on one T4 — 23.8 ms/token. The two-roof model
 predicts 3.75 ms and therefore *recommends sharding*. The model was never near its
 bandwidth roof, and TP roughly doubles the host op count: predicted 53 ms, measured ~2×
 slower. The third roof is what makes the planner get this right, and it also produces the

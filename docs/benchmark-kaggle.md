@@ -23,15 +23,21 @@ In the right-hand panel of your Kaggle notebook:
 
 ## Cell 1 — Clone and Install Aether from Source
 
-Run this cell to clone the latest code from `main` and install Aether in editable mode directly from the cloned repository.
+Record the exact source revision before installing. This example pins the
+runtime build on W that includes both the prefill and hybrid storage changes.
+For a new comparison, substitute the full
+commit under test and use a fresh output directory for each build. The
+historical September notebook cloned a moving branch. Its exact checkout
+cannot be inferred from the notebook upload commit.
 
 ```python
 # Clone the repository
-!git clone https://github.com/iamkaleemsajjad-hue/Aether.git /kaggle/working/aether
+!git clone --branch W https://github.com/iamkaleemsajjad-hue/Aether.git /kaggle/working/aether
 %cd /kaggle/working/aether
 
-# Install Aether from source in editable mode with PyTorch extra
-!pip install -q -e ".[pytorch]"
+!git checkout --detach 412737c73dc380b0022b6806226319e057bbeb42
+!git rev-parse HEAD
+!pip install -q -e ".[transformers-frontend,benchmark]"
 
 # Install benchmark measurement dependencies (telemetry, plotting, formatting)
 !pip install -q -r benchmark/requirements.txt
@@ -111,8 +117,20 @@ Runs all models across the complete parameter sweep matrix:
 %cd /kaggle/working/aether
 
 !python benchmark.py \
+    --engines aether,pytorch_native,transformers --devices 1 --threads 2 \
+    --precision fp16 --batch-sizes 1,2,4,8,16 --prompt-tokens 32,256,1024 \
+    --output-tokens 32,128,512 --warmup-iters 3 --measure-iters 10 --seed 1234 \
     --output-dir /kaggle/working/benchmark_results
+!pip freeze > /kaggle/working/benchmark_results/environment.txt
 ```
+
+Record the GPU UUID, power state and other device users before and after each
+run. Check the per-model revisions, resolved attention backend, artifact weight
+index, tokenizer IDs, actual output lengths and cache flags. Archive the raw
+JSON, logs and exact command. Compare sampled RSS, peak allocated, reserved
+and post-warmup incremental device bytes separately. Repeat in reverse order
+on the same physical device. Compare raw generated IDs and teacher-forced
+logits separately before interpreting a speedup as quality preserving.
 
 ---
 
