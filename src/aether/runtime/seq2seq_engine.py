@@ -71,6 +71,7 @@ class Seq2SeqExecutionEngine:
         ffn_type: str = "ReLU",
         tie_word_embeddings: bool = True,
         relative_attention_num_buckets: int = 32,
+        relative_attention_max_distance: int = 128,
     ) -> None:
         self.embedding = np.ascontiguousarray(embedding, dtype=np.float32)
         self.encoder_layers = encoder_layers
@@ -84,6 +85,9 @@ class Seq2SeqExecutionEngine:
         self.ffn_type = str(ffn_type).lower()
         self.tie_word_embeddings = bool(tie_word_embeddings)
         self.relative_attention_num_buckets = max(0, int(relative_attention_num_buckets))
+        self.relative_attention_max_distance = int(relative_attention_max_distance)
+        if self.relative_attention_max_distance <= self.relative_attention_num_buckets // 2:
+            raise ValueError("T5 maximum distance must exceed the exact bucket range")
         if self.num_heads <= 0 or self.head_dim <= 0:
             raise ValueError("seq2seq attention dimensions must be positive")
         if self.embedding.ndim != 2 or self.embedding.shape[1] != self.hidden_size:
@@ -125,7 +129,7 @@ class Seq2SeqExecutionEngine:
         is_small = relative < max_exact
         large = max_exact + (
             np.log(np.maximum(relative, max_exact) / max_exact)
-            / np.log(max(2.0, 128.0 / max_exact))
+            / np.log(self.relative_attention_max_distance / max_exact)
             * max(1, half - max_exact)
         ).astype(np.int64)
         result += np.where(is_small, relative, np.minimum(large, half - 1))
@@ -139,10 +143,9 @@ class Seq2SeqExecutionEngine:
         qh = q.reshape(q.shape[0], self.num_heads, self.head_dim).transpose(1, 0, 2)
         kh = k.reshape(k.shape[0], self.num_heads, self.head_dim).transpose(1, 0, 2)
         vh = v.reshape(v.shape[0], self.num_heads, self.head_dim).transpose(1, 0, 2)
-        scores = np.einsum("hqd,hkd->hqk", qh, kh) / np.sqrt(self.head_dim)
-        allowed = np.ones((query_positions.size, key_positions.size), dtype=bool)
-        if not bidirectional:
-            allowed = key_positions[None, :] <= query_positions[:, None]
+        # T5 incorporates the scale into its trained Q projection. Its first
+        # block's relative bias is shared by the remaining blocks in the stack.
+        scores = np.einsum("hqd,hkd->hqk", qh, kh)
         if relative_bias is not None and relative_bias.ndim == 2:
             buckets = self._relative_bucket(
                 key_positions[None, :] - query_positions[:, None], bidirectional
@@ -154,9 +157,10 @@ class Seq2SeqExecutionEngine:
                 selected[valid] = relative_bias[buckets[valid], head]
                 bias[head] = selected
             scores += bias
-        scores = np.where(allowed[None, :, :], scores, -np.inf)
+        if not bidirectional:
+            np.copyto(scores, -np.inf, where=key_positions[None, :] > query_positions[:, None])
         scores -= np.max(scores, axis=-1, keepdims=True)
-        probabilities = np.exp(scores)
+        probabilities = np.exp(scores, out=scores)
         probabilities /= np.maximum(probabilities.sum(axis=-1, keepdims=True), 1e-12)
         context = np.einsum("hqk,hkd->hqd", probabilities, vh)
         return context.transpose(1, 0, 2).reshape(q.shape[0], -1)
@@ -193,7 +197,7 @@ class Seq2SeqExecutionEngine:
             context = self._attention(
                 self._linear(normed, layer.q), self._linear(normed, layer.k), self._linear(normed, layer.v),
                 query_positions=positions, key_positions=positions,
-                relative_bias=layer.relative_bias, bidirectional=True,
+                relative_bias=self.encoder_layers[0].relative_bias, bidirectional=True,
             )
             hidden = hidden + self._linear(context, layer.o)
             hidden = hidden + self._ffn(self._norm(hidden, layer.norm2), layer)
@@ -211,7 +215,7 @@ class Seq2SeqExecutionEngine:
             context = self._attention(
                 self._linear(normed, layer.self_q), self._linear(normed, layer.self_k), self._linear(normed, layer.self_v),
                 query_positions=positions, key_positions=positions,
-                relative_bias=layer.relative_bias, bidirectional=False,
+                relative_bias=self.decoder_layers[0].relative_bias, bidirectional=False,
             )
             hidden = hidden + self._linear(context, layer.self_o)
             normed = self._norm(hidden, layer.cross_norm)

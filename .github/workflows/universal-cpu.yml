@@ -26,7 +26,7 @@ jobs:
           python -m pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
           python -m pip install -e ".[formats,transformers-frontend]" transformers==4.57.3 numpy==1.26.4 huggingface-hub==0.36.0
       - name: Compile exact snapshots and measure isolated workloads
-        run: python -m benchmark.universal_cpu ${{ matrix.model }} "$RUNNER_TEMP/paired" "$RUNNER_TEMP/evidence" --baseline-only
+        run: python -m benchmark.universal_cpu ${{ matrix.model }} "$RUNNER_TEMP/paired" "$RUNNER_TEMP/evidence"
         env:
           HF_HUB_DISABLE_XET: '1'
           OMP_NUM_THREADS: '2'

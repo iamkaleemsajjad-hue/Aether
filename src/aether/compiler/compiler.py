@@ -381,8 +381,9 @@ def _verify_weight_accounting(
             "position_embedding",
             "token_type_embedding",
             "embedding_norm",
-            "pooler",
         }
+        if architecture.family != "electra_family":
+            required.add("pooler")
         encoder_layer_tensors = (
             "q_proj", "k_proj", "v_proj", "o_proj",
             "attention_norm", "intermediate_proj", "output_proj", "output_norm",

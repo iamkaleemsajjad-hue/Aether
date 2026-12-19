@@ -1154,6 +1154,11 @@ class ModelArchitecture:
     integrity verification instead of silently ignoring an opaque payload.
     """
 
+    encoder_position_padding_idx: int | None = None
+    """RoBERTa positions count non-padding IDs starting at padding_idx + 1."""
+    relative_attention_max_distance: int = 128
+    """T5 saturation distance, omitted when equal to the original default."""
+
     def __post_init__(self) -> None:
         """Auto-compute derived fields."""
         if self.head_dim is None:
@@ -1270,6 +1275,10 @@ class ModelArchitecture:
             payload["original_context_length"] = self.original_context_length
         if self.ssm_runtime_parameters is not None:
             payload["ssm_runtime_parameters"] = dict(self.ssm_runtime_parameters)
+        if self.encoder_position_padding_idx is not None:
+            payload["encoder_position_padding_idx"] = self.encoder_position_padding_idx
+        if self.relative_attention_max_distance != 128:
+            payload["relative_attention_max_distance"] = self.relative_attention_max_distance
         return payload
 
     @staticmethod
@@ -1286,6 +1295,8 @@ class ModelArchitecture:
             decoder_layers=data.get("decoder_layers"),
             tie_word_embeddings=bool(data.get("tie_word_embeddings", True)),
             relative_attention_num_buckets=int(data.get("relative_attention_num_buckets", 32)),
+            relative_attention_max_distance=int(data.get("relative_attention_max_distance", 128)),
+            encoder_position_padding_idx=data.get("encoder_position_padding_idx"),
             hidden_size=data["hidden_size"],
             num_attention_heads=data["num_attention_heads"],
             num_kv_heads=data.get("num_kv_heads"),

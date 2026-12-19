@@ -523,6 +523,14 @@ class CPUExecutionEngine:
         self.weights = weights
         self.num_heads = num_heads
         self.num_kv_heads = num_kv_heads or num_heads
+        # GPT-Neo declares an unscaled, learned-position GELU decoder. Lower
+        # the integral power only for this contract, never the erf/GeGLU path.
+        self.gelu_cubic_products = (
+            weights.gelu_approximate and str(weights.ffn_type).lower() == "gelu"
+            and weights.attention_scale == 1.0 and weights.position_embedding is not None
+            and bool(weights.attention_layers)
+            and all(layer.up_proj is None and not layer.experts for layer in weights.layers)
+        )
         if num_heads % self.num_kv_heads != 0:
             msg = (
                 f"num_heads ({num_heads}) must be divisible by "
@@ -1227,6 +1235,18 @@ class CPUExecutionEngine:
         """
         arr = np.asarray(x, dtype=np.float32)
         if self.weights.gelu_approximate:
+            if getattr(self, "gelu_cubic_products", False) and arr.size >= 256:
+                # Transformers NewGELUActivation: x^3 is an integral power.
+                # Same tanh polynomial, different last-bit rounding from powf.
+                # Two private arrays; x may alias a packed projection.
+                work = np.multiply(arr, arr)
+                np.multiply(work, arr, out=work)
+                np.multiply(work, np.float32(0.044715), out=work)
+                np.add(arr, work, out=work)
+                np.multiply(work, np.float32(0.7978845608028654), out=work)
+                np.tanh(work, out=work)
+                np.add(work, np.float32(1.0), out=work)
+                return np.multiply(np.float32(0.5) * arr, work, out=work)
             return (0.5 * arr * (1.0 + np.tanh(
                 np.sqrt(2.0 / np.pi) * (arr + 0.044715 * arr**3)
             ))).astype(np.float32)
@@ -1558,7 +1578,10 @@ class CPUExecutionEngine:
         if uses_rope:
             self._ensure_rope_capacity(past + seq_len)
 
-        hidden = self.weights.embedding[ids].astype(np.float32)
+        # Advanced indexing already owns a private result. Position metadata
+        # is identical for all layers, even when prior cache rows are sparse.
+        hidden = self.weights.embedding[ids].astype(np.float32, copy=False)
+        step_positions = np.arange(past, past + seq_len, dtype=np.int64)
         if self.weights.embedding_scale is not None:
             # Gemma multiplies embeddings by sqrt(hidden_size); Granite uses an
             # explicit embedding_multiplier.  Both are part of the model.
@@ -1643,12 +1666,11 @@ class CPUExecutionEngine:
                     index,
                     k,
                     v,
-                    positions=np.arange(past, past + seq_len, dtype=np.int64),
+                    positions=step_positions,
                     update_length=False,
                 )
             # ── Attention computation ──
-            # For decode (seq_len == 1) with no sparse attention plan: use the
-            # native FlashAttention-2 kernel — O(seq*d) memory, no QKᵀ buffer.
+            # Eligible one-row decode uses the native streaming CPU kernel.
             if (
                 seq_len == 1
                 and self.sparse_attention_plan is None
@@ -1674,7 +1696,7 @@ class CPUExecutionEngine:
                     values,
                     causal_offset=past,
                     key_positions=key_positions,
-                    query_positions=np.arange(past, past + seq_len, dtype=np.int64),
+                    query_positions=step_positions,
                     window_size=attention_window,
                     scale=attention_scale,
                 )
@@ -2051,7 +2073,7 @@ class CPUExecutionEngine:
         Returns:
             The generated token ids, excluding the prompt.
         """
-        generated, _cache = self.generate_with_cache(
+        return list(self.generate_iter(
             prompt_ids,
             max_tokens=max_tokens,
             temperature=temperature,
@@ -2063,8 +2085,7 @@ class CPUExecutionEngine:
             ttt_slots=ttt_slots,
             adapter_id=adapter_id,
             peagle_engine=peagle_engine,
-        )
-        return generated
+        ))
 
     def generate_with_cache(
         self,
@@ -2145,12 +2166,16 @@ class CPUExecutionEngine:
         stops = stop_token_set(eos_token_id)
         ids = np.ascontiguousarray(prompt_ids, dtype=np.int64).reshape(-1)
         rng = np.random.default_rng(seed)
+        # A returned or supplied cache must still consume the last token.
+        # Side-effectful adapters retain their original call sequence.
+        finish_cache = (cache is not None or cache_callback is not None
+                        or ttt_slots is not None or peagle_engine is not None)
         if cache is None:
             if ids.size == 0:
                 raise ValueError("generate_iter() requires prompt tokens for a new cache")
             cache = KVCache(num_layers=self.weights.num_layers)
             # Bound speculative reservation when callers request very long outputs.
-            cache.reserve(int(ids.size) + min(128, max(0, int(max_tokens))))
+            cache.reserve(int(ids.size) + min(128, max(0, int(max_tokens) - int(not finish_cache))))
         if ids.size:
             logits, cache = self.forward(
                 ids, cache, ttt_slots=ttt_slots, adapter_id=adapter_id, last_only=True
@@ -2215,8 +2240,9 @@ class CPUExecutionEngine:
                     self._speculative_stats["cycles"] += 1
                     continue
 
-            next_logits = np.asarray(logits[-1], dtype=np.float32).copy()
+            next_logits = np.asarray(logits[-1], dtype=np.float32)
             if grammar_session is not None:
+                next_logits = next_logits.copy()
                 mask = grammar_session.get_token_mask()
                 if len(mask) * 8 < next_logits.size:
                     raise ValueError("Grammar FSM vocabulary is smaller than model vocabulary")
@@ -2236,7 +2262,7 @@ class CPUExecutionEngine:
             context_tokens.append(next_token)
             if grammar_session is not None and getattr(grammar_session, "is_accepting", lambda: False)():
                 break
-            if next_token in stops:
+            if next_token in stops or (generated_count >= max_tokens and not finish_cache):
                 break
             logits, cache = self.forward(
                 np.array([next_token], dtype=np.int64), cache, ttt_slots=ttt_slots, adapter_id=adapter_id

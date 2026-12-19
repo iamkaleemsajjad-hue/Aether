@@ -73,18 +73,21 @@ def test_the_first_token_costs_exactly_one_forward_pass() -> None:
 
 
 def test_the_whole_generation_still_costs_one_pass_per_token() -> None:
-    """Latency was moved, not work: the pass count per token is unchanged."""
+    """A stateless stream needs one prompt pass and N - 1 token passes."""
     pytest.importorskip("torch")
     engine = _engine()
     passes = _count_forward_passes(engine)
 
     tokens = list(engine.generate_iter(PROMPT, max_tokens=8, temperature=0.0))
 
-    # One prompt pass plus one per decode step.  This prompt reaches the budget
-    # without emitting a stop token, so every step runs.
     assert len(tokens) == 8
-    assert len(passes) == 1 + len(tokens)
+    assert len(passes) == len(tokens)
     assert all(size == 1 for size, _ in passes[1:])
+    passes.clear()
+    continued, cache = engine.generate_with_cache(PROMPT, max_tokens=8, temperature=0.0)
+    assert continued == tokens
+    assert len(passes) == 1 + len(tokens)
+    assert cache.length == len(PROMPT) + len(tokens)
 
 
 def test_stopping_early_does_not_pay_for_a_step_whose_rows_are_discarded() -> None:

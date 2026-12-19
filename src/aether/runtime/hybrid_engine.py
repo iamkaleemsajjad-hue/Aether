@@ -311,6 +311,7 @@ class HybridExecutionEngine:
         if max_tokens < 1:
             raise ValueError("max_tokens must be positive")
         prompt = np.asarray(prompt_ids, dtype=np.int64).reshape(-1)
+        finish_cache = cache is not None or cache_callback is not None
         if prompt.size:
             logits, cache = self.forward(prompt, cache, last_only=True)
             next_logits = logits[-1]
@@ -319,10 +320,10 @@ class HybridExecutionEngine:
         else:
             raise ValueError("generation requires prompt ids or a populated cache")
         rng = np.random.default_rng(seed)
-        for _ in range(int(max_tokens)):
+        for step in range(int(max_tokens)):
             token = self._sample(next_logits, temperature, top_k, top_p, rng)
             yield token
-            if token in stops:
+            if token in stops or (not finish_cache and step + 1 == int(max_tokens)):
                 break
             _, cache = self.forward(np.asarray([token], dtype=np.int64), cache)
             next_logits = cache.last_logits

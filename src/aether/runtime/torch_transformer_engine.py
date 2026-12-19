@@ -36,7 +36,7 @@ class TorchEncoderAEGEngine:
         self.token_type_embedding = self._tensor(self.weights.token_type_embedding)
         self.embedding_norm = self._tensor(self.weights.embedding_norm)
         self.embedding_norm_bias = self._optional(self.weights.embedding_norm_bias)
-        self.pooler = self._tensor(self.weights.pooler)
+        self.pooler = self._optional(self.weights.pooler)
         self.pooler_bias = self._optional(self.weights.pooler_bias)
         self.layers: list[dict[str, Any | None]] = []
         for index, layer in enumerate(self.weights.layers):
@@ -48,7 +48,7 @@ class TorchEncoderAEGEngine:
                     "intermediate_proj", "output_proj", "output_norm",
                 )
             } | {
-                f"{name}_bias": self._optional(getattr(layer, f"{name}_bias", None), layer_device)
+                f"{name}_bias": self._optional(getattr(layer, f"{name.removesuffix('_proj')}_bias", None), layer_device)
                 for name in (
                     "q_proj", "k_proj", "v_proj", "o_proj", "intermediate_proj",
                     "output_proj", "attention_norm", "output_norm",
@@ -97,9 +97,18 @@ class TorchEncoderAEGEngine:
                 raise ValueError("token_type_ids contain an invalid segment id")
         if sequence > self.position_embedding.shape[0]:
             raise ValueError("sequence length exceeds the compiled position embedding table")
-        positions = self.position_embedding[:sequence].unsqueeze(0)
+        pad = self.weights.position_padding_idx
+        if pad is None:
+            positions = self.position_embedding[:sequence].unsqueeze(0)
+        else:
+            nonpad = ids != pad
+            indices = nonpad.cumsum(dim=1) * nonpad + pad
+            if int(indices.max()) >= self.position_embedding.shape[0]:
+                raise ValueError("encoder position exceeds the compiled position table")
+            positions = self.position_embedding[indices]
         hidden = self.embedding.index_select(0, ids.reshape(-1)).reshape(batch, sequence, -1)
-        hidden = hidden + positions + self.token_type_embedding.index_select(0, types.reshape(-1)).reshape(batch, sequence, -1)
+        hidden += self.token_type_embedding.index_select(0, types.reshape(-1)).reshape(batch, sequence, -1)
+        hidden += positions
         with torch.no_grad():
             hidden = self._norm(hidden, self.embedding_norm, self.embedding_norm_bias)
             for index, layer in enumerate(self.layers):
@@ -114,12 +123,16 @@ class TorchEncoderAEGEngine:
                 attention = self._linear(attended, layer["o_proj"], layer["o_proj_bias"])
                 hidden = self._norm(hidden + attention, layer["attention_norm"], layer["attention_norm_bias"])
                 intermediate = self._linear(hidden, layer["intermediate_proj"], layer["intermediate_proj_bias"])
-                intermediate = 0.5 * intermediate * (1.0 + torch.tanh(np.sqrt(2.0 / np.pi) * (intermediate + 0.044715 * intermediate.pow(3))))
+                intermediate = torch.nn.functional.gelu(
+                    intermediate, approximate="tanh" if self.weights.gelu_approximate else "none"
+                )
                 output = self._linear(intermediate, layer["output_proj"], layer["output_proj_bias"])
                 hidden = self._norm(hidden + output, layer["output_norm"], layer["output_norm_bias"])
         return (hidden.to(self.device) * mask.to(self.device)[:, :, None]).float().cpu().numpy()
 
     def pooled(self, input_ids: Any, attention_mask: Any | None = None, token_type_ids: Any | None = None) -> np.ndarray:
+        if self.pooler is None:
+            raise ValueError("This encoder has no trained pooler. Use encode() for token representations.")
         hidden = self.encode(input_ids, attention_mask, token_type_ids)
         value = self.torch.as_tensor(hidden[:, 0, :], device=self.device)
         with self.torch.no_grad():
@@ -152,6 +165,7 @@ class TorchSeq2SeqAEGEngine:
         self.ffn_type = str(source_engine.ffn_type).lower()
         self.tie_word_embeddings = bool(source_engine.tie_word_embeddings)
         self.relative_attention_num_buckets = int(source_engine.relative_attention_num_buckets)
+        self.relative_attention_max_distance = int(source_engine.relative_attention_max_distance)
         all_layers = list(source_engine.encoder_layers) + list(source_engine.decoder_layers)
         self.layer_devices = [self.devices[index % len(self.devices)] for index in range(len(all_layers))]
         self.encoder_layers = [self._convert_layer(layer, self.layer_devices[index]) for index, layer in enumerate(source_engine.encoder_layers)]
@@ -191,7 +205,7 @@ class TorchSeq2SeqAEGEngine:
         is_small = relative < max_exact
         large = max_exact + (
             self.torch.log(self.torch.maximum(relative, self.torch.tensor(max_exact, device=relative.device, dtype=relative.dtype)) / max_exact)
-            / np.log(max(2.0, 128.0 / max_exact)) * max(1, half - max_exact)
+            / np.log(self.relative_attention_max_distance / max_exact) * max(1, half - max_exact)
         ).to(self.torch.long)
         return result + self.torch.where(is_small, relative, self.torch.minimum(large, torch_full_like(self.torch, half - 1, relative)))
 
@@ -200,22 +214,14 @@ class TorchSeq2SeqAEGEngine:
         qh = q.reshape(q.shape[0], self.num_heads, self.head_dim).transpose(0, 1)
         kh = k.reshape(k.shape[0], self.num_heads, self.head_dim).transpose(0, 1)
         vh = v.reshape(v.shape[0], self.num_heads, self.head_dim).transpose(0, 1)
-        scores = torch.matmul(qh, kh.transpose(-1, -2)) / np.sqrt(self.head_dim)
+        scores = torch.matmul(qh, kh.transpose(-1, -2))
         query_positions = query_positions.to(q.device)
         key_positions = key_positions.to(q.device)
-        allowed = torch.ones((query_positions.numel(), key_positions.numel()), dtype=torch.bool, device=q.device)
         if not bidirectional:
-            allowed = key_positions[None, :] <= query_positions[:, None]
+            scores.masked_fill_(key_positions[None, :] > query_positions[:, None], -torch.inf)
         if relative_bias is not None and relative_bias.ndim == 2:
             buckets = self._relative_bucket(key_positions[None, :] - query_positions[:, None], bidirectional)
-            bias = torch.zeros((self.num_heads, query_positions.numel(), key_positions.numel()), device=q.device)
-            valid = buckets < relative_bias.shape[0]
-            for head in range(min(self.num_heads, int(relative_bias.shape[1]))):
-                selected = torch.zeros_like(buckets, dtype=torch.float32)
-                selected = torch.where(valid, relative_bias[buckets.clamp(min=0), head], selected)
-                bias[head] = selected
-            scores = scores + bias
-        scores = scores.masked_fill(~allowed[None, :, :], -torch.inf)
+            scores.add_(relative_bias.to(q.device)[buckets].permute(2, 0, 1))
         context = torch.matmul(torch.softmax(scores, dim=-1), vh)
         return context.transpose(0, 1).reshape(q.shape[0], -1)
 
@@ -240,7 +246,7 @@ class TorchSeq2SeqAEGEngine:
         for index, layer in enumerate(self.encoder_layers):
             hidden = hidden.to(self.layer_devices[index])
             normed = self._norm(hidden, layer["norm1"])
-            context = self._attention(self._linear(normed, layer["q"]), self._linear(normed, layer["k"]), self._linear(normed, layer["v"]), positions, positions, layer.get("relative_bias"), True)
+            context = self._attention(self._linear(normed, layer["q"]), self._linear(normed, layer["k"]), self._linear(normed, layer["v"]), positions, positions, self.encoder_layers[0].get("relative_bias"), True)
             hidden = hidden + self._linear(context, layer["o"])
             hidden = hidden + self._ffn(self._norm(hidden, layer["norm2"]), layer)
         return self._norm(hidden.to(self.device), self.encoder_final_norm)
@@ -254,7 +260,7 @@ class TorchSeq2SeqAEGEngine:
             hidden = hidden.to(self.layer_devices[decoder_offset + index])
             encoder_hidden = encoder_hidden.to(hidden.device)
             normed = self._norm(hidden, layer["self_norm"])
-            context = self._attention(self._linear(normed, layer["self_q"]), self._linear(normed, layer["self_k"]), self._linear(normed, layer["self_v"]), positions, positions, layer.get("relative_bias"), False)
+            context = self._attention(self._linear(normed, layer["self_q"]), self._linear(normed, layer["self_k"]), self._linear(normed, layer["self_v"]), positions, positions, self.decoder_layers[0].get("relative_bias"), False)
             hidden = hidden + self._linear(context, layer["self_o"])
             normed = self._norm(hidden, layer["cross_norm"])
             cross = self._attention(self._linear(normed, layer["cross_q"]), self._linear(encoder_hidden, layer["cross_k"]), self._linear(encoder_hidden, layer["cross_v"]), positions, encoder_positions, None, True)

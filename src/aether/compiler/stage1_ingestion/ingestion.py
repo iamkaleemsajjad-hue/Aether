@@ -2219,27 +2219,30 @@ class IngestionPipeline:
             prev_node = ffn_ln_node
 
         # ── Pooler (CLS token extraction for sentence-level tasks / SBERT) ──
-        pooler_node = AEGGraphNode(
-            id="pooler",
-            node_type=AEGGraphNodeType.OPERATION,
-            name="pooler",
-            op_type="pooler",
-            inputs=[prev_node.id],
-            attributes={"hidden_size": h, "pool_type": "cls", "activation": "tanh"},
-        )
-        graph.add_node(pooler_node)
-        graph.add_edge(AEGGraphEdge(source=prev_node.id, target=pooler_node.id))
+        pooled = architecture.family != "electra_family"
+        if pooled:
+            pooler_node = AEGGraphNode(
+                id="pooler",
+                node_type=AEGGraphNodeType.OPERATION,
+                name="pooler",
+                op_type="pooler",
+                inputs=[prev_node.id],
+                attributes={"hidden_size": h, "pool_type": "cls", "activation": "tanh"},
+            )
+            graph.add_node(pooler_node)
+            graph.add_edge(AEGGraphEdge(source=prev_node.id, target=pooler_node.id))
+            prev_node = pooler_node
 
         # ── Output (sentence embedding or logits depending on task head) ──
         output_node = AEGGraphNode(
             id="output",
             node_type=AEGGraphNodeType.OUTPUT,
-            name="sentence_embedding",
+            name="sentence_embedding" if pooled else "token_representations",
             op_type="output",
-            inputs=[pooler_node.id],
+            inputs=[prev_node.id],
         )
         graph.add_node(output_node)
-        graph.add_edge(AEGGraphEdge(source=pooler_node.id, target=output_node.id))
+        graph.add_edge(AEGGraphEdge(source=prev_node.id, target=output_node.id))
 
         # Mark as encoder
         graph.set_metadata("is_encoder", True)

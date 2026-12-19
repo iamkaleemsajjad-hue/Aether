@@ -42,11 +42,13 @@ class EncoderModelWeights:
     position_embedding: np.ndarray
     token_type_embedding: np.ndarray
     embedding_norm: np.ndarray
-    pooler: np.ndarray
+    pooler: np.ndarray | None
     layers: list[EncoderLayerWeights]
     embedding_norm_bias: np.ndarray | None = None
     pooler_bias: np.ndarray | None = None
     norm_eps: float = 1e-12
+    position_padding_idx: int | None = None
+    gelu_approximate: bool = False
 
     @property
     def hidden_size(self) -> int:
@@ -65,8 +67,13 @@ class EncoderModelWeights:
             raise ValueError("token-type embedding shape does not match encoder hidden size")
         if self.embedding_norm.size != self.hidden_size:
             raise ValueError("embedding LayerNorm size does not match encoder hidden size")
-        if self.pooler.shape != (self.hidden_size, self.hidden_size):
+        if self.pooler is not None and self.pooler.shape != (self.hidden_size, self.hidden_size):
             raise ValueError("pooler matrix shape does not match encoder hidden size")
+        if self.position_padding_idx is not None and not (
+            isinstance(self.position_padding_idx, int)
+            and 0 <= self.position_padding_idx < min(self.vocab_size, self.position_embedding.shape[0])
+        ):
+            raise ValueError("invalid encoder position padding index")
         for index, layer in enumerate(self.layers):
             for name in ("q_proj", "k_proj", "v_proj", "o_proj"):
                 value = getattr(layer, name)
@@ -134,12 +141,17 @@ class EncoderExecutionEngine:
         if sequence > self.weights.position_embedding.shape[0]:
             raise ValueError("sequence length exceeds the compiled position embedding table")
 
-        positions = self.weights.position_embedding[np.arange(sequence)]
-        hidden = (
-            self.weights.embedding[ids]
-            + positions[None, :, :]
-            + self.weights.token_type_embedding[types]
-        )
+        pad = self.weights.position_padding_idx
+        if pad is None:
+            positions = self.weights.position_embedding[None, :sequence]
+        else:
+            nonpad = ids != pad
+            indices = np.cumsum(nonpad, axis=1) * nonpad + pad
+            if np.any(indices >= self.weights.position_embedding.shape[0]):
+                raise ValueError("encoder position exceeds the compiled position table")
+            positions = self.weights.position_embedding[indices]
+        hidden = self.weights.embedding[ids] + self.weights.token_type_embedding[types]
+        hidden += positions
         hidden = self._layer_norm(hidden, self.weights.embedding_norm, self.weights.embedding_norm_bias)
         for layer in self.weights.layers:
             q = self._linear(hidden, layer.q_proj, layer.q_bias).reshape(batch, sequence, self.num_heads, self.head_dim)
@@ -154,16 +166,20 @@ class EncoderExecutionEngine:
             attention_output = self._linear(attended, layer.o_proj, layer.o_bias)
             hidden = self._layer_norm(hidden + attention_output, layer.attention_norm, layer.attention_norm_bias)
             intermediate = self._linear(hidden, layer.intermediate_proj, layer.intermediate_bias)
-            # Exact GELU used by the BERT family (the tanh form is the
-            # approximation used by the original PyTorch implementation).
-            intermediate = 0.5 * intermediate * (
-                1.0 + np.tanh(np.sqrt(2.0 / np.pi) * (intermediate + 0.044715 * intermediate**3))
-            )
+            if self.weights.gelu_approximate:
+                intermediate = 0.5 * intermediate * (
+                    1.0 + np.tanh(np.sqrt(2.0 / np.pi) * (intermediate + 0.044715 * intermediate**3))
+                )
+            else:
+                from .cpu_engine import _erf
+                intermediate = 0.5 * intermediate * (1.0 + _erf(intermediate / np.float32(np.sqrt(2.0))))
             output = self._linear(intermediate, layer.output_proj, layer.output_bias)
             hidden = self._layer_norm(hidden + output, layer.output_norm, layer.output_norm_bias)
         return hidden * mask[:, :, None]
 
     def pooled(self, input_ids: Any, attention_mask: Any = None, token_type_ids: Any = None) -> np.ndarray:
+        if self.weights.pooler is None:
+            raise ValueError("This encoder has no trained pooler. Use encode() for token representations.")
         sequence = self.encode(input_ids, attention_mask, token_type_ids)
         pooled = self._linear(sequence[:, 0, :], self.weights.pooler, self.weights.pooler_bias)
         return np.tanh(pooled).astype(np.float32, copy=False)

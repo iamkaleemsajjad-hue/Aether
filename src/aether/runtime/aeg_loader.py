@@ -907,6 +907,7 @@ def _load_seq2seq_engine_from_package(package: Any, architecture: dict[str, Any]
         ffn_type=ffn_type,
         tie_word_embeddings=bool(architecture.get("tie_word_embeddings", True)),
         relative_attention_num_buckets=int(architecture.get("relative_attention_num_buckets", 32)),
+        relative_attention_max_distance=int(architecture.get("relative_attention_max_distance", 128)),
     )
 
 
@@ -971,7 +972,9 @@ def _load_encoder_engine_from_package(
         position_embedding=required("position_embedding"),
         token_type_embedding=required("token_type_embedding"),
         embedding_norm=required("embedding_norm"),
-        pooler=required("pooler"),
+        pooler=optional("pooler") if architecture.get("family") == "electra_family" else required("pooler"),
+        position_padding_idx=architecture.get("encoder_position_padding_idx"),
+        gelu_approximate=bool(architecture.get("gelu_approximate", False)),
         layers=layers,
         embedding_norm_bias=optional("embedding_norm_bias"),
         pooler_bias=optional("pooler_bias"),

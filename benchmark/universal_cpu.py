@@ -167,13 +167,18 @@ def execute(model, work, out, variant, rec, baseline):
             if k.startswith(("AVX", "FMA", "NEON"))
         }
 
-    def request(ids, n, *, stop_at_yield=False):
+    def request(ids, n, *, stop_at_yield=False, return_cache=False):
         start = time.perf_counter_ns()
         marks = []
         if source:
             tokens = adapter.generate(ids, n, 1)[0]
         else:
-            iterator = engine.generate_iter(np.asarray(ids), max_tokens=n, temperature=0.0)
+            iterator = engine.generate_iter(
+                np.asarray(ids),
+                max_tokens=n,
+                temperature=0.0,
+                cache_callback=(lambda _: None) if return_cache else None,
+            )
             tokens = []
             for token in itertools.islice(iterator, n) if stop_at_yield else iterator:
                 marks.append(time.perf_counter_ns())
@@ -209,6 +214,29 @@ def execute(model, work, out, variant, rec, baseline):
                 cell["profile"] = probe(engine, np.asarray(ids), n)
             if baseline and n == 8 and p == 32:
                 cell["stop_at_yield"] = [request(ids, n, stop_at_yield=True) for _ in range(5)]
+            if variant == "candidate" and (p, n) in SHAPES[:2]:
+                cell["ablations"] = {}
+                for knob in ["terminal"] + (["cubic"] if engine.gelu_cubic_products else []):
+                    attempts = []
+                    for disabled in (True, False, True):
+                        with patch.object(
+                            engine,
+                            "gelu_cubic_products",
+                            engine.gelu_cubic_products and not (knob == "cubic" and disabled),
+                        ):
+                            attempts.append(
+                                dict(
+                                    disabled=disabled,
+                                    products=engine.gelu_cubic_products,
+                                    samples=[
+                                        request(
+                                            ids, n, return_cache=knob == "terminal" and disabled
+                                        )
+                                        for _ in range(3)
+                                    ],
+                                )
+                            )
+                    cell["ablations"][knob] = attempts
             cell["status"] = "ok"
         except Exception:
             cell.update(status="failed", error=traceback.format_exc())
@@ -270,6 +298,8 @@ def evaluate(out, variants):
                 exact &= all(r["ids"] == expected[:1] for r in c["one"])
                 if "profile" in c:
                     exact &= c["profile"]["ids"] == expected
+                for trials in c.get("ablations", {}).values():
+                    exact &= all(s["ids"] == expected for trial in trials for s in trial["samples"])
                 if not exact:
                     issues.append(f"{v} {p}/{n}: sequence divergence")
                 elapsed = [r["ms"] for r in samples]

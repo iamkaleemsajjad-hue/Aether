@@ -2306,10 +2306,12 @@ class TorchAEGEngine:
         if max_tokens < 1:
             raise ValueError("max_tokens must be positive")
         ids = np.asarray(prompt_ids, dtype=np.int64).reshape(-1)
+        finish_cache = cache is not None or cache_callback is not None or temperature > 0
         if ids.size:
             # The final sequence length is known here, so the KV cache can be
             # sized once instead of doubling during decode.
-            reserve = int(ids.size) + int(max_tokens) + (0 if cache is None else int(cache.length))
+            reserve = (int(ids.size) + int(max_tokens) - int(not finish_cache)
+                       + (0 if cache is None else int(cache.length)))
             _, cache = self._forward_device(
                 ids, cache, validate_ids=True, reserve=reserve, logits="last"
             )
@@ -2320,12 +2322,13 @@ class TorchAEGEngine:
             raise ValueError("generation requires prompt ids or a populated cache")
         if grammar_session is None:
             yield from self._generate_pipelined(
-                cache, next_logits, max_tokens, temperature, top_k, top_p, eos_token_id
+                cache, next_logits, max_tokens, temperature, top_k, top_p, eos_token_id,
+                finish_cache=finish_cache,
             )
         else:
             yield from self._generate_constrained(
                 cache, next_logits, max_tokens, temperature, top_k, top_p,
-                eos_token_id, grammar_session,
+                eos_token_id, grammar_session, finish_cache=finish_cache,
             )
         if cache_callback is not None and cache is not None:
             cache_callback(cache)
@@ -2339,6 +2342,7 @@ class TorchAEGEngine:
         top_k: int,
         top_p: float,
         eos_token_id: int | None,
+        *, finish_cache: bool = True,
     ) -> Iterator[int]:
         """Decode with the host running one step ahead of the device.
 
@@ -2374,13 +2378,16 @@ class TorchAEGEngine:
             # step.  Same kernels, same count, same tokens — just not in an order
             # that pays for an overlap this device cannot provide.
             yield from self._generate_serially(
-                cache, next_logits, max_tokens, temperature, top_k, top_p, eos_token_id
+                cache, next_logits, max_tokens, temperature, top_k, top_p, eos_token_id,
+                finish_cache=finish_cache,
             )
             return
         token_device = self._sample_device(next_logits, temperature, top_k, top_p)
         handoff = self._begin_readback(token_device)
         stops = stop_token_set(eos_token_id)
-        for _ in range(int(max_tokens)):
+        for step in range(int(max_tokens)):
+            if not finish_cache and step + 1 == int(max_tokens):
+                break
             checkpoint = int(cache.length)
             _, cache = self._forward_device(
                 token_device.reshape(1), cache, logits="last"
@@ -2391,8 +2398,10 @@ class TorchAEGEngine:
             yield token
             if token in stops:
                 cache.length = checkpoint
-                break
+                return
             token_device, handoff = following, following_handoff
+        if not finish_cache:
+            yield self._finish_readback(handoff)
 
     def _generate_serially(
         self,
@@ -2403,6 +2412,7 @@ class TorchAEGEngine:
         top_k: int,
         top_p: float,
         eos_token_id: int | None,
+        *, finish_cache: bool = True,
     ) -> Iterator[int]:
         """Decode on a device that executes as it is called.
 
@@ -2415,11 +2425,11 @@ class TorchAEGEngine:
         """
         stops = stop_token_set(eos_token_id)
         logits = next_logits
-        for _ in range(int(max_tokens)):
+        for step in range(int(max_tokens)):
             token_device = self._sample_device(logits, temperature, top_k, top_p)
             token = int(token_device.item())
             yield token
-            if token in stops:
+            if token in stops or (not finish_cache and step + 1 == int(max_tokens)):
                 break
             _, cache = self._forward_device(
                 token_device.reshape(1), cache, logits="last"
@@ -2436,6 +2446,7 @@ class TorchAEGEngine:
         top_p: float,
         eos_token_id: int | None,
         grammar_session: Any,
+        *, finish_cache: bool = True,
     ) -> Iterator[int]:
         """Decode under a grammar FSM, which cannot run ahead.
 
@@ -2445,7 +2456,7 @@ class TorchAEGEngine:
         """
         torch = self.torch
         stops = stop_token_set(eos_token_id)
-        for _ in range(int(max_tokens)):
+        for step in range(int(max_tokens)):
             mask = grammar_session.get_token_mask()
             if len(mask) * 8 < int(next_logits.numel()):
                 raise ValueError("Grammar FSM vocabulary is smaller than model vocabulary")
@@ -2470,7 +2481,7 @@ class TorchAEGEngine:
             yield token
             if getattr(grammar_session, "is_accepting", lambda: False)():
                 break
-            if token in stops:
+            if token in stops or (not finish_cache and step + 1 == int(max_tokens)):
                 break
             _, cache = self._forward_device(
                 torch.tensor([token], dtype=torch.long, device=self.device),
@@ -3426,13 +3437,14 @@ class TorchHybridAEGEngine:
         if max_tokens < 1:
             raise ValueError("max_tokens must be positive")
         prompt = np.asarray(prompt_ids, dtype=np.int64).reshape(-1)
+        finish_cache = cache is not None or cache_callback is not None
         if prompt.size:
             next_logits, cache = self._advance(prompt, cache, all_logits=False)
         elif cache is not None and cache.last_logits is not None:
             next_logits = cache.last_logits
         else:
             raise ValueError("generation requires prompt ids or a populated cache")
-        for _ in range(int(max_tokens)):
+        for step in range(int(max_tokens)):
             if grammar_session is not None:
                 mask = grammar_session.get_token_mask()
                 if len(mask) * 8 < int(next_logits.numel()):
@@ -3452,7 +3464,7 @@ class TorchHybridAEGEngine:
             yield token
             if grammar_session is not None and getattr(grammar_session, "is_accepting", lambda: False)():
                 break
-            if token in stops:
+            if token in stops or (not finish_cache and step + 1 == int(max_tokens)):
                 break
             _, cache = self._advance(np.asarray([token], dtype=np.int64), cache, all_logits=False)
             next_logits = cache.last_logits

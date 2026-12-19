@@ -758,6 +758,8 @@ class ArchitectureDetector:
                 moe_layer_indices = list(range(first_dense, int(num_hidden_layers)))
         else:
             moe_layer_indices = None
+        if family == "electra_family" and int(config.get("embedding_size") or hidden_size) != int(hidden_size):
+            raise ValueError("ELECTRA embedding projection is unsupported when embedding_size differs from hidden_size")
         is_encoder = (
             family in ("bert_family", "roberta_family", "deberta_family", "electra_family", "albert_family")
         ) or bool(config.get("is_encoder") is True)
@@ -894,6 +896,14 @@ class ArchitectureDetector:
             decoder_layers=int(decoder_layers) if is_encoder_decoder else None,
             tie_word_embeddings=bool(config.get("tie_word_embeddings", True)),
             relative_attention_num_buckets=int(config.get("relative_attention_num_buckets", 32)),
+            relative_attention_max_distance=(
+                int(config.get("relative_attention_max_distance", 128))
+                if model_type in {"t5", "mt5", "byt5", "ul2"} else 128
+            ),
+            encoder_position_padding_idx=(
+                int(config.get("pad_token_id", 1))
+                if family == "roberta_family" and config.get("pad_token_id", 1) is not None else None
+            ),
             num_experts=num_experts,
             num_activated_experts=num_activated_experts,
             moe_layer_indices=moe_layer_indices,
