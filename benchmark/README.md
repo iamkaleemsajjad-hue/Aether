@@ -1,5 +1,9 @@
 # Aether Runtime vs Hugging Face Transformers — Benchmark
 
+For the December single-T4 experiment, start with the [forensic audit](../docs/gpu-research/Aether-Complete-Forensic-Audit.md).
+It links to the per-workload measurements, numerical failures, missing memory data
+and [recovery procedure for new experiments](../docs/gpu-research/Aether-Engineering-Changes.md#recovery-contract-for-future-experiments).
+
 For the **MacBook / Aether vs ONNX Runtime / Qwen3-8B only** workflow,
 use [`docs/benchmark-macbook.md`](../docs/benchmark-macbook.md). It includes source
 build commands, model preparation, isolated batch/token sweeps, and HTML/Markdown,
@@ -291,6 +295,67 @@ mistaken for a charter measurement.
 python benchmark/run_benchmark.py --models ./path/to/checkpoint \
     --prompt-tokens 16 --max-new-tokens 8 --measure-iters 2
 ```
+
+## CPU projection storage and ID replay
+
+To isolate the FP32 portable CPU executor, run the same dense AEG and request
+in separate processes with each checkout's `src` on `PYTHONPATH`. Supply
+`request.json` with two arrays of integers. Use the original prompt IDs in
+`prompt` and the eight greedy IDs from the matching checkpoint in `expected`.
+Keep the exact tokenizer, precision, and stopping policy fixed.
+
+```bash
+python -m benchmark.projection_study --aeg model.aeg --request request.json --out cpu-run.json --repeats 3
+```
+
+The command uses two Torch CPU threads. It stores the first request, repeated
+eight-token and one-token durations, generated IDs, projection storage and
+process memory at several stages. `separate_bytes` counts dense projection
+payloads held apart from their host arrays. It excludes activations, KV state
+and allocator overhead. Private committed bytes, where available, and resident
+memory describe different quantities. The script saves an ID mismatch and
+then exits with an error.
+
+Only use `--diagnostic` to study an explicitly uncertified research artifact.
+The replay alone cannot qualify a model for release. Omitting both `--aeg`
+and `--request` runs a synthetic fixture. Use a fresh output filename and
+cache for each trial. See the [CPU study](../docs/gpu-research/Aether-CPU-Projection-Study.md)
+for the separate full-vocabulary reference checks and their limits.
+
+## Compare the runtime across the family registry
+
+Use two local source trees with the same dependencies. The first directory
+passed to `--before` must contain the baseline `aether` package. The candidate
+defaults to this checkout's `src`. Run from the repository root on an AVX2
+CPU with the PyTorch and Transformers test dependencies installed.
+
+```bash
+python -m benchmark.paired_runtime prepare build/family-replay
+python -m benchmark.paired_runtime compare build/family-replay --before ../baseline/src --rounds 12
+python -m pytest -q tests/unit/test_execution_work.py tests/unit/test_request_buffers.py tests/unit/test_portable_execution_devices.py tests/tools/test_paired_runtime.py
+python -m pytest -q tests/unit/test_native_buffer_dispatch.py tests/unit/test_packed_decoder_views.py tests/unit/test_dispatch_roof.py
+```
+
+Use a fresh output directory for each experiment. Optionally add
+`--only llama mixtral t5` to `prepare` for a targeted run. The preparation
+step creates small, seeded, randomly initialized checkpoints and compiles
+each into a diagnostic FP32 AEG. It saves source hashes, artifact hashes,
+unsupported families and compilation errors in `fixtures.json`. The
+comparison runs two isolated Python processes with one CPU thread each.
+Both consume the same artifact. Only one request runs at a time.
+
+Inspect `paired.json` and the two worker logs. Each series contains two
+warmup calls per worker, then alternating first/second order, the raw times,
+output hashes, generated IDs where applicable and the median of paired
+baseline-time / candidate-time ratios. A ratio above one favors the
+candidate. `matched` requires matching outputs across the pair. It says
+nothing about trained quality or statistical significance. Use
+`python -m benchmark.architecture_matrix build/source-probe.json` separately
+to check the source model. Report unsupported, failed and incomplete cases.
+Real-device tests skip absent backends. The dispatch tests trace CPU
+operations and compare them with the placement model. Run the comparison
+again with fresh worker processes to see which gains repeat. See the
+[family results and limitations](../docs/gpu-research/Aether-Runtime-Portability.md).
 
 ## Further reading
 

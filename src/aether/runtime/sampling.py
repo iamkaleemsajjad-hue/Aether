@@ -23,6 +23,28 @@ class SamplingConfig:
             raise ValueError("top_p must be finite and in (0, 1]")
 
 
+def _grammar_mask(grammar_session: Any, size: int) -> np.ndarray:
+    """Expand the little-endian FSM bitset, ignoring bits past the vocabulary."""
+    mask = grammar_session.get_token_mask()
+    if len(mask) * 8 < size:
+        raise ValueError("Grammar FSM vocabulary is smaller than model vocabulary")
+    if isinstance(mask, (bytes, bytearray)):
+        packed = np.frombuffer(mask, dtype=np.uint8)
+    else:
+        packed = np.asarray(mask, dtype=np.uint8)
+    return np.unpackbits(packed, count=size, bitorder="little").view(np.bool_)
+
+
+def _mask_device_logits(logits: Any, grammar_session: Any, torch: Any, fill: float) -> Any:
+    """Validate the host mask before uploading it. Keep raw cache logits untouched."""
+    allowed = _grammar_mask(grammar_session, int(logits.numel()))
+    if not allowed.any():
+        raise ValueError("Grammar FSM has no valid next token")
+    np.logical_not(allowed, out=allowed)
+    blocked = torch.as_tensor(allowed, device=logits.device)
+    return logits.masked_fill(blocked, fill)
+
+
 def token_probabilities(logits: Any, config: SamplingConfig | None = None,
                         *, grammar_session: Any | None = None) -> np.ndarray:
     """Return the actual temperature/top-k/nucleus/grammar target distribution.
@@ -36,11 +58,7 @@ def token_probabilities(logits: Any, config: SamplingConfig | None = None,
     if not values.size or np.isnan(values).any() or np.isposinf(values).any():
         raise ValueError("sampling logits must be nonempty and contain no NaN or positive infinity")
     if grammar_session is not None:
-        mask = grammar_session.get_token_mask()
-        if len(mask) * 8 < values.size:
-            raise ValueError("Grammar FSM vocabulary is smaller than model vocabulary")
-        allowed = np.fromiter(((mask[i // 8] & (1 << (i % 8))) != 0 for i in range(values.size)),
-                              dtype=bool, count=values.size)
+        allowed = _grammar_mask(grammar_session, values.size)
         values[~allowed] = -np.inf
     if not np.isfinite(values).any():
         raise ValueError("sampling constraints permit no finite next-token logits")

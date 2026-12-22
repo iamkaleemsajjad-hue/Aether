@@ -309,9 +309,11 @@ def dequantize_tensor(qt: QuantizedTensor, *, copy: bool = True) -> np.ndarray:
     if isinstance(codec, PassthroughCodec):
         data = np.asarray(qt.data)
         if codec.name == "BF16" and data.dtype == np.uint16:
-            # Re-expand the stored high 16 bits into a full float32 pattern.
-            widened = (data.astype(np.uint32) << np.uint32(16)).view(np.float32)
-            return widened.reshape(qt.shape)
+            # Widening creates private storage. Shift in that allocation so a
+            # second FP32-sized buffer never coexists with the first.
+            widened = data.astype(np.uint32)
+            widened <<= np.uint32(16)
+            return widened.view(np.float32).reshape(qt.shape)
         return data.astype(np.float32, copy=copy).reshape(qt.shape)
 
     total_elements = qt.num_elements or int(np.prod(qt.shape))

@@ -29,6 +29,7 @@ from typing import Any
 import numpy as np
 
 from aether.parallelism.sharding import balanced_partition, capacity_weighted_partition
+from aether.runtime.routing import routed_inputs
 from aether.runtime.torch_engine import (
     BatchedKVCache,
     TorchAEGEngine,
@@ -496,6 +497,18 @@ class TorchTensorParallelAEGEngine(TorchAEGEngine):
                 output.index_copy_(0, positions, shard.index_select(0, local_ids).to(self.device))
         return output.reshape(*lead, self.embedding_hidden_size)
 
+    def _position_span(self, start: int, end: int) -> Any:
+        """Read a shared absolute-position range across ordered row shards."""
+        assert self.position_embedding is not None and self._position_ranges is not None
+        parts = []
+        for shard, (left, right) in zip(self.position_embedding, self._position_ranges, strict=True):
+            lo, hi = max(start, left), min(end, right)
+            if lo < hi:
+                parts.append(shard[lo - left:hi - left].to(self.device))
+        if not parts:
+            raise ValueError("learned position span lies outside the sharded table")
+        return parts[0] if len(parts) == 1 else self.torch.cat(parts, dim=0)
+
     def _position_lookup(self, positions: Any) -> Any:
         """Gather rows of a position-sharded learned table.
 
@@ -593,16 +606,17 @@ class TorchTensorParallelAEGEngine(TorchAEGEngine):
             routing = routing / routing.sum(dim=-1, keepdim=True)
         routing = routing.to(dtype=flat.dtype)
         output = self.torch.zeros_like(flat)
-        for expert_index, expert in enumerate(layer["experts"]):
-            rows, slots = self.torch.where(selected == expert_index)
-            if not rows.numel():
-                continue
-            source = flat.index_select(0, rows)
+        for expert, source, weight, rows in routed_inputs(
+            layer["experts"], selected, routing, flat, torch=self.torch,
+        ):
             gate = self._parallel_row_linear(source, expert["gate_proj"], expert["gate_proj_bias"])
             up = None if expert["up_proj"] is None else self._parallel_row_linear(source, expert["up_proj"], expert["up_proj_bias"])
             activated = self._activation(gate, up)
             value = self._parallel_column_linear(activated, expert["down_proj"], expert["down_proj_bias"])
-            output.index_add_(0, rows, value * routing[rows, slots].unsqueeze(-1))
+            if rows is None:
+                output.add_(value * weight)
+            else:
+                output.index_add_(0, rows, value * weight)
         return output.reshape(*lead, int(output.shape[-1])) if len(lead) > 1 else output
 
     def _forward_device(
@@ -683,27 +697,17 @@ class TorchTensorParallelAEGEngine(TorchAEGEngine):
                 else TorchKVCache([None] * self.num_layers, [None] * self.num_layers)
             )
         lead = tuple(ids.shape)
-        span = torch.arange(past, total, device=self.device, dtype=torch.long)
-        if batched:
-            # A row's position is its padded index minus its own pad count, so a
-            # short row is not rotated as though it began mid-sequence.
-            positions = (span.unsqueeze(0) - cache.pad_counts).clamp_(min=0)
-            key_positions = (
-                self._key_positions(total).unsqueeze(0) - cache.pad_counts
-            ).clamp_(min=0)
-            live_view = cache.live_view(total)
-        else:
-            positions = span
-            key_positions = self._key_positions(total)
-            live_view = None
+        positions, key_positions, live_view, contiguous_span = self._position_views(
+            cache, past, total, lead, batched,
+        )
         uses_rope = self.uses_rope
         if uses_rope:
             self._ensure_rope(total)
         # Rotation factors depend only on the positions and the rotary base, so
         # gather them once per step rather than twice per layer.
-        rope_global = self._rope_slice(positions, local=False) if uses_rope else None
+        rope_global = self._rope_slice(positions, local=False, span=contiguous_span) if uses_rope else None
         rope_local = (
-            self._rope_slice(positions, local=True)
+            self._rope_slice(positions, local=True, span=contiguous_span)
             if uses_rope and self._local_cos is not None
             else rope_global
         )
@@ -716,7 +720,12 @@ class TorchTensorParallelAEGEngine(TorchAEGEngine):
         if self.embedding_norm is not None:
             hidden = self._norm(hidden, self.embedding_norm, self.embedding_norm_bias)
         if self.position_embedding is not None:
-            hidden = hidden + self._position_lookup(positions)
+            absolute = (
+                self._position_span(past, total)
+                if contiguous_span is not None else self._position_lookup(positions)
+            )
+            hidden = hidden + absolute
+            del absolute
 
         with torch.inference_mode():
             for index, layer in enumerate(self.layers):

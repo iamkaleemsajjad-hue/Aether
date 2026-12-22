@@ -199,7 +199,8 @@ def _dequant_f16(raw: bytes) -> np.ndarray:
 def _dequant_bf16(raw: bytes) -> np.ndarray:
     u16 = np.frombuffer(raw, dtype=np.uint16)
     # BF16 → F32: zero-extend 16-bit to upper 16 bits of f32
-    u32 = u16.astype(np.uint32) << 16
+    u32 = u16.astype(np.uint32)
+    u32 <<= np.uint32(16)
     return u32.view(np.float32)
 
 

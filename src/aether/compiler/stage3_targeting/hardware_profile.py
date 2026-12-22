@@ -43,8 +43,7 @@ class HardwareProfile:
 
     flops_fp4: float = 0.0
     """TFLOP/s for FP4 tensor core operations (NVFP4/MXFP4).
-    Only non-zero on sm_100+ (Blackwell) and sm_120+ (Rubin) targets.
-    Research basis: NVIDIA Blackwell whitepaper 2024, Rubin R100 whitepaper 2026."""
+    Zero means unknown unless a device-specific estimate is available."""
 
     supports_fp8: bool = False
     """Whether this target supports native FP8."""
@@ -94,8 +93,7 @@ class HardwareProfile:
 
     nvlink_bandwidth_gb_s: float = 0.0
     """NVLink bandwidth in GB/s for all-reduce planning (Pass 6 parallelism).
-    0 for targets without NVLink. NVLink 5 = 1800 GB/s, NVLink 6 = 3600 GB/s.
-    Research basis: NVIDIA Rubin R100 whitepaper 2026, PRD §3.1."""
+    Zero for targets without a known interconnect rate."""
 
     tdp_watts: float = 0.0
     """Thermal Design Power in watts (for Pass 16 green energy profiling).
@@ -304,7 +302,7 @@ class HardwareProfile:
 #
 # Specification sources:
 #   v3.1 targets:  NVIDIA/AMD/Apple/Intel/Qualcomm official whitepapers.
-#   v4.0 targets:  NVIDIA Rubin R100 whitepaper (2026), MIPS S8200 datasheet (2026),
+#   v4.0 targets:  NVIDIA Blackwell Tuning Guide, MIPS S8200 datasheet (2026),
 #                  SiFive X160 product brief (2026), XuanTie C930 datasheet (2026),
 #                  AMD MI350X announcement (2026), Qualcomm Cloud AI 100 Ultra brief (2026).
 #   v5.0 targets:  NVIDIA GB300 NVL72 whitepaper (2026), AMD MI455X/Helios whitepaper Jul-2026,
@@ -407,30 +405,24 @@ _TARGET_PROFILES: dict[str, dict[str, Any]] = {
 
     # ── v4.0 NVIDIA ────────────────────────────────────────────────────────────
 
+    # NVIDIA Blackwell Tuning Guide. Compute capability identifies the
+    # ISA, not the capacity, bandwidth or power of a particular board.
     "cuda_sm120": {
-        "name": "NVIDIA Rubin R100 (sm_120)",
-        # Specs from NVIDIA Rubin R100 whitepaper, GTC 2026.
-        # Key advances over B200: 3rd-gen TE, inline TMA, NVLink 6, HBM4.
+        "name": "NVIDIA Blackwell (sm_120)",
         "compute_capability": "12.0",
-        "memory_gb": 288.0,       # 288 GB HBM4 per GPU
-        "memory_bandwidth_gb_s": 22000.0,  # 22 TB/s HBM4
-        "tensor_core_flops": 5000.0,       # ~5 PFLOPS FP8 estimated
-        "flops_fp4": 50000.0,     # 50 PFLOPS FP4 per Rubin R100 whitepaper
+        "memory_gb": 0.0,
+        "memory_bandwidth_gb_s": 0.0,
+        "tensor_core_flops": 0.0,
         "supports_fp8": True,
         "supports_fp4": True,
         "supports_bf16": True,
-        "supports_flash_attention": True,
-        "recommended_flash_attention": "flash_attention_4",
-        "max_shm_size_bytes": 524288,  # Estimated 512 KB per SM for Rubin
+        "recommended_flash_attention": "unvalidated",
+        "max_shm_size_bytes": 99 * 1024,
         "warp_size": 32,
-        "sm_count": 224,          # 224 SMs per Rubin R100 GPU
-        "nvlink_bandwidth_gb_s": 3600.0,   # NVLink 6: 3600 GB/s (2x NVLink 5)
-        "tdp_watts": 1200.0,      # Estimated based on HBM4 + SM scale
         "attributes": {
-            "inline_tma": True,       # PRD §3.1: inline TMA descriptor updates for MoE (15-20% dispatch overhead reduction)
-            "gen3_transformer_engine": True,  # 3rd-gen TE for adaptive NVFP4 compression
-            "nvlink_version": 6,
-            "hbm_generation": 4,
+            "profile_scope": "architecture_only",
+            "shared_memory_per_sm_bytes": 128 * 1024,
+            "max_resident_warps_per_sm": 48,
         },
     },
     "cuda_sm130": {
@@ -438,7 +430,7 @@ _TARGET_PROFILES: dict[str, dict[str, Any]] = {
         # Future-proofed placeholder per PRD §3. Dual Rubin cores.
         # Specs from NVIDIA Rubin Ultra 2027 roadmap announcement.
         "compute_capability": "13.0",
-        "memory_gb": 576.0,       # Estimated 2x Rubin R100 memory
+        "memory_gb": 576.0,       # Planning estimate only
         "memory_bandwidth_gb_s": 44000.0,  # Estimated 2x R100 bandwidth
         "tensor_core_flops": 10000.0,
         "flops_fp4": 100000.0,    # ~100 PFLOPS FP4 (dual-core)
@@ -449,7 +441,7 @@ _TARGET_PROFILES: dict[str, dict[str, Any]] = {
         "recommended_flash_attention": "flash_attention_4",
         "max_shm_size_bytes": 1048576,
         "warp_size": 32,
-        "sm_count": 448,          # Estimated 2x sm_120
+        "sm_count": 448,          # Planning estimate only
         "nvlink_bandwidth_gb_s": 7200.0,   # Estimated NVLink 7 or 2x NVLink 6
         "tdp_watts": 2400.0,
         "attributes": {

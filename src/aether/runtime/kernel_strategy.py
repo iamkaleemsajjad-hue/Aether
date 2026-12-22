@@ -17,30 +17,16 @@ The contract
 ------------
 1. Detect the backend and device.
 2. Look for a stored calibration for this ``(device, backend, shape class)``.
-3. If one exists, use it — no measurement, no benchmarking on the hot path.
+3. Recheck a saved alternative on the supplied probe without repeating timings.
 4. Otherwise run a *bounded* calibration: time each candidate, discard any whose
    output is not numerically equivalent to the reference, and store the winner.
 5. If the calibration budget or the environment makes measurement unsafe, keep the
    reference implementation and record that calibration was deferred.
 
-The reference implementation is always eligible and always correct, so a device with
-no calibration behaves exactly as it did before this module existed.  A candidate can
-only ever be selected by beating the reference on a real measurement *and* matching it
-numerically, which is what makes the mechanism safe to enable everywhere.
-
-Why the shape class and not the exact shape
--------------------------------------------
-Calibrating every ``(M, K, N)`` a model contains would run hundreds of probes at load
-time.  The flat-GEMM effect is dominated by ``M`` — the padded dimension — with a
-weaker dependence on the ``K×N`` magnitude, so the class is ``(phase, M bucket, K·N
-magnitude bucket, dtype, device)``.  One probe therefore covers every projection of a
-similar size in a phase, and a model's layers share it.
-
-References:
-  * Flat/thin GEMM in LLM decode: small ``M``, large ``K``/``N``, tile padding —
-    surveyed in the low-latency GEMM literature for both CUDA and ROCm.
-  * "Virtual padding" of the token dimension to a fixed tile, from production serving
-    systems that mix prefill and decode shapes in one kernel set.
+The reference is the fallback for an unmeasured shape. Repeated transformer
+blocks share measurements only at the same M, K and N. Power-of-two buckets
+remain diagnostic fields. Exact agreement on a finite probe is a screening
+test, never proof of model equivalence.
 """
 
 from __future__ import annotations
@@ -66,7 +52,7 @@ __all__ = [
     "calibration_enabled",
 ]
 
-CALIBRATION_VERSION = "aether_decode_strategy/1"
+CALIBRATION_VERSION = "aether_decode_strategy/3"
 """Bumped when a candidate's semantics change, so stale winners are not reused."""
 
 _REFERENCE = "linear"
@@ -76,15 +62,19 @@ Selected whenever calibration has not run, has been deferred, or found nothing
 faster. Naming it explicitly is what makes "uncalibrated" and "calibrated to the
 reference" distinguishable in the record."""
 
-_EQUIVALENCE_RTOL = 2e-2
-_EQUIVALENCE_ATOL = 2e-2
-"""Tolerance for accepting a candidate as numerically equivalent.
+# Cap temporary probe tensors, independent of available weight storage. An
+# allocator or GEMM library may require additional device-specific workspace.
+_PROBE_LIMIT_BYTES = 32 << 20
+_MAX_CHOICES = 256
 
-Deliberately loose in *relative* terms and tight in absolute: a candidate is allowed
-to reorder accumulation (which is what a different tile shape does) but not to change
-the result. The bound is checked against the reference on the same inputs, in the
-model's own dtype, so a half-precision candidate is judged at half-precision
-tolerance rather than being failed for being half precision."""
+
+def projection_workspace_bytes(rows: int, k: int, n: int, itemsize: int) -> int:
+    """Conservative live bytes for input, padding, results and finite checks."""
+    padded = ((rows + _PAD_TILE - 1) // _PAD_TILE) * _PAD_TILE
+    # During checking, hold a reference, a candidate, and the masks used
+    # by isfinite. The padded candidate may retain a larger backing tensor.
+    return (rows + padded) * k * itemsize + padded * n * (4 * itemsize + 4)
+
 
 _MAX_CANDIDATE_SECONDS = 0.75
 """Wall-clock ceiling for calibrating one shape class.
@@ -123,14 +113,7 @@ def _bucket(value: int) -> int:
 
 @dataclass(frozen=True)
 class ShapeClass:
-    """The class of projection a single strategy choice covers.
-
-    ``phase`` separates prefill from decode because they sit in different regimes:
-    prefill has a large ``M`` and behaves like a classical GEMM, decode has a thin one
-    and does not. Bucketing ``M`` by powers of two matches how a tile pads it, and
-    bucketing the weight magnitude keeps one probe covering a model's whole layer
-    stack instead of one probe per projection.
-    """
+    """Diagnostic buckets and exact geometry for a reusable decision."""
 
     phase: str
     rows: int
@@ -141,6 +124,7 @@ class ShapeClass:
 
     dtype: str
     device_kind: str
+    geometry: tuple[int, ...] = ()
 
     @classmethod
     def of(
@@ -153,18 +137,20 @@ class ShapeClass:
             weight_magnitude=_bucket(max(1, int(in_features) * int(out_features))),
             dtype=str(dtype),
             device_kind=str(device_kind),
+            geometry=(int(rows), int(in_features), int(out_features)),
         )
 
     @property
     def key(self) -> str:
         return (
             f"{CALIBRATION_VERSION}|{self.device_kind}|{self.phase}"
-            f"|m{self.rows}|w{self.weight_magnitude}|{self.dtype}"
+            f"|m{self.rows}|w{self.weight_magnitude}|{self.dtype}|{self.geometry}"
         )
 
     def to_dict(self) -> dict[str, Any]:
         return {
             "phase": self.phase,
+            "geometry": list(self.geometry),
             "rows_bucket": self.rows,
             "weight_magnitude_bucket": self.weight_magnitude,
             "dtype": self.dtype,
@@ -250,6 +236,19 @@ _CANDIDATES: "dict[str, Callable[[Any, Any, Any, Any | None], Any]]" = {
     "padded_rows": _padded_rows,
     "addmm": _addmm,
 }
+
+
+def _applicable(name: str, shape: ShapeClass) -> bool:
+    """Filter formulations before a cached decision or timing run can use them."""
+    if shape.device_kind == "cpu" and shape.dtype == "float32":
+        # Padding a CPU GEMV into a tiled GEMM does extra work and can change
+        # reduction order. A transposed multi-row GEMM also changes reductions
+        # on these backends. The probe is not a proof for arbitrary inputs.
+        if name == "padded_rows":
+            return False
+        if name == "transposed" and shape.rows > 1:
+            return False
+    return True
 
 
 @dataclass(frozen=True)
@@ -372,10 +371,8 @@ class StrategyCalibrator:
     def device_kind(self) -> str:
         """The class of hardware, not the individual card.
 
-        A strategy that wins on one Ampere card wins on another, so the calibration is
-        keyed by *architecture* where the backend exposes one and by device type
-        otherwise.  That is what lets a fleet share one calibration instead of measuring
-        per host.
+        The device signature and backend build scope persisted measurements.
+        Architecture alone cannot establish performance on another board.
 
         The vendor is part of the key rather than assumed from the device type.  PyTorch
         exposes AMD GPUs through ``torch.cuda``, so keying on ``device.type`` alone would
@@ -398,8 +395,8 @@ class StrategyCalibrator:
                 return f"cuda-sm{major}{minor}"
             if kind in ("xpu", "mps", "cpu"):
                 return kind
-        except Exception:  # noqa: BLE001 - identity is advisory, never fatal
-            pass
+        except Exception as exc:  # noqa: BLE001 - identity is advisory, never fatal
+            logger.debug("Device capability unavailable for strategy cache: %s", exc)
         return str(kind)
 
     # ── selection ─────────────────────────────────────────────────────────────
@@ -434,9 +431,13 @@ class StrategyCalibrator:
             phase=phase, rows=rows, in_features=in_features, out_features=out_features,
             dtype=str(dtype).replace("torch.", ""), device_kind=self.device_kind,
         )
+        if self.torch.are_deterministic_algorithms_enabled() or not calibration_enabled():
+            return StrategyChoice(shape=shape, source="disabled")
         cached = self._choices.get(shape.key)
         if cached is not None:
             return cached
+        if len(self._choices) >= _MAX_CHOICES:
+            return StrategyChoice(shape=shape, source="deferred", detail="shape limit")
         choice = self._resolve(shape, probe)
         self._choices[shape.key] = choice
         return choice
@@ -449,7 +450,9 @@ class StrategyCalibrator:
         if not calibration_enabled():
             return StrategyChoice(shape=shape, source="disabled")
         stored = self._load_persisted().get(shape.key)
-        if stored in _CANDIDATES:
+        if stored is not None and not _applicable(stored, shape):
+            stored = None
+        if stored == _REFERENCE or (probe is None and stored in _CANDIDATES):
             logger.debug("decode strategy for %s from calibration: %s", shape.key, stored)
             return StrategyChoice(shape=shape, name=stored, source="cached")
         if probe is None:
@@ -457,6 +460,33 @@ class StrategyCalibrator:
                 shape=shape, source="deferred", detail="no probe tensors available"
             )
         try:
+            itemsize = {"float16": 2, "bfloat16": 2, "float32": 4, "float64": 8}.get(shape.dtype)
+            if not itemsize or min(shape.geometry) <= 0:
+                return StrategyChoice(shape=shape, source="deferred", detail="unsupported probe")
+            estimate = projection_workspace_bytes(*shape.geometry, itemsize)
+            limit = _PROBE_LIMIT_BYTES
+            if self.device.type == "cuda":
+                # Query once on a cache miss, never once per layer or token.
+                free, _ = self.torch.cuda.mem_get_info(self.device)
+                limit = min(limit, free // 8)
+            if estimate > limit:
+                return StrategyChoice(
+                    shape=shape, source="deferred",
+                    detail=f"probe workspace {estimate} bytes exceeds {limit}",
+                )
+            if stored in _CANDIDATES:
+                # A different checkpoint can have identical dimensions. Recheck
+                # the saved winner on its actual representative weight without
+                # running the timing competition again.
+                with self.torch.inference_mode():
+                    x, weight, bias = probe()
+                    reference = _linear(self.torch, x, weight, bias)
+                    candidate = _CANDIDATES[stored](self.torch, x, weight, bias)
+                    if (self.torch.isfinite(reference).all().item()
+                            and self._equivalent(candidate, reference)):
+                        return StrategyChoice(shape=shape, name=stored, source="cached")
+                    return StrategyChoice(shape=shape, source="deferred",
+                                          detail="cached candidate failed numerical check")
             choice = self._measure(shape, probe)
         except Exception as exc:  # noqa: BLE001 - never let calibration break a load
             logger.debug("decode strategy calibration failed for %s: %s", shape.key, exc)
@@ -468,30 +498,20 @@ class StrategyCalibrator:
 
     # ── measurement ───────────────────────────────────────────────────────────
 
-    def _synchronize(self) -> None:
-        """Drain the device queue so a wall-clock reading describes real work.
-
-        Without this a launch-only measurement would rank the candidates by how
-        cheaply they *enqueue*, which is the opposite of the question being asked.
-
-        The barrier is looked up by device type rather than enumerated per vendor, so a
-        backend Aether has not seen before is still measured correctly instead of having
-        its launch cost mistaken for its execution cost.
-        """
-        torch = self.torch
+    def _synchronize(self) -> bool:
+        """Return False when asynchronous execution cannot be timed reliably."""
         kind = getattr(self.device, "type", "cpu")
         if kind == "cpu":
-            return
+            return True
         try:
             if kind == "cuda":
-                torch.cuda.synchronize(self.device)
-                return
-            namespace = getattr(torch, kind, None)
-            synchronize = getattr(namespace, "synchronize", None)
-            if synchronize is not None:
-                synchronize()
-        except Exception:  # noqa: BLE001 - a backend without a barrier needs none
-            pass
+                self.torch.cuda.synchronize(self.device)
+            else:
+                getattr(self.torch, kind).synchronize()
+        except Exception as exc:  # noqa: BLE001 - optional backend probe
+            logger.debug("Cannot synchronize %s for calibration: %s", kind, exc)
+            return False
+        return True
 
     def _measure(
         self,
@@ -509,12 +529,17 @@ class StrategyCalibrator:
             # and burn the whole budget on cold-start cost.
             for _ in range(_WARMUP):
                 _linear(torch, x, weight, bias)
-            self._synchronize()
-            reference = _linear(torch, x, weight, bias).detach().clone()
+            if not self._synchronize():
+                return StrategyChoice(shape=shape, source="deferred", detail="no timing barrier")
+            reference = _linear(torch, x, weight, bias).detach()
+            if not bool(torch.isfinite(reference).all()):
+                return StrategyChoice(shape=shape, source="deferred", detail="nonfinite reference")
             started = time.perf_counter()
 
             results: list[StrategyCandidate] = []
             for name, implementation in _CANDIDATES.items():
+                if not _applicable(name, shape):
+                    continue
                 if time.perf_counter() - started > self.budget_seconds:
                     # Out of budget with candidates left: the honest outcome is a
                     # deferral, not a winner picked from a partial field.
@@ -528,9 +553,9 @@ class StrategyCalibrator:
                 )
 
         eligible = [candidate for candidate in results if candidate.eligible]
-        if not eligible:
+        if not any(c.name == _REFERENCE for c in eligible):
             return StrategyChoice(
-                shape=shape, source="deferred", detail="no candidate was measurable",
+                shape=shape, source="deferred", detail="reference was not measurable",
                 candidates=tuple(results),
             )
         best = min(eligible, key=lambda candidate: candidate.seconds)
@@ -548,6 +573,11 @@ class StrategyCalibrator:
             shape=shape, name=best.name, source="measured", speedup=speedup,
             candidates=tuple(results),
         )
+
+    def _equivalent(self, candidate: Any, reference: Any) -> bool:
+        """Require matching type and placement in addition to exact values."""
+        return (candidate.dtype == reference.dtype and candidate.device == reference.device
+                and self.torch.equal(candidate, reference))
 
     def _time_candidate(
         self,
@@ -570,21 +600,21 @@ class StrategyCalibrator:
             produced = implementation(torch, x, weight, bias)
             if tuple(produced.shape) != tuple(reference.shape):
                 return StrategyCandidate(name, equivalent=False, error="shape mismatch")
-            equivalent = bool(
-                torch.allclose(
-                    produced.float(), reference.float(),
-                    rtol=_EQUIVALENCE_RTOL, atol=_EQUIVALENCE_ATOL,
-                )
-            )
+            # Avoid two FP32 conversions and full-size isclose temporaries.
+            # torch.equal alone also accepts values with a different dtype.
+            equivalent = self._equivalent(produced, reference)
+            del produced
             if not equivalent:
                 return StrategyCandidate(name, equivalent=False, error="numeric mismatch")
             for _ in range(_WARMUP):
                 implementation(torch, x, weight, bias)
-            self._synchronize()
+            if not self._synchronize():
+                return StrategyCandidate(name, equivalent=False, error="timing barrier failed")
             start = time.perf_counter()
             for _ in range(_REPETITIONS):
                 implementation(torch, x, weight, bias)
-            self._synchronize()
+            if not self._synchronize():
+                return StrategyCandidate(name, equivalent=False, error="timing barrier failed")
             elapsed = (time.perf_counter() - start) / _REPETITIONS
             return StrategyCandidate(name, seconds=max(elapsed, 1e-12))
         except Exception as exc:  # noqa: BLE001 - an unsupported op is a failed candidate
@@ -627,7 +657,7 @@ class StrategyCalibrator:
         """Every choice this process has made, for a decision record or a test."""
         return {
             "device_kind": self.device_kind,
-            "enabled": calibration_enabled(),
+            "enabled": calibration_enabled() and not self.torch.are_deterministic_algorithms_enabled(),
             "choices": [choice.to_dict() for choice in self._choices.values()],
         }
 
@@ -635,9 +665,7 @@ class StrategyCalibrator:
 _MIN_MARGIN = 0.05
 """Fraction a candidate must beat the reference by before it is selected.
 
-Five percent is comfortably outside the spread of a twelve-repetition timing on a
-quiet device and well inside the effect the flat-GEMM literature reports, so the gate
-rejects noise without rejecting a real win."""
+The five percent guard is a heuristic. End-to-end qualification remains separate."""
 
 
 def projection_strategies(

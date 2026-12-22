@@ -225,31 +225,19 @@ class ModelProfile:
 
 # ── operation counting ────────────────────────────────────────────────────────
 
-DECODE_OPS_PER_BLOCK = 45
-"""Host-dispatched operations in one decoder block, per decode step.
+DECODE_OPS_PER_BLOCK = 38
+"""Host operations per block for single-token decode with packed projections.
 
-Measured, not enumerated.  Counting the block by reading the source and naming the
-operations one expects to see undercounted it by 2.6x — the earlier estimate was 17 —
-because a dispatch is not a line of code.  ``aten.slice``, ``unsqueeze``,
-``transpose``, ``reshape`` and ``index_select`` are each a real launch, and the
-executor issues sixteen slices and seven unsqueezes per block that no reading of the
-block's arithmetic would predict: splitting a fused QKV projection into three views,
-indexing the rotary tables, addressing the KV frontier, and shaping operands for
-attention.
+Count every ATen dispatch using TorchDispatchMode. Differencing one and three
+layers removes the fixed work. The reference path uses a warm KV cache,
+combined rotary Q/K, pre-normalization and a gated SwiGLU block. Grouped views
+replace several separate slices of packed QKV, rotated heads and gate/up.
+These counts describe host calls. View construction can dispatch without
+launching a GPU kernel.
 
-The number therefore comes from tracing the executor itself, at the same granularity
-the roof charges for: every ``aten`` call a decode step makes, counted with
-``TorchDispatchMode``, differenced between a 1-layer and a 3-layer engine so the
-per-block cost separates cleanly from the fixed cost.  The configuration is the one
-the loader actually produces for a Llama/Qwen/Phi-shaped checkpoint: fused QKV, fused
-gate/up, gated SwiGLU, pre-norm, no Q/K normalization.
-``tests/unit/test_dispatch_roof.py`` re-derives it from a live engine and fails if the
-executor drifts, so the constant cannot go stale in the direction that matters.
-
-Why it is load-bearing: the roof is ``n_ops · t_dispatch``, the term that explains why
-splitting a small model across two devices makes it slower.  Understating it by 2.6x
-understates the launch-bound region by 2.6x, so a plan is judged bandwidth-bound where
-it is really dispatch-bound and the host is invisible to the decision.
+The placement estimate multiplies this count by the device's measured host
+dispatch cost. Tests in tests/unit/test_dispatch_roof.py also trace an entire
+32-layer step including greedy selection to check the composition.
 """
 
 DECODE_OPS_FIXED = 18
@@ -261,27 +249,21 @@ and the pinned readback of the token, which the generation loop runs once per to
 the same critical path.  Measured the same way as :data:`DECODE_OPS_PER_BLOCK`.
 """
 
-_OPS_QK_NORM = 3
-"""Two normalizations and the extra rotary pass they force.
-
-Q/K normalization is what makes the fused QKV split un-rotatable in one call: the
-executor rotates the concatenated Q and K together when nothing intervenes, and has to
-rotate them separately when a norm does."""
+_OPS_QK_NORM = 4
+"""Two head reshapes in place of one, two normalizations and a concatenation.
+The resulting Q and K still share one rotary operation."""
 
 _OPS_SANDWICH_NORM = 2
 """Gemma-2/3 and EXAONE-4 normalize each sublayer's output as well as its input."""
 
-_OPS_NON_GATED_FFN = -3
-"""A plain MLP drops the up projection, the gate-times-up product, and one reshape."""
+_OPS_NON_GATED_FFN = -2
+"""A plain MLP skips the gate/up split and product."""
 
-_OPS_MOE_ROUTED = 20
-"""Routing machinery plus the first activated expert, in place of the dense FFN.
+_OPS_MOE_ROUTED = 14
+"""Single-row routing plus one active expert in place of the packed dense FFN."""
 
-Router projection, softmax, top-k, weight normalization, the gather/scatter around the
-expert call, and the expert's own gate/act/up/down."""
-
-_OPS_MOE_PER_EXTRA_EXPERT = 10
-"""Each additional activated expert repeats its own projections and scatter-add."""
+_OPS_MOE_PER_EXTRA_EXPERT = 8
+"""Each additional active expert contributes projections and a weighted sum."""
 
 
 def _ops_per_layer(

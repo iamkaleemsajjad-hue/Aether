@@ -180,6 +180,7 @@ def phase_memory(engine, prompt, count, batch):
                 return res
 
             stack.enter_context(patch.object(target, method, traced))
+        sync()
         if torch.cuda.is_initialized():
             torch.cuda.reset_peak_memory_stats()
         tracemalloc.start()

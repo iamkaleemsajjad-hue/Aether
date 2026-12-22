@@ -69,7 +69,7 @@ SUPPORTED_TARGETS: dict[str, str] = {
     "cuda_sm89": "NVIDIA RTX 4090 (Ada)",
     "cuda_sm90": "NVIDIA H100 (Hopper)",
     "cuda_sm100": "NVIDIA B200 (Blackwell)",
-    "cuda_sm120": "NVIDIA Rubin R100 (sm_120)",
+    "cuda_sm120": "NVIDIA Blackwell (sm_120)",
     # ── v3.1 Apple ────────────────────────────────────────────────────────────
     "metal": "Metal GPU (portable contract)",
     "metal_m1": "Apple M1/M2",

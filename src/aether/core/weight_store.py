@@ -298,6 +298,40 @@ class WeightStore:
             num_elements=entry.num_elements,
         )
 
+    def _adjacent_fp32_rows(self, names: tuple[str, ...]) -> tuple[np.ndarray, ...] | None:
+        """Read a complete group of adjacent, unpacked FP32 matrices once.
+
+        Each logical tensor owns a disjoint row range of one private allocation.
+        Only accept the exact passthrough layout. The ordinary codec handles
+        other representations, padding, metadata and nonadjacent payloads.
+        """
+        if not names or any(name not in self.entries for name in names):
+            return None
+        entries = [self.entries[name] for name in names]
+        start = end = entries[0].codes_offset
+        columns = entries[0].shape[-1] if entries[0].shape else 0
+        if columns <= 0 or start < 0:
+            return None
+        for entry in entries:
+            if (
+                entry.precision != "FP32" or entry.bits != 32 or entry.packed
+                or entry.scales_bytes or entry.zero_points_bytes
+                or entry.codes_offset != end or entry.codes_dtype != "float32"
+                or len(entry.shape) != 2 or entry.codes_shape != entry.shape
+                or entry.shape[1] != columns or entry.shape[0] <= 0
+                or entry.num_elements != entry.shape[0] * columns
+                or entry.codes_bytes != entry.num_elements * 4
+            ):
+                return None
+            end += entry.codes_bytes
+        if end > self.total_bytes:
+            raise AEGFormatError(f"weight blob truncated before end of {names[-1]}")
+        with self.blob_path.open("rb") as blob:
+            rows = self._read_array(blob, start, end - start, "float32")
+        rows.shape = (-1, columns)
+        offsets = np.cumsum([entry.shape[0] for entry in entries[:-1]])
+        return tuple(np.split(rows, offsets))
+
     def _read_array(self, blob: Any, offset: int, size: int, dtype: str) -> np.ndarray:
         """Read ``size`` bytes at ``offset`` into one freshly allocated array.
 

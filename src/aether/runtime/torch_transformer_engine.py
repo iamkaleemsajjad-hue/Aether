@@ -12,6 +12,7 @@ from typing import Any, Iterator
 import numpy as np
 
 from aether.runtime.torch_engine import _resolve_device
+from aether.runtime.sampling import _mask_device_logits
 from aether.runtime.stopping import stop_token_set
 
 
@@ -66,60 +67,78 @@ class TorchEncoderAEGEngine:
 
     def _norm(self, value: Any, weight: Any, bias: Any | None = None) -> Any:
         mean = value.mean(dim=-1, keepdim=True)
-        variance = (value - mean).pow(2).mean(dim=-1, keepdim=True)
-        result = (value - mean) / self.torch.sqrt(variance + float(self.weights.norm_eps)) * weight
+        centered = value - mean
+        variance = centered.pow(2).mean(dim=-1, keepdim=True)
+        result = centered / self.torch.sqrt(variance + float(self.weights.norm_eps)) * weight
         return result if bias is None else result + bias
 
     def encode(
         self, input_ids: Any, attention_mask: Any | None = None,
         token_type_ids: Any | None = None,
     ) -> np.ndarray:
+        hidden = self._encode_device(input_ids, attention_mask, token_type_ids)
+        return hidden.float().cpu().numpy()
+
+    def _encode_device(self, input_ids: Any, attention_mask: Any, token_type_ids: Any) -> Any:
+        """Validate host metadata once. Keep hidden states on device through pooling."""
         torch = self.torch
-        ids = torch.as_tensor(np.asarray(input_ids, dtype=np.int64), device=self.device)
-        if ids.ndim == 1:
-            ids = ids.unsqueeze(0)
-        if ids.ndim != 2 or ids.shape[1] == 0:
+        host = np.asarray(input_ids, dtype=np.int64)
+        if host.ndim == 1:
+            host = host[None, :]
+        if host.ndim != 2 or not host.size:
             raise ValueError("input_ids must be a non-empty [batch, sequence] array")
-        if int(ids.min()) < 0 or int(ids.max()) >= self.embedding.shape[0]:
+        if host.min() < 0 or host.max() >= self.embedding.shape[0]:
             raise ValueError("input_ids contain a token outside the AEG vocabulary")
-        batch, sequence = ids.shape
-        mask = torch.ones((batch, sequence), dtype=torch.bool, device=self.device)
-        if attention_mask is not None:
-            mask = torch.as_tensor(np.asarray(attention_mask, dtype=bool), device=self.device)
-            if tuple(mask.shape) != (batch, sequence):
-                raise ValueError("attention_mask shape must match input_ids")
-        types = torch.zeros((batch, sequence), dtype=torch.long, device=self.device)
-        if token_type_ids is not None:
-            types = torch.as_tensor(np.asarray(token_type_ids, dtype=np.int64), device=self.device)
-            if tuple(types.shape) != (batch, sequence):
-                raise ValueError("token_type_ids shape must match input_ids")
-            if int(types.min()) < 0 or int(types.max()) >= self.token_type_embedding.shape[0]:
-                raise ValueError("token_type_ids contain an invalid segment id")
+        batch, sequence = host.shape
         if sequence > self.position_embedding.shape[0]:
             raise ValueError("sequence length exceeds the compiled position embedding table")
+        mask = None
+        if attention_mask is not None:
+            mask = np.asarray(attention_mask, dtype=bool)
+            if mask.shape != host.shape:
+                raise ValueError("attention_mask shape must match input_ids")
+        types = None
+        if token_type_ids is not None:
+            types = np.asarray(token_type_ids, dtype=np.int64)
+            if types.shape != host.shape:
+                raise ValueError("token_type_ids shape must match input_ids")
+            if types.min() < 0 or types.max() >= self.token_type_embedding.shape[0]:
+                raise ValueError("token_type_ids contain an invalid segment id")
+        elif not self.token_type_embedding.shape[0]:
+            raise ValueError("token_type_ids contain an invalid segment id")
+
         pad = self.weights.position_padding_idx
         if pad is None:
             positions = self.position_embedding[:sequence].unsqueeze(0)
         else:
-            nonpad = ids != pad
-            indices = nonpad.cumsum(dim=1) * nonpad + pad
-            if int(indices.max()) >= self.position_embedding.shape[0]:
+            nonpad = host != pad
+            indices = nonpad.cumsum(axis=1) * nonpad + pad
+            if indices.max() >= self.position_embedding.shape[0]:
                 raise ValueError("encoder position exceeds the compiled position table")
-            positions = self.position_embedding[indices]
-        hidden = self.embedding.index_select(0, ids.reshape(-1)).reshape(batch, sequence, -1)
-        hidden += self.token_type_embedding.index_select(0, types.reshape(-1)).reshape(batch, sequence, -1)
+            positions = self.position_embedding[torch.as_tensor(indices, device=self.device)]
+        ids = torch.as_tensor(host.reshape(-1), device=self.device)
+        hidden = self.embedding.index_select(0, ids).reshape(batch, sequence, -1)
+        if types is None:
+            hidden += self.token_type_embedding[0]
+        else:
+            index_ids = torch.as_tensor(types.reshape(-1), device=self.device)
+            hidden += self.token_type_embedding.index_select(0, index_ids).reshape(batch, sequence, -1)
         hidden += positions
+        del positions
+        live = None if mask is None else torch.as_tensor(mask, device=self.device)
+        blocked = None if live is None else ~live[:, None, None, :]
         with torch.no_grad():
             hidden = self._norm(hidden, self.embedding_norm, self.embedding_norm_bias)
             for index, layer in enumerate(self.layers):
                 hidden = hidden.to(self.layer_devices[index])
-                layer_mask = mask.to(self.layer_devices[index])
                 q = self._linear(hidden, layer["q_proj"], layer["q_proj_bias"]).reshape(batch, sequence, self.num_heads, self.head_dim).transpose(1, 2)
                 k = self._linear(hidden, layer["k_proj"], layer["k_proj_bias"]).reshape(batch, sequence, self.num_heads, self.head_dim).transpose(1, 2)
                 v = self._linear(hidden, layer["v_proj"], layer["v_proj_bias"]).reshape(batch, sequence, self.num_heads, self.head_dim).transpose(1, 2)
                 scores = torch.matmul(q, k.transpose(-1, -2)) / np.sqrt(self.head_dim)
-                scores.masked_fill_(~layer_mask[:, None, None, :], torch.finfo(scores.dtype).min)
+                if blocked is not None:
+                    scores.masked_fill_(blocked.to(hidden.device), torch.finfo(scores.dtype).min)
                 attended = torch.matmul(torch.softmax(scores, dim=-1), v).transpose(1, 2).reshape(batch, sequence, -1)
+                del scores, q, k, v
                 attention = self._linear(attended, layer["o_proj"], layer["o_proj_bias"])
                 hidden = self._norm(hidden + attention, layer["attention_norm"], layer["attention_norm_bias"])
                 intermediate = self._linear(hidden, layer["intermediate_proj"], layer["intermediate_proj_bias"])
@@ -128,13 +147,15 @@ class TorchEncoderAEGEngine:
                 )
                 output = self._linear(intermediate, layer["output_proj"], layer["output_proj_bias"])
                 hidden = self._norm(hidden + output, layer["output_norm"], layer["output_norm_bias"])
-        return (hidden.to(self.device) * mask.to(self.device)[:, :, None]).float().cpu().numpy()
+        hidden = hidden.to(self.device)
+        if live is not None:
+            hidden = hidden * live[:, :, None]
+        return hidden
 
     def pooled(self, input_ids: Any, attention_mask: Any | None = None, token_type_ids: Any | None = None) -> np.ndarray:
         if self.pooler is None:
             raise ValueError("This encoder has no trained pooler. Use encode() for token representations.")
-        hidden = self.encode(input_ids, attention_mask, token_type_ids)
-        value = self.torch.as_tensor(hidden[:, 0, :], device=self.device)
+        value = self._encode_device(input_ids, attention_mask, token_type_ids)[:, 0, :]
         with self.torch.no_grad():
             pooled = self.torch.tanh(self._linear(value, self.pooler, self.pooler_bias))
         return pooled.float().cpu().numpy()
@@ -209,19 +230,32 @@ class TorchSeq2SeqAEGEngine:
         ).to(self.torch.long)
         return result + self.torch.where(is_small, relative, self.torch.minimum(large, torch_full_like(self.torch, half - 1, relative)))
 
-    def _attention(self, q: Any, k: Any, v: Any, query_positions: Any, key_positions: Any, relative_bias: Any | None, bidirectional: bool) -> Any:
+    def _relative_bias(self, length: int, table: Any | None, bidirectional: bool) -> Any | None:
+        """Bucket each signed displacement once per stack and execution device."""
+        if table is None or table.ndim != 2:
+            return None
+        offsets = self.torch.arange(1 - length, length, device=table.device)
+        return table[self._relative_bucket(offsets, bidirectional)]
+
+    @staticmethod
+    def _expand_bias(bands: Any, length: int) -> Any:
+        # Torch has no negative-stride views. Only the flipped bias is dense,
+        # and it dies after the add. Never retain a quadratic cache.
+        return bands.unfold(0, length, 1).flip(0).permute(1, 0, 2)
+
+    def _attention(
+        self, q: Any, k: Any, v: Any, *, bands: Any | None = None,
+        causal_positions: Any | None = None,
+    ) -> Any:
         torch = self.torch
         qh = q.reshape(q.shape[0], self.num_heads, self.head_dim).transpose(0, 1)
         kh = k.reshape(k.shape[0], self.num_heads, self.head_dim).transpose(0, 1)
         vh = v.reshape(v.shape[0], self.num_heads, self.head_dim).transpose(0, 1)
         scores = torch.matmul(qh, kh.transpose(-1, -2))
-        query_positions = query_positions.to(q.device)
-        key_positions = key_positions.to(q.device)
-        if not bidirectional:
-            scores.masked_fill_(key_positions[None, :] > query_positions[:, None], -torch.inf)
-        if relative_bias is not None and relative_bias.ndim == 2:
-            buckets = self._relative_bucket(key_positions[None, :] - query_positions[:, None], bidirectional)
-            scores.add_(relative_bias.to(q.device)[buckets].permute(2, 0, 1))
+        if causal_positions is not None:
+            scores.masked_fill_(causal_positions[None, :] > causal_positions[:, None], -torch.inf)
+        if bands is not None:
+            scores.add_(self._expand_bias(bands, q.shape[0]))
         context = torch.matmul(torch.softmax(scores, dim=-1), vh)
         return context.transpose(0, 1).reshape(q.shape[0], -1)
 
@@ -242,28 +276,48 @@ class TorchSeq2SeqAEGEngine:
 
     def _encode(self, ids: Any) -> Any:
         hidden = self.embedding.index_select(0, ids)
-        positions = self.torch.arange(ids.numel(), device=self.device)
+        bands = {}
         for index, layer in enumerate(self.encoder_layers):
             hidden = hidden.to(self.layer_devices[index])
+            if hidden.device not in bands:
+                table = self.encoder_layers[0].get("relative_bias")
+                bands[hidden.device] = self._relative_bias(
+                    ids.numel(), None if table is None else table.to(hidden.device), True,
+                )
             normed = self._norm(hidden, layer["norm1"])
-            context = self._attention(self._linear(normed, layer["q"]), self._linear(normed, layer["k"]), self._linear(normed, layer["v"]), positions, positions, self.encoder_layers[0].get("relative_bias"), True)
+            context = self._attention(
+                self._linear(normed, layer["q"]), self._linear(normed, layer["k"]),
+                self._linear(normed, layer["v"]), bands=bands[hidden.device],
+            )
             hidden = hidden + self._linear(context, layer["o"])
             hidden = hidden + self._ffn(self._norm(hidden, layer["norm2"]), layer)
         return self._norm(hidden.to(self.device), self.encoder_final_norm)
 
     def _decode(self, ids: Any, encoder_hidden: Any) -> Any:
         hidden = self.embedding.index_select(0, ids)
-        positions = self.torch.arange(ids.numel(), device=self.device)
-        encoder_positions = self.torch.arange(encoder_hidden.shape[0], device=self.device)
+        positions, bands = {}, {}
         decoder_offset = len(self.encoder_layers)
         for index, layer in enumerate(self.decoder_layers):
             hidden = hidden.to(self.layer_devices[decoder_offset + index])
+            if hidden.device not in bands:
+                positions[hidden.device] = self.torch.arange(ids.numel(), device=hidden.device)
+                table = self.decoder_layers[0].get("relative_bias")
+                bands[hidden.device] = self._relative_bias(
+                    ids.numel(), None if table is None else table.to(hidden.device), False,
+                )
             encoder_hidden = encoder_hidden.to(hidden.device)
             normed = self._norm(hidden, layer["self_norm"])
-            context = self._attention(self._linear(normed, layer["self_q"]), self._linear(normed, layer["self_k"]), self._linear(normed, layer["self_v"]), positions, positions, self.decoder_layers[0].get("relative_bias"), False)
+            context = self._attention(
+                self._linear(normed, layer["self_q"]), self._linear(normed, layer["self_k"]),
+                self._linear(normed, layer["self_v"]), bands=bands[hidden.device],
+                causal_positions=positions[hidden.device],
+            )
             hidden = hidden + self._linear(context, layer["self_o"])
             normed = self._norm(hidden, layer["cross_norm"])
-            cross = self._attention(self._linear(normed, layer["cross_q"]), self._linear(encoder_hidden, layer["cross_k"]), self._linear(encoder_hidden, layer["cross_v"]), positions, encoder_positions, None, True)
+            cross = self._attention(
+                self._linear(normed, layer["cross_q"]), self._linear(encoder_hidden, layer["cross_k"]),
+                self._linear(encoder_hidden, layer["cross_v"]),
+            )
             hidden = hidden + self._linear(cross, layer["cross_o"])
             hidden = hidden + self._ffn(self._norm(hidden, layer["ffn_norm"]), layer)
         hidden = self._norm(hidden.to(self.device), self.final_norm)
@@ -272,9 +326,10 @@ class TorchSeq2SeqAEGEngine:
         return self._linear(hidden, self.lm_head)
 
     def forward(self, token_ids: Any, **_: Any) -> tuple[np.ndarray, None]:
-        ids = self.torch.as_tensor(np.asarray(token_ids, dtype=np.int64).reshape(-1), device=self.device)
-        if ids.numel() == 0 or int(ids.min()) < 0 or int(ids.max()) >= self.embedding.shape[0]:
+        host = np.asarray(token_ids, dtype=np.int64).reshape(-1)
+        if not host.size or host.min() < 0 or host.max() >= self.embedding.shape[0]:
             raise ValueError("encoder input IDs are empty or outside the compiled vocabulary")
+        ids = self.torch.as_tensor(host, device=self.device)
         with self.torch.no_grad():
             logits = self._decode(self.torch.zeros(1, dtype=self.torch.long, device=self.device), self._encode(ids))
         return logits.float().cpu().numpy(), None
@@ -286,9 +341,12 @@ class TorchSeq2SeqAEGEngine:
         stops = stop_token_set(eos_token_id)
         if max_tokens < 1:
             raise ValueError("max_tokens must be positive")
-        prompt = self.torch.as_tensor(np.asarray(prompt_ids, dtype=np.int64).reshape(-1), device=self.device)
-        if prompt.numel() == 0:
+        host = np.asarray(prompt_ids, dtype=np.int64).reshape(-1)
+        if not host.size:
             raise ValueError("generation requires prompt ids")
+        if host.min() < 0 or host.max() >= self.embedding.shape[0]:
+            raise ValueError("encoder input IDs are outside the compiled vocabulary")
+        prompt = self.torch.as_tensor(host, device=self.device)
         with self.torch.no_grad():
             encoded = self._encode(prompt)
             decoder_ids = [0]
@@ -296,18 +354,9 @@ class TorchSeq2SeqAEGEngine:
             for _ in range(int(max_tokens)):
                 logits = self._decode(self.torch.as_tensor(decoder_ids, dtype=self.torch.long, device=self.device), encoded)[-1]
                 if grammar_session is not None:
-                    mask = grammar_session.get_token_mask()
-                    if len(mask) * 8 < int(logits.numel()):
-                        raise ValueError("Grammar FSM vocabulary is smaller than model vocabulary")
-                    allowed = self.torch.tensor(
-                        [
-                            (mask[index // 8] & (1 << (index % 8))) != 0
-                            for index in range(int(logits.numel()))
-                        ], dtype=self.torch.bool, device=logits.device,
+                    logits = _mask_device_logits(
+                        logits, grammar_session, self.torch, -self.torch.finfo(logits.dtype).max
                     )
-                    if not bool(self.torch.any(allowed).item()):
-                        raise ValueError("Grammar FSM has no valid next token")
-                    logits = logits.masked_fill(~allowed, -self.torch.finfo(logits.dtype).max)
                 token = int(self.torch.argmax(logits).item()) if temperature <= 0 else int(self.torch.multinomial(self.torch.softmax(logits / float(temperature), dim=-1), 1).item())
                 if grammar_session is not None and grammar_session.advance(token) < 0:
                     raise ValueError("the portable seq2seq executor produced a token rejected by the grammar FSM")

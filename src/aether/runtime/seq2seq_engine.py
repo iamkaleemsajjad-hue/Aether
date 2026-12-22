@@ -135,6 +135,27 @@ class Seq2SeqExecutionEngine:
         result += np.where(is_small, relative, np.minimum(large, half - 1))
         return result.astype(np.int64)
 
+    def _relative_bias(
+        self, length: int, table: np.ndarray | None, bidirectional: bool,
+    ) -> np.ndarray | None:
+        """Index one row per signed displacement, shared across the stack.
+
+        For a contiguous self-attention grid, key - query spans 2L-1
+        distances. Window L-1-query begins at the correct offset for key 0.
+        The reversed windows are read-only views, never written by attention.
+        """
+        if table is None or table.ndim != 2:
+            return None
+        offsets = np.arange(1 - length, length, dtype=np.int64)
+        buckets = self._relative_bucket(offsets, bidirectional)
+        # Preserve the existing zero bias for missing heads or short tables.
+        heads = min(self.num_heads, table.shape[1])
+        bands = np.zeros((offsets.size, self.num_heads), dtype=np.float32)
+        valid = buckets < table.shape[0]
+        bands[valid, :heads] = table[buckets[valid], :heads]
+        windows = np.lib.stride_tricks.sliding_window_view(bands.T, length, axis=1)
+        return windows[:, ::-1, :]
+
     def _attention(
         self, q: np.ndarray, k: np.ndarray, v: np.ndarray,
         *, query_positions: np.ndarray, key_positions: np.ndarray,
@@ -146,17 +167,8 @@ class Seq2SeqExecutionEngine:
         # T5 incorporates the scale into its trained Q projection. Its first
         # block's relative bias is shared by the remaining blocks in the stack.
         scores = np.einsum("hqd,hkd->hqk", qh, kh)
-        if relative_bias is not None and relative_bias.ndim == 2:
-            buckets = self._relative_bucket(
-                key_positions[None, :] - query_positions[:, None], bidirectional
-            )
-            valid = buckets < relative_bias.shape[0]
-            bias = np.zeros((self.num_heads, query_positions.size, key_positions.size), dtype=np.float32)
-            for head in range(min(self.num_heads, relative_bias.shape[1])):
-                selected = np.zeros_like(buckets, dtype=np.float32)
-                selected[valid] = relative_bias[buckets[valid], head]
-                bias[head] = selected
-            scores += bias
+        if relative_bias is not None:
+            scores += relative_bias
         if not bidirectional:
             np.copyto(scores, -np.inf, where=key_positions[None, :] > query_positions[:, None])
         scores -= np.max(scores, axis=-1, keepdims=True)
@@ -192,12 +204,15 @@ class Seq2SeqExecutionEngine:
             raise ValueError("encoder input IDs are empty or outside the compiled vocabulary")
         hidden = self.embedding[ids]
         positions = np.arange(ids.size, dtype=np.int64)
+        bias = self._relative_bias(
+            ids.size, self.encoder_layers[0].relative_bias, True,
+        ) if self.encoder_layers else None
         for layer in self.encoder_layers:
             normed = self._norm(hidden, layer.norm1)
             context = self._attention(
                 self._linear(normed, layer.q), self._linear(normed, layer.k), self._linear(normed, layer.v),
                 query_positions=positions, key_positions=positions,
-                relative_bias=self.encoder_layers[0].relative_bias, bidirectional=True,
+                relative_bias=bias, bidirectional=True,
             )
             hidden = hidden + self._linear(context, layer.o)
             hidden = hidden + self._ffn(self._norm(hidden, layer.norm2), layer)
@@ -210,12 +225,15 @@ class Seq2SeqExecutionEngine:
         hidden = self.embedding[ids]
         positions = np.arange(ids.size, dtype=np.int64)
         encoder_positions = np.arange(encoder_hidden.shape[0], dtype=np.int64)
+        bias = self._relative_bias(
+            ids.size, self.decoder_layers[0].relative_bias, False,
+        ) if self.decoder_layers else None
         for layer in self.decoder_layers:
             normed = self._norm(hidden, layer.self_norm)
             context = self._attention(
                 self._linear(normed, layer.self_q), self._linear(normed, layer.self_k), self._linear(normed, layer.self_v),
                 query_positions=positions, key_positions=positions,
-                relative_bias=self.decoder_layers[0].relative_bias, bidirectional=False,
+                relative_bias=bias, bidirectional=False,
             )
             hidden = hidden + self._linear(context, layer.self_o)
             normed = self._norm(hidden, layer.cross_norm)

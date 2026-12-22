@@ -8,6 +8,7 @@ import sys
 import traceback
 from pathlib import Path
 
+from .recovery import experiment_lock, trace_digest
 from .protocol import (
     BASE,
     HF_ENGINES,
@@ -57,6 +58,8 @@ def run(job, record, commit):
     meta = data(source)
     record["revision"] = meta["revision"]
     record["source_digest"] = digest(source)
+    if record["source_digest"] != job["source_digest"]:
+        raise ValueError("source metadata changed after scheduling")
     src = verify(model, work, meta)
     artifact = work / "aeg" / (model + ".aeg")
     old = engine == "prior"
@@ -74,6 +77,7 @@ def run(job, record, commit):
         try:
             with monitor:
                 record["compilation"] = compile_fresh(src, artifact, meta, cpu)
+                record["artifact_digest"] = digest(artifact / "manifest.json")
         finally:
             record["compilation_memory"] = monitor.result
         return
@@ -81,12 +85,15 @@ def run(job, record, commit):
         if not artifact.exists():
             raise RuntimeError("no admitted AEG for this model")
         record["artifact_digest"] = digest(artifact / "manifest.json")
+        if record["artifact_digest"] != job["artifact_digest"]:
+            raise ValueError("artifact changed after scheduling")
         from aether.core.aeg_format import AEGPackage
         from aether.core.quality_gate import read_gate
 
         package = AEGPackage(artifact).load()
         package.verify_integrity()
-        read_gate(package)
+        if (read_gate(package) or {}).get("status") != "passed":
+            raise ValueError("artifact has no passed admission")
         if digest(artifact / "tokenizer/tokenizer.json") != meta["files"]["tokenizer.json"]:
             raise RuntimeError("AEG tokenizer drift")
         del package
@@ -123,6 +130,8 @@ def run(job, record, commit):
             if not verified_inference(record, record["hardware"]["uuid"]):
                 raise RuntimeError("Unverified GPU execution or changed device")
     finally:
+        if hasattr(impl, "engine") and hasattr(impl.engine, "projection_report"):
+            record["projection_strategies"] = impl.engine.projection_report()
         if engine == "inductor":
             record["compilation_graphs"] = impl.compilation()
 
@@ -136,10 +145,14 @@ def measure(job, record, impl, meta, out, t, capture, torch):
     if stage == "quality":
         for n, k in [(32, 8)] if cpu else [(32, 16), (256, 16), (1024, 16)]:
             capture(impl, prompt(n), meta["labels"][:k], out / "traces" / model / engine / str(n))
+        record["trace_digest"] = trace_digest(out / "traces" / model / engine)
         return
     if stage == "kernel":
         path = out / "kernel_profiles" / f"{model}-{engine}"
-        impl.generate(prompt(32), 2, 1)
+        # Warm the exact profiled shape. A smaller prompt measures JIT and
+        # calibration work inside the supposed steady-state generation range.
+        record["profile_warmup"] = dict(prompt=256, output=8, batch=1)
+        impl.generate(prompt(256), 8, 1)
         _, record["profile"] = t.profile(
             lambda: impl.generate(prompt(256), 8, 1), path / "generation.json", impl
         )
@@ -165,6 +178,7 @@ def measure(job, record, impl, meta, out, t, capture, torch):
                 )
             except Exception as e:
                 record["snapshot_error"] = str(e)
+        record["profile_digest"] = trace_digest(path)
         return
     if stage == "warmup":
         record["calibration_ms"] = [
@@ -194,21 +208,23 @@ def measure(job, record, impl, meta, out, t, capture, torch):
         )
         record["cells"].append(cell)
 
-        def call(count=n):
-            return impl.generate(prompt(p), count, b)
-
-        def timed(count=n):
-            ms, rows = t.measured(lambda: call(count))
-            if len(rows) != b or any(len(r) != count for r in rows):
+        def timed(count=n, length=p, batch=b):
+            ms, rows = t.measured(lambda: impl.generate(prompt(length), count, batch))
+            if len(rows) != batch or any(len(r) != count for r in rows):
                 raise ValueError("incomplete row(s)")
             return dict(ms=ms, ids=rows)
 
+        before = getattr(getattr(impl, "engine", None), "grouped_calls", 0)
         try:
-            cell["cold_shape"] = timed()
+            if stage == "memory":
+                with t.Meter() as cold:
+                    cell["cold_shape"] = timed()
+                cell["cold_memory"] = cold.result
+            else:
+                cell["cold_shape"] = timed()
             cell["warmups"] = [timed() for _ in range(1 if cpu else 3)]
             if stage == "memory":
-                meter = t.Meter()
-                with meter:
+                with t.Meter() as meter:
                     cell["probe"] = timed()
                 cell["memory"] = meter.result
                 cell["phases"] = t.phase_memory(impl, prompt(p), n, b)
@@ -221,30 +237,61 @@ def measure(job, record, impl, meta, out, t, capture, torch):
                 cell["one_token"] = [timed(1) for _ in range(3 if cpu else 5)]
                 # Distinct synchronized probes, not streamed wall-clock milestones.
                 if hasattr(impl, "step") and b == 1:
-                    pre, (_, cache) = t.measured(lambda: impl.step(prompt(p)))
+                    pre, (_, cache) = t.measured(lambda length=p: impl.step(prompt(length)))
                     cell["prefill_with_host_logits_ms"] = pre
                     steps = []
                     for token in cell["samples"][0]["ids"][0][:-1]:
-                        step, (_, cache) = t.measured(lambda: impl.step([token], cache))
+                        step, (_, cache) = t.measured(
+                            lambda token=token, state=cache: impl.step([token], state)
+                        )
                         steps.append(step)
                     cell["cached_step_with_host_logits_ms"] = steps
                     del cache
-                if cpu:
-                    meter = t.Meter()
-                    with meter:
+                if cpu or stage == "ablation":
+                    with t.Meter() as meter:
                         cell["probe"] = timed()
                     cell["memory"] = meter.result
-                    cell["phases"] = t.phase_memory(impl, prompt(p), n, b)
+                    if cpu:
+                        cell["phases"] = t.phase_memory(impl, prompt(p), n, b)
+            if hasattr(impl, "engine") and hasattr(impl.engine, "projection_report"):
+                report = impl.engine.projection_report()
+                cell["active_projections"] = report.get("per_shape", {})
+            if engine == "grouped_decode":
+                cell["grouped_calls"] = impl.engine.grouped_calls - before
+                if impl.engine.num_heads > impl.engine.num_kv_heads and not cell["grouped_calls"]:
+                    raise RuntimeError("grouped decode did not execute")
             cell["status"] = "ok"
+        except KeyboardInterrupt:
+            cell.update(status="interrupted", error=traceback.format_exc())
+            raise
         except Exception:
             cell.update(status="failed", error=traceback.format_exc())
         save(job["record"], record)
     if any(c["status"] != "ok" for c in record["cells"]):
         raise RuntimeError("incomplete cells")
+    if stage == "ablation":
+        from .equivalence import compare
+
+        # All intervention probes follow the timed requests in this process.
+        dest = out / "ablation_traces" / model / engine
+        capture(impl, prompt(256), meta["labels"][:16], dest)
+        oracle = out / "traces" / model / "transformers" / "256"
+        record["ablation_quality"] = compare(oracle, dest)
+        record["oracle_trace_digest"] = trace_digest(oracle)
+        record["trace_digest"] = trace_digest(dest)
 
 
 def main():
     job = data(sys.argv[1])
+    with experiment_lock(Path(job["out"]), worker=True):
+        if job != data(sys.argv[1]) or job.get("attempt", "") != os.environ.get(
+            "AETHER_ATTEMPT", ""
+        ):
+            raise RuntimeError("worker superseded before launch")
+        run_job(job)
+
+
+def run_job(job):
     commit = revision()
     record = {**job, "commit": commit, "status": "running", "pid": os.getpid()}
     save(job["record"], record)
@@ -257,6 +304,9 @@ def main():
             if not info.get("graphs") or info.get("breaks") or not info.get("calls"):
                 raise RuntimeError("no verified full-graph Inductor execution")
         record["status"] = "ok"
+    except KeyboardInterrupt:
+        record.update(status="interrupted", error=traceback.format_exc())
+        raise
     except Exception as e:
         record.update(status="failed", error=traceback.format_exc())
         if (

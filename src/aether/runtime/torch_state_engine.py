@@ -13,6 +13,8 @@ from typing import TYPE_CHECKING, Any, Iterator
 import numpy as np
 
 from aether.runtime.torch_engine import _cache_last_logits, _resolve_device
+from aether.runtime.recurrent import checked_sequence
+from aether.runtime.sampling import _mask_device_logits
 from aether.runtime.stopping import stop_token_set
 
 if TYPE_CHECKING:
@@ -21,21 +23,7 @@ if TYPE_CHECKING:
 
 def _apply_torch_grammar_mask(logits: Any, grammar_session: Any, torch: Any) -> Any:
     """Mask a Torch logits vector using the authenticated byte-mask FSM."""
-    mask = grammar_session.get_token_mask()
-    vocab_size = int(logits.numel())
-    if len(mask) * 8 < vocab_size:
-        raise ValueError("Grammar FSM vocabulary is smaller than model vocabulary")
-    allowed = torch.tensor(
-        [
-            (mask[index // 8] & (1 << (index % 8))) != 0
-            for index in range(vocab_size)
-        ],
-        dtype=torch.bool,
-        device=logits.device,
-    )
-    if not bool(torch.any(allowed).item()):
-        raise ValueError("Grammar FSM has no valid next token")
-    return logits.masked_fill(~allowed, -torch.finfo(logits.dtype).max)
+    return _mask_device_logits(logits, grammar_session, torch, -torch.finfo(logits.dtype).max)
 
 
 class _TorchStateBase:
@@ -58,14 +46,41 @@ class _TorchStateBase:
     def _tensor(self, value: Any, device: Any | None = None) -> Any:
         return self.torch.as_tensor(np.asarray(value, dtype=np.float32), device=device or self.device)
 
-    @staticmethod
-    def _ids(torch: Any, values: Any, device: Any, vocab: int) -> Any:
-        ids = torch.as_tensor(np.asarray(values, dtype=np.int64).reshape(-1), device=device)
-        if ids.numel() == 0:
-            raise ValueError("forward() requires at least one token")
-        if int(ids.min()) < 0 or int(ids.max()) >= vocab:
-            raise ValueError("token id is outside the compiled vocabulary")
-        return ids
+    def _advance(self, token_ids: Any, cache: Any | None, *, all_logits: bool) -> tuple[Any, Any]:
+        """Run every recurrent step. Keep generation logits on the execution device."""
+        torch = self.torch
+        prompt = checked_sequence(token_ids, self.embedding.shape[0])
+        ids = torch.as_tensor(prompt, device=self.device)
+        cache = cache or self._new_cache()
+        outputs = []
+        with torch.no_grad():
+            for offset, token in enumerate(ids):
+                hidden = self.embedding.index_select(0, token.reshape(1))
+                for index in range(self.num_layers):
+                    hidden = self._step(hidden.to(self.layer_devices[index]), index, cache)
+                cache.length += 1
+                if not all_logits and offset + 1 < prompt.size:
+                    continue
+                hidden = self._output_norm(hidden.to(self.device))
+                row = self._linear(hidden, self.lm_head)[0]
+                if all_logits:
+                    outputs.append(row)
+            cache.last_logits = row.detach()
+            return (torch.stack(outputs) if all_logits else cache.last_logits), cache
+
+    def _output_norm(self, hidden: Any) -> Any:
+        return self._norm(hidden, self.final_norm)
+
+    def forward(self, token_ids: Any, cache: Any | None = None) -> tuple[np.ndarray, Any]:
+        rows, cache = self._advance(token_ids, cache, all_logits=True)
+        return rows.float().cpu().numpy(), cache
+
+    def _forward_step(self, token_ids: Any, cache: Any, return_all_logits: bool) -> tuple[Any, Any]:
+        if return_all_logits:
+            return self.forward(token_ids, cache)
+        row, cache = self._advance(token_ids, cache, all_logits=False)
+        # CPU Tensor.numpy aliases its input. Do not expose mutable cache memory.
+        return row.float().to("cpu", copy=True).numpy(), cache
 
     def _norm(self, value: Any, weight: Any) -> Any:
         if str(self.weights.norm_type).lower() == "layernorm":
@@ -108,14 +123,14 @@ class _TorchStateBase:
         if max_tokens < 1:
             raise ValueError("max_tokens must be positive")
         prompt = np.asarray(prompt_ids, dtype=np.int64).reshape(-1)
+        finish_cache = cache is not None or cache_callback is not None
         if prompt.size:
-            logits, cache = self.forward(prompt, cache)
-            next_logits = self.torch.as_tensor(logits[-1], device=self.device)
+            next_logits, cache = self._advance(prompt, cache, all_logits=False)
         elif cache is not None and cache.last_logits is not None:
             next_logits = cache.last_logits
         else:
             raise ValueError("generation requires prompt ids or a populated cache")
-        for _ in range(int(max_tokens)):
+        for step in range(int(max_tokens)):
             if grammar_session is not None:
                 next_logits = _apply_torch_grammar_mask(next_logits, grammar_session, self.torch)
             token = self._sample(next_logits, temperature, top_k, top_p)
@@ -124,10 +139,9 @@ class _TorchStateBase:
             yield token
             if grammar_session is not None and getattr(grammar_session, "is_accepting", lambda: False)():
                 break
-            if token in stops:
+            if token in stops or (not finish_cache and step + 1 == int(max_tokens)):
                 break
-            _, cache = self.forward(np.asarray([token], dtype=np.int64), cache)
-            next_logits = cache.last_logits
+            next_logits, cache = self._advance([token], cache, all_logits=False)
         if cache_callback is not None and cache is not None:
             cache_callback(cache)
 
@@ -220,29 +234,11 @@ class TorchMamba2AEGEngine(_TorchStateBase):
             )
         return hidden + self._linear(mixed, layer["out_proj"], layer["out_bias"])
 
-    def forward(self, token_ids: Any, cache: Any | None = None) -> tuple[np.ndarray, Any]:
-        torch = self.torch
-        ids = self._ids(torch, token_ids, self.device, int(self.embedding.shape[0]))
-        cache = cache or self._new_cache()
-        outputs: list[Any] = []
-        with torch.no_grad():
-            for token in ids:
-                hidden = self.embedding.index_select(0, token.reshape(1))
-                for index in range(self.num_layers):
-                    hidden = self._step(hidden.to(self.layer_devices[index]), index, cache)
-                hidden = self._norm(hidden.to(self.device), self.final_norm)
-                logits = self._linear(hidden, self.lm_head)
-                outputs.append(logits[0])
-                cache.length += 1
-                cache.last_logits = logits[0].detach()
-        return torch.stack(outputs).float().cpu().numpy(), cache
-
     def forward_step(
         self, token_ids: Any, cache: Any | None = None, *, return_all_logits: bool = False,
     ) -> tuple[NDArray[np.float32], Any]:
         """Expose the same causal row/final-vector contract as the CPU executor."""
-        rows, updated = self.forward(token_ids, cache)
-        return (rows if return_all_logits else rows[-1]), updated
+        return self._forward_step(token_ids, cache, return_all_logits)
 
     def generate_iter(self, prompt_ids: np.ndarray, max_tokens: int = 16, temperature: float = 0.0,
                       top_k: int = 0, top_p: float = 1.0, eos_token_id: int | None = None,
@@ -326,29 +322,11 @@ class TorchMambaAEGEngine(_TorchStateBase):
             output * self._silu(gate, torch), layer["out_proj"], layer["out_proj_bias"]
         )
 
-    def forward(self, token_ids: Any, cache: Any | None = None) -> tuple[np.ndarray, Any]:
-        torch = self.torch
-        ids = self._ids(torch, token_ids, self.device, int(self.embedding.shape[0]))
-        cache = cache or self._new_cache()
-        outputs: list[Any] = []
-        with torch.no_grad():
-            for token in ids:
-                hidden = self.embedding.index_select(0, token.reshape(1))
-                for index in range(self.num_layers):
-                    hidden = self._step(hidden.to(self.layer_devices[index]), index, cache)
-                hidden = self._norm(hidden.to(self.device), self.final_norm)
-                logits = self._linear(hidden, self.lm_head)
-                outputs.append(logits[0])
-                cache.length += 1
-                cache.last_logits = logits[0].detach()
-        return torch.stack(outputs).float().cpu().numpy(), cache
-
     def forward_step(
         self, token_ids: Any, cache: Any | None = None, *, return_all_logits: bool = False,
     ) -> tuple[NDArray[np.float32], Any]:
         """Expose the same causal row/final-vector contract as the CPU executor."""
-        rows, updated = self.forward(token_ids, cache)
-        return (rows if return_all_logits else rows[-1]), updated
+        return self._forward_step(token_ids, cache, return_all_logits)
 
     def generate_iter(self, prompt_ids: np.ndarray, max_tokens: int = 16, temperature: float = 0.0,
                       top_k: int = 0, top_p: float = 1.0, eos_token_id: int | None = None,
@@ -514,20 +492,16 @@ class TorchMLAAEGEngine:
 
     def forward(self, token_ids: Any, cache: Any | None = None) -> tuple[np.ndarray, Any]:
         torch = self.torch
-        ids = torch.as_tensor(np.asarray(token_ids, dtype=np.int64).reshape(-1), device=self.device)
-        if ids.numel() == 0:
-            raise ValueError("forward() requires at least one token")
-        if int(ids.min()) < 0 or int(ids.max()) >= self.embedding.shape[0]:
-            raise ValueError("token id is outside the compiled vocabulary")
+        ids = checked_sequence(token_ids, self.embedding.shape[0])
         if cache is None:
             cache = type("TorchMLACache", (), {"token_ids": [], "length": 0, "last_logits": None})()
-        all_ids = np.asarray(cache.token_ids + ids.detach().cpu().tolist(), dtype=np.int64)
+        all_ids = np.asarray(cache.token_ids + ids.tolist(), dtype=np.int64)
         hidden = self.embedding.index_select(0, torch.as_tensor(all_ids, device=self.device)).unsqueeze(0)
         with torch.no_grad():
             for index, layer in enumerate(self.layers):
                 hidden = self._layer(hidden.to(self.layer_devices[index]), layer, int(all_ids.size))
             # The prefix still participates in attention. Only new rows are returned.
-            hidden = self._norm(hidden[:, -int(ids.numel()):].to(self.device), self.final_norm)
+            hidden = self._norm(hidden[:, -ids.size:].to(self.device), self.final_norm)
             logits = self._linear(hidden, self.lm_head)[0]
         cache.token_ids = all_ids.tolist()
         cache.length = len(cache.token_ids)
@@ -646,22 +620,8 @@ class TorchRWKVAEGEngine(_TorchStateBase):
         ffn_receptance = torch.sigmoid(self._linear(ffn_r, layer["ffn_receptance"]))
         return hidden + ffn_receptance * ffn_value
 
-    def forward(self, token_ids: Any, cache: Any | None = None) -> tuple[np.ndarray, Any]:
-        torch = self.torch
-        ids = self._ids(torch, token_ids, self.device, int(self.embedding.shape[0]))
-        cache = cache or self._new_cache()
-        outputs: list[Any] = []
-        with torch.no_grad():
-            for token in ids:
-                hidden = self.embedding.index_select(0, token.reshape(1))
-                for index in range(self.num_layers):
-                    hidden = self._step(hidden.to(self.layer_devices[index]), index, cache)
-                hidden = self._rwkv_norm(hidden.to(self.device), self.final_norm)
-                logits = self._linear(hidden, self.lm_head)
-                outputs.append(logits[0])
-                cache.length += 1
-                cache.last_logits = logits[0].detach()
-        return torch.stack(outputs).float().cpu().numpy(), cache
+    def _output_norm(self, hidden: Any) -> Any:
+        return self._rwkv_norm(hidden, self.final_norm)
 
     def generate_iter(self, prompt_ids: np.ndarray, max_tokens: int = 16, temperature: float = 0.0,
                       top_k: int = 0, top_p: float = 1.0, eos_token_id: int | None = None,

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import gc
 import weakref
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 import pytest
@@ -95,6 +95,37 @@ def test_legacy_float32_passthrough_and_invalid_shape() -> None:
         dequantize_tensor(tensor, copy=False)
 
 
+def test_bf16_expansion_preserves_every_bit_pattern_and_the_source() -> None:
+    from aether.compiler.stage1_ingestion.gguf_loader import _dequant_bf16
+
+    codes = np.arange(65536, dtype=np.uint16).reshape(256, 256)
+    codes.setflags(write=False)
+    raw = codes.tobytes()
+    expected = np.arange(65536, dtype=np.uint32) * np.uint32(65536)
+    tensor = QuantizedTensor("BF16", codes.shape, codes)
+    for expanded in (
+        dequantize_tensor(tensor, copy=False),
+        dequantize_tensor(tensor),
+        _dequant_bf16(raw),
+    ):
+        assert expanded.dtype == np.float32
+        assert not np.shares_memory(expanded, codes)
+        # Include signed zeros, infinities, subnormals and distinct NaN payloads.
+        np.testing.assert_array_equal(expanded.view(np.uint32).reshape(-1), expected)
+    assert codes.tobytes() == raw
+
+
+def test_mlx_bf16_conversion_preserves_noncontiguous_payloads() -> None:
+    from aether.compiler.stage1_ingestion.mlx_loader import MLXLoader
+
+    ml_dtypes = pytest.importorskip("ml_dtypes")
+    codes = np.arange(65536, dtype=np.uint16).reshape(256, 256).T
+    expected = codes.astype(np.uint32) * np.uint32(65536)
+    expanded = MLXLoader._to_float32(codes.view(ml_dtypes.bfloat16))
+    assert not np.shares_memory(expanded, codes)
+    np.testing.assert_array_equal(expanded.view(np.uint32), expected)
+
+
 def test_actual_loader_keeps_private_buffers_and_independent_model_loads(
     tiny_local_safetensors_model: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -108,24 +139,38 @@ def test_actual_loader_keeps_private_buffers_and_independent_model_loads(
             cache_dir=str(tmp_path / "cache"),
         )
     ).compile(str(tiny_local_safetensors_model), output_path=tmp_path / "model.aeg")
-    read_tensor = WeightStore.load_tensor
-    payloads: dict[str, list[NDArray[np.generic]]] = {}
+    # Record the actual blob reads. One read can span several consecutive
+    # matrices, while load_tensor also runs independently during validation.
+    read_array = WeightStore._read_array
+    reads: list[tuple[int, NDArray[np.generic]]] = []
 
-    def record_read(store: WeightStore, name: str) -> QuantizedTensor:
-        tensor = read_tensor(store, name)
-        payloads.setdefault(name, []).append(tensor.data)
-        return tensor
+    def record_read(store: WeightStore, blob: Any, offset: int, size: int, dtype: str) -> np.ndarray:
+        payload = read_array(store, blob, offset, size, dtype)
+        reads.append((offset, payload))
+        return payload
 
-    monkeypatch.setattr(WeightStore, "load_tensor", record_read)
+    monkeypatch.setattr(WeightStore, "_read_array", record_read)
     engine = load_engine_from_package(package, prepare_native_kernels=False, allow_uncertified=True)
+    entries = package.weight_store().entries
     for name, actual in (
         ("embedding", engine.weights.embedding),
         ("layer_0_q_proj", engine.weights.layers[0].q_proj),
+        ("layer_0_k_proj", engine.weights.layers[0].k_proj),
+        ("layer_0_v_proj", engine.weights.layers[0].v_proj),
+        ("layer_0_gate_proj", engine.weights.layers[0].gate_proj),
+        ("layer_0_up_proj", engine.weights.layers[0].up_proj),
     ):
         assert actual.flags.writeable
-        assert any(np.shares_memory(actual, payload) for payload in payloads[name])
+        entry = entries[name]
+        assert actual.nbytes == entry.codes_bytes
+        assert any(
+            np.shares_memory(actual, payload)
+            and actual.ctypes.data - payload.ctypes.data == entry.codes_offset - offset
+            for offset, payload in reads
+        )
     second = load_engine_from_package(package, prepare_native_kernels=False, allow_uncertified=True)
     assert not np.shares_memory(engine.weights.embedding, second.weights.embedding)
+    assert not np.shares_memory(engine.weights.layers[0].q_proj, second.weights.layers[0].q_proj)
     original = second.weights.embedding.copy()
     engine.weights.embedding[1, 0] += 2
     np.testing.assert_array_equal(second.weights.embedding, original)

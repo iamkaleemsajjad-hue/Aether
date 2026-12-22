@@ -28,6 +28,8 @@ import numpy as np
 from aether.kernels.native_cpu import NativeCPUKernels, get_native_kernels
 from aether.runtime.positional import alibi_slopes
 from aether.utils.logging import get_logger
+from aether.runtime.routing import routed_inputs
+from aether.runtime.sampling import _grammar_mask
 from aether.runtime.stopping import stop_token_set
 
 logger = get_logger(__name__)
@@ -1291,18 +1293,19 @@ class CPUExecutionEngine:
             routing = routing / np.maximum(routing.sum(axis=-1, keepdims=True), 1e-12)
 
         output = np.zeros_like(source, dtype=np.float32)
-        for expert_index, expert in enumerate(layer.experts):
-            rows, slots = np.where(selected == expert_index)
-            if rows.size == 0:
-                continue
-            expert_input = source[rows]
+        for expert, expert_input, weight, rows in routed_inputs(
+            layer.experts, selected, routing, source,
+        ):
             gate = self._linear(expert_input, expert.gate_proj, bias=expert.gate_proj_bias)
             up = self._linear(expert_input, expert.up_proj, bias=expert.up_proj_bias)
             activated = self._ffn_activation(gate, up)
             expert_output = self._linear(
                 activated, expert.down_proj, bias=expert.down_proj_bias
             )
-            output[rows] += expert_output * routing[rows, slots, None]
+            if rows is None:
+                output += expert_output * weight
+            else:
+                output[rows] += expert_output * weight
         return np.ascontiguousarray(output, dtype=np.float32)
 
     def _apply_ttt_slot(self, hidden: np.ndarray, slot: dict[str, Any] | None) -> np.ndarray:
@@ -1408,9 +1411,9 @@ class CPUExecutionEngine:
                 dtype=np.float32,
             )
             keys_grouped = np.ascontiguousarray(keys, dtype=np.float32)
-            scores_grouped = np.einsum(
-                "hrd,thd->hrt", q_grouped, keys_grouped, optimize=True
-            )
+            # The shared head axis must survive both two-input contractions.
+            # There is no contraction order to choose on each decode step.
+            scores_grouped = np.einsum("hrd,thd->hrt", q_grouped, keys_grouped)
             scores = scores_grouped.reshape(self.num_heads, 1, total) * scale
         else:
             # (heads, seq, dim) @ (heads, dim, total) -> (heads, seq, total)
@@ -1466,7 +1469,6 @@ class CPUExecutionEngine:
             weights_grouped = weights.reshape(self.num_kv_heads, repeats, 1, total)[:, :, 0, :]
             context_grouped = np.einsum(
                 "hrt,thd->hrd", weights_grouped, np.ascontiguousarray(values, dtype=np.float32),
-                optimize=True,
             )
             return context_grouped.reshape(1, self.num_heads, self.head_dim)
         v = layout[1] if layout is not None else np.ascontiguousarray(values.transpose(1, 0, 2), dtype=np.float32)
@@ -2276,14 +2278,7 @@ class CPUExecutionEngine:
             next_logits = np.asarray(logits[-1], dtype=np.float32)
             if grammar_session is not None:
                 next_logits = next_logits.copy()
-                mask = grammar_session.get_token_mask()
-                if len(mask) * 8 < next_logits.size:
-                    raise ValueError("Grammar FSM vocabulary is smaller than model vocabulary")
-                allowed = np.fromiter(
-                    ((mask[i // 8] & (1 << (i % 8))) != 0 for i in range(next_logits.size)),
-                    dtype=bool,
-                    count=next_logits.size,
-                )
+                allowed = _grammar_mask(grammar_session, next_logits.size)
                 if not np.any(allowed):
                     raise ValueError("Grammar FSM has no valid next token")
                 next_logits[~allowed] = -np.inf

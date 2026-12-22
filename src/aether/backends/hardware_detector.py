@@ -923,7 +923,7 @@ def _unavailable_vendor_targets() -> list[HardwareCapabilities]:
         ("AMD", "MI455X CDNA5", "gfx_cdna5", "rocm_cdna5_mi455x"),
         ("NVIDIA", "B200 TEE", "sm100_tee", "cuda_sm100_tee"),
         ("NVIDIA", "GB300", "sm100_gb300", "cuda_sm100_gb300"),
-        ("NVIDIA", "Rubin R100", "sm120", "cuda_sm120"),
+        ("NVIDIA", "Blackwell", "sm120", "cuda_sm120"),
         ("NVIDIA", "Rubin Ultra", "sm130", "cuda_sm130"),
     ]
     result = []

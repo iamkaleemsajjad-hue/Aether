@@ -141,7 +141,7 @@ def test_every_distinct_projection_shape_is_measured_once() -> None:
         for name in engine._PROBE_NAMES
         if block.get(name) is not None
     }
-    present.add(tuple(engine.lm_head.shape))
+    assert tuple(engine.lm_head.shape) not in shapes
     assert set(shapes) == present
     assert len(present) > 1
 
@@ -196,18 +196,19 @@ def test_a_projection_is_dispatched_by_its_own_weight_shape() -> None:
         projection.calls.clear()
 
 
-def test_an_unmeasured_shape_falls_back_to_the_largest_winner() -> None:
-    """A shape the block does not hold still runs; it does not raise or skip."""
+def test_an_unmeasured_or_biased_projection_keeps_its_reference() -> None:
     engine = _engine()
     _with_stub(engine)
     engine._resolve_projection(1, "decode")
     torch = engine.torch
-    weight = torch.zeros((7, HIDDEN), dtype=torch.float32)
-    activation = torch.zeros((1, HIDDEN), dtype=torch.float32)
-    engine._matmul(activation, weight)
-    assert engine._projection.calls == [(7, HIDDEN)]
-    largest = max(engine._projection_table, key=lambda shape: shape[0] * shape[1])
-    assert engine._projection is engine._projection_table[largest]
+    activation = torch.ones((1, HIDDEN))
+    for n in (7, HIDDEN):
+        weight = torch.ones((n, HIDDEN))
+        bias = torch.ones(n) if n == HIDDEN else None
+        actual = engine._matmul(activation, weight, bias)
+        assert torch.equal(actual, torch.nn.functional.linear(activation, weight, bias))
+    assert not any(p.calls for p in engine._projection_table.values())
+    assert engine._projection is engine._reference_projection
 
 
 def test_the_report_names_a_choice_per_shape() -> None:

@@ -283,7 +283,17 @@ class Aether:
                 return super()._activation(gate, up)
 
         # Use the very same dense executor as normal portable single-device generation.
-        self.engine = (Variant if ablation else TorchAEGEngine)(host, device)
+        if ablation == "grouped_decode":
+            from .grouped_attention import GroupedDecodeExperiment
+
+            class GroupedVariant(GroupedDecodeExperiment, TorchAEGEngine):
+                pass
+
+            self.engine = GroupedVariant(host, device)
+        else:
+            self.engine = (Variant if ablation else TorchAEGEngine)(host, device)
+        if ablation == "deferred_readback":
+            self.engine._defer_greedy_readback = True
         self.engine.release_host_weights()
 
     def metadata(self):
@@ -321,6 +331,7 @@ class Aether:
             precision=str(e.compute_dtype).split(".")[-1],
             device=str(e.device),
             model=type(e).__name__,
+            deferred_readback=getattr(e, "_defer_greedy_readback", False),
             parameter_types=sorted({str(t.dtype) for t in tensors}),
             qkv=sum(layer.get("qkv_weight") is not None for layer in e.layers),
             gates=sum(layer.get("gate_up_weight") is not None for layer in e.layers),

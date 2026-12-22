@@ -1277,7 +1277,34 @@ AETHER_EXPORT int64_t aether_argmax(const float* __restrict x, int64_t n)
 
 # ── Compilation and dispatch ──────────────────────────────────────────────────
 
-_F32 = np.ctypeslib.ndpointer(dtype=np.float32, flags="C_CONTIGUOUS")
+_F32_CHECKED = np.ctypeslib.ndpointer(dtype=np.float32, flags="C_CONTIGUOUS")
+_F32_DTYPE = np.dtype(np.float32)
+
+
+class _Float32Buffer:
+    """Adapt a dense host array for the duration of a synchronous native call."""
+
+    @staticmethod
+    def from_param(array: Any) -> Any:
+        """Borrow the array's buffer and keep its owner alive through ctypes."""
+        if (
+            type(array) is np.ndarray
+            and array.dtype == _F32_DTYPE
+            and array.flags.c_contiguous
+            and array.flags.writeable
+            and array.flags.aligned
+            and array.size
+        ):
+            # from_buffer holds the export, including the byte offset of a
+            # contiguous slice. byref keeps it alive while the GIL is released.
+            # Never cache an address or reinterpret a raw Python integer.
+            return ctypes.byref(ctypes.c_float.from_buffer(array))
+        # In particular read-only mmap weights cannot export writable buffers.
+        # NumPy retains its original dtype and C-layout checks for these cases.
+        return _F32_CHECKED.from_param(array)
+
+
+_F32 = _Float32Buffer
 _U8 = np.ctypeslib.ndpointer(dtype=np.uint8, flags="C_CONTIGUOUS")
 _I16 = np.ctypeslib.ndpointer(dtype=np.int16, flags="C_CONTIGUOUS")
 

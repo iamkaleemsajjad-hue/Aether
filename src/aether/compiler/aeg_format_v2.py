@@ -57,7 +57,7 @@ AEG_MINIMUM_COMPATIBLE = "AEG/1.0"
 
 # All v4.0 new kernel target directories (appended to existing v3.1 targets)
 _V4_KERNEL_TARGETS = [
-    "cuda_sm120",       # Rubin R100
+    "cuda_sm120",       # Blackwell
     "cuda_sm130",       # Rubin Ultra profile (kernel must be registered)
     "cuda_sm100_tee",   # B200 Confidential Computing
     "riscv_mips_s8200",     # MIPS S8200 NPU

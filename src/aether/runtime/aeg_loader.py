@@ -285,7 +285,10 @@ def load_engine_from_package(
         raise AEGLoadError(msg)
     num_kv_heads = int(architecture.get("num_kv_heads") or num_heads)
 
-    tensors = _dequantized_by_key(package)
+    tensors = _dequantized_by_key(
+        package,
+        portable_hidden=0 if prepare_native_kernels else int(architecture.get("hidden_size") or 0),
+    )
     # Retain source quantization provenance separately from execution storage.
     # _dequantized_by_key already decoded every projection to FP32; attaching
     # active encoded-weight dispatch metadata would apply scaling/packing twice.
@@ -1418,13 +1421,64 @@ def _architecture_of(package: Any) -> dict[str, Any]:
     return dict(getattr(architecture, "__dict__", {}) or {})
 
 
-def _dequantized_by_key(package: Any) -> dict[tuple[int | None, str | None], np.ndarray]:
-    """Read every tensor and index it by ``(layer_index, component)``."""
+_QKV = ("q_proj", "k_proj", "v_proj")
+_GATE_UP = ("gate_proj", "up_proj")
+_ROW_GROUPS = {name: group for group in (_QKV, _GATE_UP) for name in group}
+
+
+def _arrange_projection_rows(
+    tensors: dict[tuple[int | None, str | None], np.ndarray],
+    index: int,
+    role: str,
+    hidden: int,
+) -> None:
+    """Settle portable projection layout during decoding, one group at a time.
+
+    Conv1D matrices keep their original logical shape, but their transpose
+    becomes contiguous. Encoded matrices go through the ordinary codec before
+    grouping. Replace only fresh loader-owned arrays, never caller weights.
+    """
+    value = tensors[index, role]
+    if value.ndim != 2:
+        return
+    if role == "down_proj":
+        if value.shape[1] == hidden and value.shape[0] != hidden:
+            tensors[index, role] = np.asfortranarray(value)
+        return
+    group = _ROW_GROUPS.get(role)
+    if not group:
+        return
+    if group == _GATE_UP and value.shape[0] == hidden and value.shape[1] != hidden:
+        tensors[index, role] = np.asfortranarray(value)
+    if not all((index, key) in tensors for key in group):
+        return
+    parts = [tensors[index, key] for key in group]
+    if any(p.ndim != 2 or p.shape[1] != hidden for p in parts):
+        return
+    if parts[0].base is not None and all(p.base is parts[0].base for p in parts):
+        return
+    packed = np.concatenate(parts, axis=0)
+    offset = 0
+    for key, part in zip(group, parts):
+        tensors[index, key] = packed[offset:offset + len(part)]
+        offset += len(part)
+
+
+def _dequantized_by_key(
+    package: Any, *, portable_hidden: int | None = None
+) -> dict[tuple[int | None, str | None], np.ndarray]:
+    """Index decoded weights. Dense decoders may share adjacent row groups.
+
+    A positive hidden width also requests the portable executor's orientation
+    for rectangular feed-forward matrices. Native loads preserve their layout.
+    """
     from aether.compiler.stage1_ingestion.ingestion import IngestionPipeline
     from aether.quantization.formats import dequantize_tensor
 
     store = package.weight_store()
     result: dict[tuple[int | None, str | None], np.ndarray] = {}
+    adjacent = getattr(store, "_adjacent_fp32_rows", None)
+    prefetched: dict[str, np.ndarray] = {}
     alias_lm_head = _tied_head_is_duplicate(package)
     for name in store.entries:
         if name == "lm_head" and alias_lm_head:
@@ -1469,7 +1523,21 @@ def _dequantized_by_key(package: Any) -> dict[tuple[int | None, str | None], np.
         # First writer wins, matching the ingestion side's fused-tensor handling.
         # load_tensor owns a fresh writable payload. Retain it for FP32 rather
         # than allocating a second full tensor; codec conversions still decode.
-        result.setdefault(key, dequantize_tensor(store.load_tensor(name), copy=False))
+        if portable_hidden is not None and match and callable(adjacent):
+            group = _ROW_GROUPS.get(key[1])
+            if group and key[1] == group[0] and not any((key[0], role) in result for role in group):
+                names = tuple(f"layer_{key[0]}_{role}" for role in group)
+                if name == names[0]:
+                    views = adjacent(names)
+                    if views is not None:
+                        prefetched.update(zip(names, views))
+                        del views
+        if name in prefetched:
+            result.setdefault(key, prefetched.pop(name))
+        else:
+            result.setdefault(key, dequantize_tensor(store.load_tensor(name), copy=False))
+        if portable_hidden and key[0] is not None and key[1] is not None:
+            _arrange_projection_rows(result, key[0], key[1], portable_hidden)
     if alias_lm_head and (None, "embedding") in result:
         result[(None, "lm_head")] = result[(None, "embedding")]
     return result
@@ -1705,12 +1773,12 @@ def _build_layer(
         gate_proj_bias=tensors.get((index, "gate_proj_bias")),
         up_proj_bias=tensors.get((index, "up_proj_bias")),
         down_proj_bias=tensors.get((index, "down_proj_bias")),
-        gate_proj=np.ascontiguousarray(required["gate_proj"], dtype=np.float32),
+        gate_proj=np.asarray(required["gate_proj"], dtype=np.float32),
         up_proj=(
-            np.ascontiguousarray(required["up_proj"], dtype=np.float32)
+            np.asarray(required["up_proj"], dtype=np.float32)
             if required["up_proj"] is not None else None
         ),
-        down_proj=np.ascontiguousarray(required["down_proj"], dtype=np.float32),
+        down_proj=np.asarray(required["down_proj"], dtype=np.float32),
         post_attention_norm=(
             _norm_vector(tensors.get((index, "post_attention_norm")), hidden_size)
             if sandwich and tensors.get((index, "post_attention_norm")) is not None

@@ -146,7 +146,7 @@ class CUDABackend(_TorchVendorAdapter, Backend):
         "sm100": "Blackwell (B200)",
         "sm100_tee": "Blackwell CC (B200 Confidential)",
         "sm100_gb300": "Blackwell Ultra (GB300)",
-        "sm120": "Rubin R100",
+        "sm120": "Blackwell",
         "sm130": "Rubin Ultra",
     }
 

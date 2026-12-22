@@ -539,15 +539,16 @@ runs" and "its logits match the reference" are different claims:
 
 | Level | Families | Meaning |
 |-------|---------:|---------|
-| ✅ Parity-verified | **26** | Every logit compared against the 🤗 Transformers reference (~1e-6) on the CPU, PyTorch, and tensor-parallel engines, for prefill and decode |
-| 🟡 Runs, not gated | **6** | Compile → load → execute round-trip tested; no automatic per-logit comparison yet (5 encoders + T5/BART-class seq2seq) |
-| 🔬 Known-incorrect | **4** | Executes, but measured output diverges from the reference — documented, not relied upon (Mamba, Mamba-2, RWKV-7, Jamba) |
+| ✅ Parity-verified | **26** | Decoder families with historical prefill and decode checks against Transformers on small reference fixtures |
+| 🟡 Runs, not gated | **6** | Five encoder contracts and one sequence-to-sequence contract with incomplete checkpoint coverage |
+| 🔬 Known-incorrect | **4** | Historical numerical gaps or incomplete import paths for Mamba, Mamba-2, RWKV and Jamba |
 | ❌ Refused | **4** | Detected and then rejected at compile time rather than producing a wrong artifact (DeepSeek MLA, MiniMax, VLM, Whisper) |
 
-**36 families are executable; 26 are verified.** The exact numbers come from
-[`src/aether/core/model_families.py`](src/aether/core/model_families.py) and are
-asserted against this table by `tests/unit/test_model_family_registry.py`, so
-they cannot drift. Print them yourself:
+The [registry](src/aether/core/model_families.py) lists **36 families with engine
+paths**. In the [CPU fixture study](docs/gpu-research/Aether-Runtime-Portability.md),
+32 compiled and ran. DeBERTa, ALBERT, RWKV and Jamba failed weight binding.
+Passing a fixture covers its specific configuration and hardware. Check the
+registry grades with the following commands.
 
 ```bash
 aether models              # the full graded matrix

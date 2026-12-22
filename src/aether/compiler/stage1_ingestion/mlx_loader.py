@@ -162,7 +162,8 @@ class MLXLoader:
         if str(arr.dtype) in ("bfloat16", "bf16"):
             # NumPy has no native bfloat16; reinterpret as uint16 and shift
             u16 = arr.view(np.uint16) if arr.itemsize == 2 else arr.astype(np.uint16)
-            u32 = u16.astype(np.uint32) << 16
+            u32 = u16.astype(np.uint32)
+            u32 <<= np.uint32(16)
             return u32.view(np.float32)
         return arr.astype(np.float32)
 

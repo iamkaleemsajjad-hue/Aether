@@ -13,8 +13,8 @@ model-name and Hugging Face architecture-class spellings.
 
 | Level | Families | Meaning |
 |-------|---------:|---------|
-| ✅ Parity-verified | **26** | every logit matches the reference (~1e-6) on the CPU, PyTorch and tensor-parallel engines, prefill and decode |
-| 🟡 Runs, not gated | **6** | compiles and executes with round-trip tests; no per-logit comparison yet |
+| ✅ Parity-verified | **26** | historical reference checks on decoder fixtures, including prefill and decode |
+| 🟡 Runs, not gated | **6** | encoder and sequence-to-sequence engine paths with incomplete checkpoint coverage |
 | 🔬 Known-incorrect | **4** | historical divergence or incomplete specialized contracts; scoped corrections below |
 | ❌ Refused | **4** | detected, then rejected at compile time rather than emitting a wrong artifact |
 | **Engine paths** | **36** | registered engine families, including degraded contracts |
@@ -42,7 +42,7 @@ compilation additionally requires independent original-FP32 HF/CPU/Torch CPU
 numerical admission; the scoped Mamba-1 results are linked below.
 
 Every family marked **✅ Parity-verified** is checked by
-[`scripts/validate_family_parity.py`](../scripts/validate_family_parity.py),
+[`scripts/validate_family_parity.py`](scripts/validate_family_parity.py),
 which for each family:
 
 1. builds a small model of that architecture with 🤗 Transformers,
@@ -65,8 +65,8 @@ python scripts/validate_family_parity.py llama qwen3 gemma2 gpt_neo   # etc.
 
 | Symbol | Meaning |
 |--------|---------|
-| ✅ | **Parity-verified**: compiled output matches the 🤗 Transformers reference to ~1e-6 on prefill and decode, on the CPU, PyTorch, and tensor-parallel engines. |
-| 🟡 | **Runs, not parity-gated**: compiles and executes through the shared decoder path, but has no automatic per-logit comparison against a reference implementation yet. |
+| ✅ | **Parity-verified** records the historical decoder check above. Precision, weights, backend and shape still matter for admission. |
+| 🟡 | **Runs, not parity-gated** identifies dedicated encoder or sequence-to-sequence paths. See the fixture-specific failures below. |
 | 🔬 | **Specialized contract with a degraded grade**: historical divergence or incomplete execution remains recorded; read the scoped corrections and remaining validation below. |
 | ❌ | **Not yet supported**: fails to compile or has no execution path. |
 
@@ -74,8 +74,8 @@ python scripts/validate_family_parity.py llama qwen3 gemma2 gpt_neo   # etc.
 
 ## Decoder families — parity-verified ✅ (26)
 
-These share the standard decoder graph and are verified against Transformers on
-every execution path. Each row's *distinguishing numerics* are the constants
+These share the standard decoder graph. The [FP32 CPU replay](docs/gpu-research/Aether-Runtime-Portability.md)
+records the actual source comparisons by executor. Each row's *distinguishing numerics* are the constants
 Aether derives from the checkpoint and applies at runtime; getting any of them
 wrong changes every logit, which is why they are individually pinned by
 [`tests/unit/test_execution_numerics.py`](../tests/unit/test_execution_numerics.py).
@@ -121,10 +121,10 @@ parity-gated.
 
 ## Encoder & encoder-decoder — runs, not parity-gated 🟡 (6)
 
-These have dedicated engines with round-trip tests (compile → load → execute,
-with the portable and CPU engines cross-checked), but no automatic per-logit
-comparison against Transformers. They execute; they are not yet certified
-bit-for-bit.
+The FP32 CPU fixture run checked BERT, RoBERTa and ELECTRA hidden states
+and the first T5 decoder logits against Transformers. The DeBERTa and ALBERT
+fixtures failed weight binding. A registry grade alone cannot confirm the
+compatibility of a particular checkpoint.
 
 | Family | Representative models | Engine |
 |--------|-----------------------|--------|

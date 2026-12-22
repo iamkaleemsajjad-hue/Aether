@@ -161,11 +161,16 @@ class TestTargetProfiles:
         assert data.get("is_riscv_npu", False) is True
         assert data.get("abstract_ir_family") is not None
 
-    def test_rubin_r100_specs(self):
-        r100 = _TARGET_PROFILES["cuda_sm120"]
-        assert r100["memory_gb"] >= 200       # HBM4 >= 200 GB
-        assert r100["flops_fp4"] >= 10000     # >=10 PFLOPS FP4
-        assert r100["nvlink_bandwidth_gb_s"] >= 3000  # NVLink 6
+    def test_sm120_is_architecture_only(self):
+        profile = HardwareProfile.from_target_id("cuda_sm120")
+        assert profile.compute_capability == "12.0"
+        assert "Blackwell" in profile.name
+        assert profile.memory_gb == profile.sm_count == profile.flops_fp4 == 0
+        assert profile.nvlink_bandwidth_gb_s == profile.memory_bandwidth_gb_s == 0
+        assert profile.max_shm_size_bytes == 99 * 1024
+        assert profile.attributes["shared_memory_per_sm_bytes"] == 128 * 1024
+        assert profile.attributes["max_resident_warps_per_sm"] == 48
+        assert not profile.supports_flash_attention
 
     def test_mi455x_specs(self):
         mi = _TARGET_PROFILES["rocm_cdna5_mi455x"]

@@ -109,8 +109,9 @@ class EncoderExecutionEngine:
         self, x: np.ndarray, weight: np.ndarray, bias: np.ndarray | None = None
     ) -> np.ndarray:
         mean = x.mean(axis=-1, keepdims=True)
-        variance = ((x - mean) ** 2).mean(axis=-1, keepdims=True)
-        result = (x - mean) / np.sqrt(variance + self.weights.norm_eps)
+        centered = x - mean
+        variance = (centered ** 2).mean(axis=-1, keepdims=True)
+        result = centered / np.sqrt(variance + self.weights.norm_eps)
         result = result * np.asarray(weight, dtype=np.float32)
         if bias is not None:
             result = result + np.asarray(bias, dtype=np.float32)
@@ -130,14 +131,22 @@ class EncoderExecutionEngine:
         if ids.min() < 0 or ids.max() >= self.weights.vocab_size:
             raise ValueError("input_ids contain a token outside the AEG vocabulary")
         batch, sequence = ids.shape
-        mask = np.ones((batch, sequence), dtype=bool) if attention_mask is None else np.asarray(attention_mask, dtype=bool)
-        if mask.shape != (batch, sequence):
+        mask = None if attention_mask is None else np.asarray(attention_mask, dtype=bool)
+        if mask is not None and mask.shape != (batch, sequence):
             raise ValueError("attention_mask shape must match input_ids")
-        types = np.zeros((batch, sequence), dtype=np.int64) if token_type_ids is None else np.asarray(token_type_ids, dtype=np.int64)
-        if types.shape != (batch, sequence):
-            raise ValueError("token_type_ids shape must match input_ids")
-        if types.min() < 0 or types.max() >= self.weights.token_type_embedding.shape[0]:
-            raise ValueError("token_type_ids contain an invalid segment id")
+        blocked = None if mask is None else ~mask[:, None, None, :]
+        table = self.weights.token_type_embedding
+        if token_type_ids is None:
+            if not table.shape[0]:
+                raise ValueError("token_type_ids contain an invalid segment id")
+            segments = table[0]
+        else:
+            types = np.asarray(token_type_ids, dtype=np.int64)
+            if types.shape != (batch, sequence):
+                raise ValueError("token_type_ids shape must match input_ids")
+            if types.min() < 0 or types.max() >= table.shape[0]:
+                raise ValueError("token_type_ids contain an invalid segment id")
+            segments = table[types]
         if sequence > self.weights.position_embedding.shape[0]:
             raise ValueError("sequence length exceeds the compiled position embedding table")
 
@@ -150,7 +159,8 @@ class EncoderExecutionEngine:
             if np.any(indices >= self.weights.position_embedding.shape[0]):
                 raise ValueError("encoder position exceeds the compiled position table")
             positions = self.weights.position_embedding[indices]
-        hidden = self.weights.embedding[ids] + self.weights.token_type_embedding[types]
+        hidden = self.weights.embedding[ids] + segments
+        del segments
         hidden += positions
         hidden = self._layer_norm(hidden, self.weights.embedding_norm, self.weights.embedding_norm_bias)
         for layer in self.weights.layers:
@@ -160,11 +170,13 @@ class EncoderExecutionEngine:
             scores = np.einsum("bqhd,bkhd->bhqk", q, k) / np.sqrt(self.head_dim)
             # The public encoder zeros masked rows. Use a finite sentinel so
             # an entirely padded batch member never introduces NaNs.
-            np.copyto(scores, np.finfo(scores.dtype).min, where=~mask[:, None, None, :])
+            if blocked is not None:
+                np.copyto(scores, np.finfo(scores.dtype).min, where=blocked)
             scores -= np.max(scores, axis=-1, keepdims=True)
             probabilities = np.exp(scores, out=scores)
             probabilities /= np.maximum(probabilities.sum(axis=-1, keepdims=True), 1e-12)
             attended = np.einsum("bhqk,bkhd->bqhd", probabilities, v).reshape(batch, sequence, -1)
+            del scores, probabilities, q, k, v
             attention_output = self._linear(attended, layer.o_proj, layer.o_bias)
             hidden = self._layer_norm(hidden + attention_output, layer.attention_norm, layer.attention_norm_bias)
             intermediate = self._linear(hidden, layer.intermediate_proj, layer.intermediate_bias)
@@ -177,7 +189,7 @@ class EncoderExecutionEngine:
                 intermediate = 0.5 * intermediate * (1.0 + _erf(intermediate / np.float32(np.sqrt(2.0))))
             output = self._linear(intermediate, layer.output_proj, layer.output_bias)
             hidden = self._layer_norm(hidden + output, layer.output_norm, layer.output_norm_bias)
-        return hidden * mask[:, :, None]
+        return hidden if mask is None else hidden * mask[:, :, None]
 
     def pooled(self, input_ids: Any, attention_mask: Any = None, token_type_ids: Any = None) -> np.ndarray:
         if self.weights.pooler is None:

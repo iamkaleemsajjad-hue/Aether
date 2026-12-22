@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 
 from aether.core.mamba2_parameters import Mamba2Parameters
+from aether.runtime.recurrent import advance_numpy
 from aether.runtime.stopping import stop_token_set
 
 if TYPE_CHECKING:
@@ -205,24 +206,11 @@ class Mamba2ExecutionEngine:
             projected_out = projected_out + layer.out_proj_bias
         return hidden + projected_out
 
+    def _output_norm(self, hidden: np.ndarray) -> np.ndarray:
+        return self._norm(hidden, self.weights.final_norm)
+
     def forward(self, token_ids: np.ndarray, cache: Mamba2Cache | None = None) -> tuple[np.ndarray, Mamba2Cache]:
-        ids = np.asarray(token_ids, dtype=np.int64).reshape(-1)
-        if ids.size == 0:
-            raise ValueError("forward() requires at least one token")
-        if int(ids.min()) < 0 or int(ids.max()) >= self.weights.embedding.shape[0]:
-            raise ValueError("token id is outside the compiled vocabulary")
-        cache = cache or self._new_cache()
-        outputs: list[np.ndarray] = []
-        for token in ids:
-            hidden = self.weights.embedding[int(token)].astype(np.float32)[None, :]
-            for index in range(len(self.weights.layers)):
-                hidden = self._step(hidden, index, cache)
-            hidden = self._norm(hidden, self.weights.final_norm)
-            outputs.append((hidden @ self.weights.lm_head.T)[0])
-            cache.length += 1
-        logits = np.stack(outputs, axis=0)
-        cache.last_logits = logits[-1].copy()
-        return logits, cache
+        return advance_numpy(self, token_ids, cache or self._new_cache(), all_logits=True)
 
     def forward_step(
         self,
@@ -232,7 +220,9 @@ class Mamba2ExecutionEngine:
         return_all_logits: bool = False,
     ) -> tuple[NDArray[np.float32], Mamba2Cache]:
         """Expose causal rows or the final vocabulary vector with owned caller state."""
-        rows, updated = self.forward(np.asarray(token_ids, dtype=np.int64), cache)
+        rows, updated = advance_numpy(
+            self, token_ids, cache or self._new_cache(), all_logits=return_all_logits,
+        )
         return (rows if return_all_logits else rows[-1]), updated
 
     def generate_iter(self, prompt_ids: np.ndarray, max_tokens: int = 16, temperature: float = 0.0,
@@ -244,13 +234,14 @@ class Mamba2ExecutionEngine:
         stops = stop_token_set(eos_token_id)
         if max_tokens < 1:
             raise ValueError("max_tokens must be positive")
-        logits, cache = self.forward(np.asarray(prompt_ids, dtype=np.int64), cache)
-        for _ in range(int(max_tokens)):
+        finish_cache = cache is not None or cache_callback is not None
+        logits, cache = advance_numpy(self, prompt_ids, cache or self._new_cache(), all_logits=False)
+        for step in range(int(max_tokens)):
             token = int(np.argmax(logits[-1]) if temperature <= 0 else np.random.default_rng().choice(logits.shape[-1], p=self._probabilities(logits[-1], temperature)))
             yield token
-            if token in stops:
+            if token in stops or (not finish_cache and step + 1 == int(max_tokens)):
                 break
-            logits, cache = self.forward(np.asarray([token], dtype=np.int64), cache)
+            logits, cache = advance_numpy(self, [token], cache, all_logits=False)
         if cache_callback is not None:
             cache_callback(cache)
 

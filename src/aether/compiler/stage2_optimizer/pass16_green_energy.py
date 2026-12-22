@@ -19,11 +19,11 @@ _GRID_CARBON_INTENSITY = {
 }
 _GPU_MEMORY_BANDWIDTH_GB_S = {
     "cuda_sm70": 900.0, "cuda_sm80": 2000.0, "cuda_sm90": 3350.0,
-    "cuda_sm100": 8000.0, "cuda_sm120": 22000.0, "default": 1600.0,
+    "cuda_sm100": 8000.0, "default": 1600.0,
 }
 _GPU_TDP_WATTS = {
     "cuda_sm70": 300.0, "cuda_sm80": 400.0, "cuda_sm90": 700.0,
-    "cuda_sm100": 1000.0, "cuda_sm120": 1200.0, "cpu": 280.0, "default": 400.0,
+    "cuda_sm100": 1000.0, "cpu": 280.0, "default": 400.0,
 }
 
 
@@ -41,6 +41,9 @@ class GreenEnergyCompilationPass(BasePass):
             tdp_cap = config.green_target_tdp_watts
             targets = config.get_targets()
             primary_target = targets[0] if targets else "default"
+            if primary_target == "cuda_sm120":
+                report.details["reason"] = "SM 12.0 alone does not establish board power or bandwidth"
+                return graph, report
             logger.info("Pass 16: Computing green energy profile for region=%r, target=%r.", region, primary_target)
             carbon_gco2_per_kwh = _GRID_CARBON_INTENSITY.get(region, _GRID_CARBON_INTENSITY["us-west"])
             hw_tdp = _GPU_TDP_WATTS.get(primary_target, _GPU_TDP_WATTS["default"])

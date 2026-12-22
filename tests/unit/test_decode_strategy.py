@@ -71,18 +71,16 @@ def probe_for(rows: int, k: int, n: int):
 
 # ── shape classes ─────────────────────────────────────────────────────────────
 
-def test_the_shape_class_buckets_rows_by_powers_of_two() -> None:
-    """A GEMM tile sees a power-of-two row count, so that is the calibration unit."""
-    keys = {
-        rows: ShapeClass.of(
-            phase="decode", rows=rows, in_features=1024, out_features=1024,
+def test_calibration_separates_actual_gemm_geometries() -> None:
+    def shape(m, k, n):
+        return ShapeClass.of(
+            phase="decode", rows=m, in_features=k, out_features=n,
             dtype="float16", device_kind="cuda-sm80",
-        ).key
-        for rows in (1, 2, 3, 4, 5, 8)
-    }
-    assert keys[2] == keys[3], "3 rows shares 2's tile and must share its calibration"
-    assert keys[4] == keys[5]
-    assert len({keys[1], keys[2], keys[4], keys[8]}) == 4, "distinct tiles, distinct keys"
+        )
+
+    assert shape(2, 1024, 1024).rows == shape(3, 1024, 1024).rows
+    assert shape(2, 1024, 1024).key != shape(3, 1024, 1024).key
+    assert shape(1, 1024, 512).key != shape(1, 512, 1024).key
 
 
 def test_prefill_and_decode_are_calibrated_separately() -> None:
@@ -332,12 +330,8 @@ def _expected_classes(eng, phase: str, rows: int) -> set:
 def test_the_engine_resolves_one_strategy_per_class_per_pass_and_none_per_step() -> None:
     """A pass resolves each class it covers once; a step after the first resolves none.
 
-    The granularity is per *shape*, not per pass: a block holds several weight
-    magnitudes and :class:`ShapeClass` keys on the magnitude, so one winner cannot
-    stand for all of them.  Two shapes can still share a class -- the magnitude is
-    bucketed by powers of two -- which is why the expectation is derived from the
-    keys rather than from the number of shapes.  What must not happen is a
-    measurement on the hot path, and that is what the decode loop asserts.
+    Different geometries can share a magnitude bucket but never a decision.
+    Repeated decode steps must use the resolved table without remeasurement.
     """
     eng = engine()
     shapes = len(eng._projection_probe_shapes())
@@ -547,3 +541,178 @@ def test_a_ragged_batch_still_uses_the_mask() -> None:
     out = eng._attention(q, k, v, positions, key_positions, 8, None, live=live)
     assert out.shape == (2, 1, heads, dim)
     assert torch.isfinite(out).all()
+
+
+@pytest.mark.parametrize("dtype", [torch.float16, torch.float32, torch.bfloat16])
+def test_large_calibration_defers_before_materializing_inputs(dtype):
+    calibrator = StrategyCalibrator(torch, torch.device("cpu"))
+    choice = calibrator.choose(
+        phase="prefill", rows=4096, in_features=4096, out_features=16384, dtype=dtype,
+        probe=lambda: pytest.fail("budget must be enforced before any tensor allocation"),
+    )
+    assert choice.source == "deferred" and choice.name == "linear"
+    assert "workspace" in choice.detail
+
+
+def test_nonfinite_and_small_numeric_mismatch_are_rejected(monkeypatch):
+    from aether.runtime import kernel_strategy
+
+    selector = StrategyCalibrator(torch, torch.device("cpu"))
+    args = dict(phase="decode", rows=1, in_features=2, out_features=2, dtype=torch.float16)
+    x = torch.ones((1, 2), dtype=torch.float16)
+    weight = torch.eye(2, dtype=x.dtype)
+    decision = selector.choose(**args, probe=lambda: (x * float("nan"), weight, None))
+    assert decision.source == "deferred" and "nonfinite" in decision.detail
+    monkeypatch.setitem(kernel_strategy._CANDIDATES, "one_ulp",
+                        lambda torch, x, w, b: x + 2 ** -10)
+    decision = StrategyCalibrator(torch, torch.device("cpu")).choose(
+        **args, probe=lambda: (x, weight, None)
+    )
+    assert not next(c for c in decision.candidates if c.name == "one_ulp").eligible
+
+
+def test_signed_probes_do_not_mutate_rng_or_calibrate_head(monkeypatch):
+    target = engine(vocab=1234)
+    seen = []
+    original = target._strategies.choose
+
+    def capture(**kwargs):
+        x, weight, bias = kwargs["probe"]()
+        assert weight is not target.lm_head and bias is None
+        assert x.is_contiguous() and torch.equal(x[1], -x[0]) and x.min() < 0 < x.max()
+        seen.append(weight.shape)
+        return original(**kwargs)
+
+    monkeypatch.setattr(target._strategies, "choose", capture)
+    before = torch.get_rng_state()
+    target._resolve_projection(9, "prefill")
+    assert seen and torch.equal(before, torch.get_rng_state())
+
+
+def test_enabling_determinism_invalidates_even_an_identical_pass(monkeypatch):
+    target = engine()
+    prompt = np.arange(4, dtype=np.int64)
+    target._forward_device(prompt, None, logits="last")
+    assert target._projection_table
+    monkeypatch.setattr(torch, "are_deterministic_algorithms_enabled", lambda: True)
+    target._forward_device(prompt, None, logits="last")
+    assert not target._projection_table
+    assert not target.projection_report()["enabled"]
+
+
+@pytest.mark.parametrize("heads", [1, 2, 4])
+@pytest.mark.parametrize("count", [1, 8])
+def test_fixed_length_greedy_readback_preserves_ragged_ids_and_stopping(heads, count):
+    target = engine(kv_heads=heads)
+    prompts = [[1, 2, 3], [4], [7, 8]]
+    expected = target.generate_batch(prompts, max_tokens=count)
+    eos = expected[0][0]
+    stopped = target.generate_batch(prompts, max_tokens=count, eos_token_id=eos)
+    target._defer_greedy_readback = True
+    assert target.generate_batch(prompts, max_tokens=count) == expected
+    assert target.generate_batch(prompts, max_tokens=count, eos_token_id=eos) == stopped
+    assert len(stopped[0]) == 1
+
+
+def test_unavailable_timing_barrier_cannot_produce_a_winner(monkeypatch):
+    selector = StrategyCalibrator(torch, torch.device("cpu"))
+    monkeypatch.setattr(selector, "_synchronize", lambda: False)
+    choice = selector.choose(phase="decode", rows=2, in_features=64, out_features=64,
+                             dtype=torch.float32, probe=probe_for(2, 64, 64))
+    assert choice.source == "deferred" and choice.name == "linear"
+    assert choice.detail == "no timing barrier"
+
+
+def test_reused_alternative_is_screened_on_the_current_weight(monkeypatch):
+    from aether.runtime import kernel_strategy
+
+    selector = StrategyCalibrator(torch, torch.device("cpu"))
+    shape = ShapeClass.of(phase="decode", rows=2, in_features=64, out_features=64,
+                          dtype="float32", device_kind="cpu")
+    selector._persisted = {shape.key: "addmm"}
+    monkeypatch.setitem(kernel_strategy._CANDIDATES, "addmm", lambda t, x, w, b: x + 1)
+    choice = selector.choose(phase="decode", rows=2, in_features=64, out_features=64,
+                             dtype=torch.float32, probe=probe_for(2, 64, 64))
+    assert choice.source == "deferred" and choice.name == "linear"
+    assert "cached candidate" in choice.detail
+
+
+@pytest.mark.parametrize("rows,phase", [(1, "decode"), (32, "prefill")])
+def test_cpu_does_not_time_or_reuse_padded_tensor_core_projections(rows, phase):
+    selector = StrategyCalibrator(torch, torch.device("cpu"))
+    shape = ShapeClass.of(phase=phase, rows=rows, in_features=64, out_features=128,
+                          dtype="float32", device_kind="cpu")
+    selector._persisted = {shape.key: "padded_rows"}
+    choice = selector.choose(phase=phase, rows=rows, in_features=64, out_features=128,
+                             dtype=torch.float32, probe=probe_for(rows, 64, 128))
+    assert choice.name != "padded_rows"
+    assert choice.source == "measured"
+    assert "padded_rows" not in {c.name for c in choice.candidates}
+    if rows > 1:
+        assert "transposed" not in {c.name for c in choice.candidates}
+
+
+@pytest.mark.parametrize("kind,dtype", [("cuda", "float32"), ("cuda", "float16"), ("cpu", "bfloat16")])
+def test_cpu_fp32_screen_does_not_remove_candidates_on_other_targets(kind, dtype):
+    from aether.runtime.kernel_strategy import _applicable
+
+    shape = ShapeClass.of(
+        phase="prefill", rows=31, in_features=128, out_features=256,
+        dtype=dtype, device_kind=kind,
+    )
+    assert _applicable("padded_rows", shape)
+    assert _applicable("transposed", shape)
+
+
+def test_uniform_rope_uses_position_views_and_ragged_masks_still_gather(monkeypatch):
+    model = engine()
+    inputs = []
+    original = model._rope
+
+    def inspect(x, cos, sin):
+        inputs.append((cos.untyped_storage().data_ptr(), sin.untyped_storage().data_ptr()))
+        return original(x, cos, sin)
+
+    monkeypatch.setattr(model, "_rope", inspect)
+    batch = [[3, 4, 5], [8, 9, 10]]
+    rows = model.generate_batch(batch, max_tokens=3)
+    tables = (model._cos.untyped_storage().data_ptr(), model._sin.untyped_storage().data_ptr())
+    assert inputs and all(pair == tables for pair in inputs)
+    inputs.clear()
+    uneven = model.generate_batch([batch[0], [8]], max_tokens=3)
+    assert inputs and all(pair != tables for pair in inputs)
+    assert rows[0] == uneven[0]
+    assert uneven[1] == model.generate_batch([[8]], max_tokens=3)[0]
+
+
+@pytest.mark.parametrize("batch", [1, 2, 4, 8, 16])
+def test_rotary_span_matches_gathered_logits_and_cache_exactly(batch):
+    from aether.runtime.batch import pack_left_padded
+
+    model = engine(layers=1, hidden=32, inter=64)
+    prompts = [[3, 4, 5 + i] for i in range(batch)]
+    packed = pack_left_padded(prompts)
+    view_cache = model._new_batched_cache(packed=packed, reserve=5)
+    gather_cache = model._new_batched_cache(batch_size=batch, reserve=5)
+    assert view_cache.layout.is_uniform and gather_cache.layout is None
+    for ids in (packed.token_ids, np.full((batch, 1), 17), np.full((batch, 1), 11)):
+        actual, view_cache = model._forward_device(ids, view_cache, batched=True, reserve=5)
+        expected, gather_cache = model._forward_device(ids, gather_cache, batched=True, reserve=5)
+        assert torch.equal(actual, expected)
+        assert view_cache.length == gather_cache.length
+        end = view_cache.length
+        assert torch.equal(view_cache.keys[0][:, :end], gather_cache.keys[0][:, :end])
+        assert torch.equal(view_cache.values[0][:, :end], gather_cache.values[0][:, :end])
+
+
+def test_missing_rotary_tables_fail_before_device_indexing():
+    """A partially initialized engine must also guard RoPE with Python -O."""
+    from aether.runtime.torch_engine import TorchAEGEngine, TorchHybridAEGEngine
+
+    dense = object.__new__(TorchAEGEngine)
+    hybrid = object.__new__(TorchHybridAEGEngine)
+    dense._cos = dense._sin = hybrid._cos = hybrid._sin = None
+    with pytest.raises(RuntimeError, match="cosine and sine tables"):
+        dense._rope_slice(None, local=False)
+    with pytest.raises(RuntimeError, match="cosine and sine tables"):
+        hybrid._rope(None, None)

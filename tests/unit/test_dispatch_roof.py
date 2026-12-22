@@ -1,17 +1,8 @@
-"""The dispatch roof's operation count must come from the executor, not from reading it.
+"""Check the host dispatch cost model against the live Torch executor.
 
-The three-roof cost model charges ``n_ops x t_dispatch`` for the host, and that term is
-the only one that explains why splitting a small model across two devices makes it
-slower.  It was 2.6x low, because the count had been enumerated by naming the
-operations a decoder block appears to perform -- norm, q, k, v, rope, append, attend,
-project, add -- and a dispatch is not a line of arithmetic.  Slices, unsqueezes,
-reshapes, transposes and index_selects are each a launch, and the executor issues
-sixteen slices and seven unsqueezes per block that no reading of the block predicts.
-
-So the count is measured here, at the granularity the roof charges for, and each
-structural adjustment is measured as a difference between two engines that differ only
-in that feature.  This file is what stops the constants from going stale: if the
-executor's dispatch sequence changes, the roof changes with it or this fails.
+ATen dispatch includes views as well as arithmetic. Trace each structural
+adjustment on an otherwise identical block and check a complete decode step.
+GPU kernel counts and wall-clock speed require separate measurements.
 """
 
 from __future__ import annotations
@@ -166,6 +157,7 @@ def test_the_fixed_count_covers_the_graph_and_the_token_handoff() -> None:
         ("sandwich", dict(placement="sandwich", sandwich=True)),
         ("moe_top_1", dict(experts=4, top_k=1)),
         ("moe_top_2", dict(experts=4, top_k=2)),
+        ("moe_top_4", dict(experts=8, top_k=4)),
     ],
 )
 def test_every_structural_adjustment_matches_a_measured_difference(
@@ -190,15 +182,8 @@ def test_every_structural_adjustment_matches_a_measured_difference(
     assert per_block == predicted, feature
 
 
-def test_the_roof_is_now_high_enough_to_change_a_decision() -> None:
-    """Why the correction matters rather than merely being more accurate.
-
-    A 32-layer decoder dispatches over fourteen hundred operations per token.  At the
-    ledger's dispatch cost that is tens of milliseconds of pure host time -- the same
-    order as the bandwidth roof on a mid-range accelerator -- so understating it by
-    2.6x is what makes a launch-bound model look bandwidth-bound and hides the host
-    from the plan entirely.
-    """
+def test_complete_decode_step_matches_the_placement_estimate() -> None:
+    """Check the full 32-layer composition including sampling and readback."""
     from aether.placement.model_profile import ModelProfile
 
     profile = ModelProfile(
@@ -211,7 +196,7 @@ def test_the_roof_is_now_high_enough_to_change_a_decision() -> None:
         ops_fixed=DECODE_OPS_FIXED,
     )
     assert profile.ops_per_token == 32 * DECODE_OPS_PER_BLOCK + DECODE_OPS_FIXED
-    assert profile.ops_per_token > 1400
+    assert profile.ops_per_token == _decode_ops(_engine(32), sample=True)
 
 
 def test_a_routed_expert_is_gated_whatever_the_dense_ffn_declares() -> None:
