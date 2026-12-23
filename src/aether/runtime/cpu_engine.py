@@ -40,6 +40,25 @@ __all__ = [
 ]
 
 
+# NumPy's optimized two-input einsum changed its reduction order. Preserve
+# the implementation used by the original optimize=True path on each series.
+# Unknown versions retain that path until their rounding has been checked.
+_NUMPY_SERIES = np.lib.NumpyVersion(np.__version__)
+_GROUPED_BMM = (2, 4) <= (_NUMPY_SERIES.major, _NUMPY_SERIES.minor) <= (2, 5)
+_GROUPED_PLAIN = (_NUMPY_SERIES.major, _NUMPY_SERIES.minor) < (2, 3)
+
+
+def _grouped_decode(left: np.ndarray, cache: np.ndarray, *, context: bool) -> np.ndarray:
+    """Compute grouped QK or PV without expanding or replanning KV heads."""
+    if _GROUPED_BMM:
+        # NumPy contracts the second operand first. Preserve that order
+        # (and the transpose of the output) even for a single KV head.
+        matrix = cache.transpose(1, 2, 0) if context else cache.transpose(1, 0, 2)
+        return np.matmul(matrix, left.swapaxes(1, 2)).swapaxes(1, 2)
+    equation = "hrt,thd->hrd" if context else "hrd,thd->hrt"
+    return np.einsum(equation, left, cache, optimize=not _GROUPED_PLAIN)
+
+
 def _erf(x: np.ndarray) -> np.ndarray:
     """Vectorized error function for the exact GELU form.
 
@@ -1411,9 +1430,7 @@ class CPUExecutionEngine:
                 dtype=np.float32,
             )
             keys_grouped = np.ascontiguousarray(keys, dtype=np.float32)
-            # The shared head axis must survive both two-input contractions.
-            # There is no contraction order to choose on each decode step.
-            scores_grouped = np.einsum("hrd,thd->hrt", q_grouped, keys_grouped)
+            scores_grouped = _grouped_decode(q_grouped, keys_grouped, context=False)
             scores = scores_grouped.reshape(self.num_heads, 1, total) * scale
         else:
             # (heads, seq, dim) @ (heads, dim, total) -> (heads, seq, total)
@@ -1467,8 +1484,8 @@ class CPUExecutionEngine:
             weights = self.kernels.softmax(scores.reshape(-1, total)).reshape(scores.shape)
         if decode and repeats > 1:
             weights_grouped = weights.reshape(self.num_kv_heads, repeats, 1, total)[:, :, 0, :]
-            context_grouped = np.einsum(
-                "hrt,thd->hrd", weights_grouped, np.ascontiguousarray(values, dtype=np.float32),
+            context_grouped = _grouped_decode(
+                weights_grouped, np.ascontiguousarray(values, dtype=np.float32), context=True,
             )
             return context_grouped.reshape(1, self.num_heads, self.head_dim)
         v = layout[1] if layout is not None else np.ascontiguousarray(values.transpose(1, 0, 2), dtype=np.float32)

@@ -135,7 +135,7 @@ def test_state_step_full_rows_or_independent_last_vector(family, backend):
 
 
 @pytest.mark.parametrize("heads,groups,total", [(4, 1, 1), (8, 1, 7), (8, 2, 128), (12, 4, 257)])
-def test_grouped_decode_removes_path_planning_preserving_contraction(
+def test_grouped_decode_preserves_planned_contraction_and_avoids_replanning(
     monkeypatch, heads, groups, total
 ):
     engine = engine_for_family("dense")
@@ -144,18 +144,35 @@ def test_grouped_decode_removes_path_planning_preserving_contraction(
     q = rng.normal(size=(1, heads, 32)).astype("f")
     k, v = rng.normal(size=(2, total, groups, 32)).astype("f")
     k, v = k[::-1], v[::-1]
-    original = np.einsum
-    calls = []
+    from aether.runtime import cpu_engine
 
-    def compare(*args, **kwargs):
-        result = original(*args, **kwargs)
-        np.testing.assert_array_equal(result, original(*args, optimize=True))
-        calls.append(kwargs.get("optimize", False))
+    original = cpu_engine._grouped_decode
+    einsum = np.einsum
+    calls, planned = [], []
+
+    def observe(*args, **kwargs):
+        planned.append(kwargs.get("optimize", False))
+        return einsum(*args, **kwargs)
+
+    def compare(left, cache, *, context):
+        result = original(left, cache, context=context)
+        equation = "hrt,thd->hrd" if context else "hrd,thd->hrt"
+        expected = einsum(equation, left, cache, optimize=True)
+        np.testing.assert_array_equal(result, expected)
+        calls.append(context)
         return result
 
-    monkeypatch.setattr(np, "einsum", compare)
+    monkeypatch.setattr(np, "einsum", observe)
+    monkeypatch.setattr(cpu_engine, "_grouped_decode", compare)
     engine._attention(q, k, v, total - 1, window_size=17)
-    assert calls == [False, False]
+    assert calls == [False, True]
+    version = np.lib.NumpyVersion(np.__version__)
+    if (version.major, version.minor) in {(2, 4), (2, 5)}:
+        assert planned == []  # Both contractions went directly to matmul.
+    elif (version.major, version.minor) < (2, 3):
+        assert planned == [False, False]
+    else:
+        assert planned == [True, True]  # Preserve NumPy's unqualified layout.
 
 
 @pytest.mark.parametrize("renormalize", [True, False])

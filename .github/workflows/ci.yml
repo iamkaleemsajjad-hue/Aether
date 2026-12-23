@@ -519,7 +519,12 @@ jobs:
           assert not missing, f'Missing v4.0 HardwareProfile fields: {missing}'
           sm120 = HardwareProfile.from_target_id('cuda_sm120')
           assert sm120.supports_fp4 is True, 'cuda_sm120 must support FP4'
-          assert sm120.nvlink_bandwidth_gb_s >= 3600, 'Rubin R100 NVLink must be >= 3600 GB/s'
+          assert sm120.compute_capability == '12.0' and 'Blackwell' in sm120.name
+          assert sm120.attributes['profile_scope'] == 'architecture_only'
+          assert sm120.max_shm_size_bytes == 99 * 1024
+          assert sm120.attributes['shared_memory_per_sm_bytes'] == 128 * 1024
+          assert sm120.attributes['max_resident_warps_per_sm'] == 48
+          assert sm120.nvlink_bandwidth_gb_s == sm120.memory_bandwidth_gb_s == 0, 'SM version alone cannot establish board bandwidth'
           tee = HardwareProfile.from_target_id('cuda_sm100_tee')
           assert tee.supports_tee is True, 'cuda_sm100_tee must support TEE'
           mips = HardwareProfile.from_target_id('riscv_mips_s8200')
