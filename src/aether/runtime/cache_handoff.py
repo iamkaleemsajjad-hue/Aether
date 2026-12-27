@@ -24,7 +24,7 @@ from aether.runtime.kv_payload import CachePayload
 _TYPES = {cls.__name__: cls for cls in
           (KVCache, MambaState, MambaCache, Mamba2Cache, RWKVCache, HybridCache, MLACache)}
 _KINDS = {KVCache: "attention_kv_v1", MambaCache: "mamba_v1", Mamba2Cache: "mamba2_v1",
-          RWKVCache: "rwkv_v1", HybridCache: "hybrid_v1", MLACache: "mla_replay_v1"}
+          RWKVCache: "rwkv_v2", HybridCache: "hybrid_v1", MLACache: "mla_replay_v1"}
 
 
 def _integer(value: Any, name: str) -> int:
@@ -84,11 +84,12 @@ def _validate(cache: Any, *, require_logits: bool = True) -> None:
             elif not isinstance(state, np.ndarray) or state.ndim != 4:
                 raise ValueError("Mamba-2 state must be a rank-four tensor")
     elif isinstance(cache, RWKVCache):
-        if not cache.aa or len({len(cache.aa), len(cache.bb), len(cache.pp), len(cache.previous)}) != 1:
+        channels = (cache.aa, cache.bb, cache.pp, cache.previous, cache.previous_ffn)
+        if not cache.aa or len({len(values) for values in channels}) != 1:
             raise ValueError("RWKV recurrent layer descriptors must match")
-        for index in range(len(cache.aa)):
-            group = (cache.aa[index], cache.bb[index], cache.pp[index], cache.previous[index])
-            if not all(isinstance(array, np.ndarray) for array in group) or len({array.shape for array in group[:3]}) != 1:
+        for group in zip(*channels, strict=True):
+            if (not all(isinstance(array, np.ndarray) and array.ndim == 1 for array in group)
+                    or len({array.shape for array in group}) != 1):
                 raise ValueError("RWKV accumulator tensors must have matching geometry")
     elif isinstance(cache, MLACache):
         if any(isinstance(token, bool) or not isinstance(token, int) or token < 0 for token in cache.token_ids):
@@ -139,6 +140,8 @@ def restore_cpu_cache(payload: CachePayload, *, expected_model_fingerprint: str)
         raise ValueError("Cache model fingerprint does not match the execution model")
     if payload.metadata.get("schema") != "aether_cpu_cache_v1":
         raise ValueError("Unsupported CPU cache handoff schema")
+    if payload.cache_kind == "rwkv_v1":
+        raise ValueError("Legacy RWKV cache lacks channel-mix history. Prefill the original tokens again.")
     arrays: dict[str, np.ndarray] = {}
 
     def decode(node: Any, depth: int = 0, allow_negative_inf: bool = False) -> Any:

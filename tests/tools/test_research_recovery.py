@@ -391,13 +391,13 @@ def test_saved_kernel_trace_requires_same_content(tmp_path):
 
 def test_schedule_rejects_environment_and_protocol_drift(tmp_path, monkeypatch):
     from benchmark.research_t4 import run
-    from benchmark.research_t4.protocol import digest, SEED, BASE
+    from benchmark.research_t4.protocol import digest, SEED, BASE, PROTOCOL_VERSION
 
     env = {"commit": "abc", "threads": 2}
     save(tmp_path / "environment.json", env)
     config = dict(
         cpu=True,
-        protocol_version=2,
+        protocol_version=PROTOCOL_VERSION,
         commit="abc",
         models=["smol"],
         work=str(tmp_path.resolve()),

@@ -36,7 +36,7 @@ from aether.runtime.mla_engine import (
 from aether.runtime.mamba_engine import MambaExecutionEngine, MambaLayerWeights, MambaModelWeights
 from aether.runtime.mamba2_engine import Mamba2ExecutionEngine, Mamba2LayerWeights, Mamba2ModelWeights
 from aether.runtime.rwkv_engine import RWKVExecutionEngine, RWKVLayerWeights, RWKVModelWeights
-from aether.runtime.hybrid_engine import HybridExecutionEngine, HybridLayerWeights, HybridModelWeights
+from aether.runtime.hybrid_engine import HybridExecutionEngine, HybridLayerWeights, HybridModelWeights, ScanFeedForward
 
 from aether.runtime.encoder_engine import EncoderExecutionEngine, EncoderLayerWeights, EncoderModelWeights
 from aether.runtime.seq2seq_engine import Seq2SeqDecoderLayer, Seq2SeqExecutionEngine, Seq2SeqLayer
@@ -285,18 +285,12 @@ def load_engine_from_package(
         raise AEGLoadError(msg)
     num_kv_heads = int(architecture.get("num_kv_heads") or num_heads)
 
+    storage_by_layer: dict[int, dict[str, tuple[str, Any, Any]]] = {}
     tensors = _dequantized_by_key(
         package,
         portable_hidden=0 if prepare_native_kernels else int(architecture.get("hidden_size") or 0),
+        storage_by_layer=storage_by_layer,
     )
-    # Retain source quantization provenance separately from execution storage.
-    # _dequantized_by_key already decoded every projection to FP32; attaching
-    # active encoded-weight dispatch metadata would apply scaling/packing twice.
-    try:
-        raw_quant = _quantized_tensors_by_key(package)
-    except Exception as _qerr:  # noqa: BLE001
-        logger.debug("Quantized tensor loading failed (%s); all layers will run FP32", _qerr)
-        raw_quant = {}
     embedding = _require(tensors, (None, "embedding"), "token embedding")
     hidden_size = int(embedding.shape[1])
 
@@ -359,13 +353,7 @@ def load_engine_from_package(
         # Record source storage metadata without activating encoded dispatch.
         # These projections have already been decoded through their full codec,
         # including block sizes, codebooks, biased codes and padded tails.
-        layer_quant: dict[str, tuple[str, Any, Any]] = {}
-        for proj_name in _QUANTIZABLE_PROJECTIONS:
-            qt = raw_quant.get((index, proj_name))
-            if qt is not None:
-                scales = np.asarray(qt.scales, dtype=np.float32) if qt.scales is not None else None
-                zeros = np.asarray(qt.zero_points, dtype=np.float32) if qt.zero_points is not None else None
-                layer_quant[proj_name] = (qt.precision, scales, zeros)
+        layer_quant = storage_by_layer.get(index)
         if layer_quant:
             layer.storage_quant_meta = layer_quant
             logger.debug(
@@ -620,6 +608,28 @@ def _load_mamba_engine_from_package(
     )
 
 
+def _expert_bank(
+    tensors: dict[tuple[int | None, str | None], np.ndarray], index: int, count: int
+) -> list[ExpertWeights]:
+    experts = []
+    for expert_index in range(count):
+        prefix = f"expert_{expert_index}_"
+        gate = tensors.get((index, prefix + "gate_proj"))
+        up = tensors.get((index, prefix + "up_proj"))
+        down = tensors.get((index, prefix + "down_proj"))
+        if gate is None or up is None or down is None:
+            raise AEGLoadError(f"AEG package is missing MoE layer {index} expert {expert_index} projections")
+        experts.append(ExpertWeights(
+            gate_proj=np.ascontiguousarray(gate, dtype=np.float32),
+            up_proj=np.ascontiguousarray(up, dtype=np.float32),
+            down_proj=np.ascontiguousarray(down, dtype=np.float32),
+            gate_proj_bias=tensors.get((index, prefix + "gate_proj_bias")),
+            up_proj_bias=tensors.get((index, prefix + "up_proj_bias")),
+            down_proj_bias=tensors.get((index, prefix + "down_proj_bias")),
+        ))
+    return experts
+
+
 def _load_hybrid_engine_from_package(
     package: Any, architecture: dict[str, Any], *, prepare_native_kernels: bool = True
 ) -> HybridExecutionEngine:
@@ -651,17 +661,42 @@ def _load_hybrid_engine_from_package(
     ffn_type = str(architecture.get("ffn_type", "SwiGLU") or "SwiGLU")
 
     layers: list[HybridLayerWeights] = []
+    normalized_scan = bool(architecture.get("hybrid_scan_ffn", False))
+    expert_count = int(architecture.get("num_experts") or 0)
+    top_k = int(architecture.get("num_activated_experts") or 0)
+    expert_layers = architecture.get("moe_layer_indices")
+    if architecture.get("is_moe") and (not normalized_scan or not 1 <= top_k <= expert_count):
+        raise AEGLoadError("unsupported hybrid expert layout")
     for index, kind in enumerate(schedule):
+        routed = bool(architecture.get("is_moe") and (expert_layers is None or index in expert_layers))
         if kind == "attention":
             actual = _build_layer(
                 tensors, index, hidden, num_heads, num_kv_heads,
-                ffn_type=ffn_type,
+                ffn_type=ffn_type, is_moe_layer=routed,
+                num_experts=expert_count, num_activated_experts=top_k,
             )
             layers.append(HybridLayerWeights(kind=kind, transformer=actual))
         else:
             def required(component: str) -> np.ndarray:
                 return _require(tensors, (index, component), f"hybrid SSM layer {index} {component}")
+            scan_ffn = None
+            norms = None
+            if normalized_scan:
+                norms = (required("ssm_dt_norm"), required("ssm_b_norm"), required("ssm_c_norm"))
+                if tuple(v.shape for v in norms) != ((dt_rank,), (state,), (state,)):
+                    raise AEGLoadError(f"hybrid layer {index} selection norm dimension mismatch")
+                scan_ffn = ScanFeedForward(norm=_norm_vector(required("ffn_norm"), hidden))
+                if routed:
+                    scan_ffn.router = required("moe_router")
+                    scan_ffn.experts = _expert_bank(tensors, index, expert_count)
+                    scan_ffn.num_activated_experts = top_k
+                else:
+                    scan_ffn.dense = ExpertWeights(
+                        gate_proj=required("gate_proj"), up_proj=required("up_proj"),
+                        down_proj=required("down_proj"),
+                    )
             actual = MambaLayerWeights(
+                selection_norms=norms,
                 norm=_norm_vector(required("ssm_norm"), hidden),
                 in_proj=required("ssm_in_proj"),
                 conv1d=required("ssm_conv1d"),
@@ -675,7 +710,7 @@ def _load_hybrid_engine_from_package(
                 in_proj_bias=tensors.get((index, "ssm_in_proj_bias")),
                 out_proj_bias=tensors.get((index, "ssm_out_proj_bias")),
             )
-            layers.append(HybridLayerWeights(kind=kind, mamba=actual))
+            layers.append(HybridLayerWeights(kind=kind, mamba=actual, scan_ffn=scan_ffn))
 
     position_embedding = tensors.get((None, "position_embedding"))
     embedding_norm = tensors.get((None, "embedding_norm"))
@@ -710,6 +745,7 @@ def _load_hybrid_engine_from_package(
             norm_eps=_normalization_epsilon(architecture),
             norm_type=str(architecture.get("norm_type", "RMSNorm") or "RMSNorm"),
             ffn_type=ffn_type,
+            moe_renormalize_topk=bool(architecture.get("moe_renormalize_topk", True)),
         ),
         layer_types=schedule,
         num_heads=num_heads,
@@ -802,17 +838,29 @@ def _load_rwkv_engine_from_package(
     lm_head = tensors.get((None, "lm_head"), embedding)
     layers: list[RWKVLayerWeights] = []
     hidden = int(embedding.shape[1])
+    has_input_norm = bool(architecture.get("embedding_norm", False))
+    input_norm = (_require(tensors, (None, "embedding_norm"), "RWKV input norm")
+                  if has_input_norm else None)
     for index in range(int(architecture.get("layers", 0) or 0)):
         def required(component: str) -> np.ndarray:
             return _require(tensors, (index, component), f"RWKV layer {index} {component}")
+
+        def channel(component: str) -> np.ndarray:
+            value = required(component)
+            if value.size != hidden:
+                raise ValueError(f"RWKV layer {index} requires one {component} per channel")
+            return value.reshape(-1)
+
         layers.append(RWKVLayerWeights(
             norm=_norm_vector(required("ssm_norm"), hidden),
             ffn_norm=_norm_vector(required("ssm_ffn_norm"), hidden),
-            time_decay=required("ssm_time_decay"), time_first=required("ssm_time_first"),
-            time_mix_k=required("ssm_time_mix_k"), time_mix_v=required("ssm_time_mix_v"),
-            time_mix_r=required("ssm_time_mix_r"),
-            ffn_time_mix_k=required("ssm_ffn_time_mix_k"),
-            ffn_time_mix_r=required("ssm_ffn_time_mix_r"),
+            norm_bias=tensors.get((index, "ssm_norm_bias")),
+            ffn_norm_bias=tensors.get((index, "ssm_ffn_norm_bias")),
+            time_decay=channel("ssm_time_decay"), time_first=channel("ssm_time_first"),
+            time_mix_k=channel("ssm_time_mix_k"), time_mix_v=channel("ssm_time_mix_v"),
+            time_mix_r=channel("ssm_time_mix_r"),
+            ffn_time_mix_k=channel("ssm_ffn_time_mix_k"),
+            ffn_time_mix_r=channel("ssm_ffn_time_mix_r"),
             key=required("ssm_key"),
             value=required("ssm_value"), receptance=required("ssm_receptance"),
             output=required("ssm_output"), ffn_key=required("ssm_ffn_key"),
@@ -821,6 +869,9 @@ def _load_rwkv_engine_from_package(
     return RWKVExecutionEngine(RWKVModelWeights(
         embedding=np.asarray(embedding, dtype=np.float32), layers=layers,
         final_norm=_norm_vector(final_norm, hidden), lm_head=np.asarray(lm_head, dtype=np.float32),
+        final_norm_bias=tensors.get((None, "final_norm_bias")),
+        embedding_norm=input_norm, embedding_norm_bias=tensors.get((None, "embedding_norm_bias")),
+        rescale_every=int(architecture.get("rwkv_rescale_every", 0)),
         norm_eps=_normalization_epsilon(architecture),
     ))
 
@@ -852,7 +903,7 @@ def _load_seq2seq_engine_from_package(package: Any, architecture: dict[str, Any]
     ffn_type = str(architecture.get("ffn_type", "ReLU"))
 
     embedding = require("embedding")
-    _validate_embedding_shape(embedding, architecture, context="encoder-decoder")
+    _validate_embedding_shape(embedding.shape, architecture, context="encoder-decoder")
     lm_head = optional("lm_head")
     if lm_head is None:
         if not bool(architecture.get("tie_word_embeddings", True)):
@@ -918,6 +969,7 @@ def _load_encoder_engine_from_package(
     package: Any, architecture: dict[str, Any]
 ) -> EncoderExecutionEngine:
     """Build the bidirectional CPU encoder from named AEG tensors."""
+    from aether.core.encoder_layout import encoder_layer_sources
     from aether.quantization.formats import dequantize_tensor
 
     store = package.weight_store()
@@ -931,11 +983,22 @@ def _load_encoder_engine_from_package(
         return required(name) if name in store.entries else None
 
     embedding = required("embedding")
-    hidden_size = int(embedding.shape[1])
+    if embedding.ndim != 2:
+        raise AEGLoadError("encoder embedding must be a matrix")
     declared_hidden = int(architecture.get("hidden_size", 0) or 0)
-    if declared_hidden and declared_hidden != hidden_size:
+    width = architecture.get("encoder_embedding_size")
+    projection = projection_bias = None
+    if width is not None:
+        projection = required("embedding_projection")
+        projection_bias = required("embedding_projection_bias")
+        if (projection.shape != (declared_hidden, width) or projection_bias.shape != (declared_hidden,)):
+            raise AEGLoadError("encoder embedding projection shape mismatch")
+    elif "embedding_projection" in store.entries or "embedding_projection_bias" in store.entries:
+        raise AEGLoadError("undeclared encoder embedding projection")
+    expected_width = width if width is not None else declared_hidden
+    if expected_width and expected_width != embedding.shape[1]:
         raise AEGLoadError(
-            f"encoder hidden size invariant violated: manifest={declared_hidden}, tensor={hidden_size}"
+            f"encoder hidden size invariant violated: manifest={expected_width}, tensor={embedding.shape[1]}"
         )
     declared_vocab = int(architecture.get("vocab_size", 0) or 0)
     if declared_vocab and declared_vocab != int(embedding.shape[0]):
@@ -945,7 +1008,12 @@ def _load_encoder_engine_from_package(
 
     layers: list[EncoderLayerWeights] = []
     layer_count = int(architecture.get("layers", 0) or 0)
-    for index in range(layer_count):
+    sources = encoder_layer_sources(layer_count, architecture.get("encoder_group_count"),
+                                    architecture.get("encoder_inner_group_num", 1))
+    for index in sources:
+        if index < len(layers):
+            layers.append(layers[index])
+            continue
         prefix = f"layer_{index}_"
         layers.append(
             EncoderLayerWeights(
@@ -973,9 +1041,17 @@ def _load_encoder_engine_from_package(
     weights = EncoderModelWeights(
         embedding=embedding,
         position_embedding=required("position_embedding"),
-        token_type_embedding=required("token_type_embedding"),
+        token_type_embedding=(None if architecture.get("encoder_type_vocab_size") == 0
+                              else required("token_type_embedding")),
+        embedding_projection=projection,
+        embedding_projection_bias=projection_bias,
+        # DeBERTa v1 (interleaved QKV) scales Q. V2 scales K before BMM.
+        scale_operand=(
+            "query" if architecture.get("fused_qkv_layout") == "head_interleaved" else "key"
+        ) if architecture.get("family") == "deberta_family" else "scores",
         embedding_norm=required("embedding_norm"),
-        pooler=optional("pooler") if architecture.get("family") == "electra_family" else required("pooler"),
+        pooler=(optional("pooler") if architecture.get("family") in {"electra_family", "deberta_family"}
+                else required("pooler")),
         position_padding_idx=architecture.get("encoder_position_padding_idx"),
         gelu_approximate=bool(architecture.get("gelu_approximate", False)),
         layers=layers,
@@ -1228,7 +1304,13 @@ def _execution_numerics(architecture: dict[str, Any]) -> dict[str, Any]:
     if scope not in {"head", "full"}:
         raise AEGLoadError(f"unsupported qk_norm scope {scope!r} in AEG manifest")
     partial = architecture.get("rope_partial_dim")
+    clip = number("clip_qkv")
+    if architecture.get("clip_qkv") is not None and (
+        clip is None or not np.isfinite(clip) or clip <= 0
+    ):
+        raise AEGLoadError("invalid clip_qkv in AEG manifest")
     return {
+        "clip_qkv": clip,
         "attention_scale": number("attention_scale"),
         "attention_scale_by_layer_index": bool(
             architecture.get("attention_scale_by_layer_index", False)
@@ -1308,19 +1390,19 @@ def _architecture_dict(package: Any) -> dict[str, Any]:
 
 
 def _validate_embedding_shape(
-    embedding: np.ndarray,
+    shape: tuple[int, ...],
     architecture: dict[str, Any],
     *,
     context: str = "",
 ) -> None:
     """Validate the physical token table against manifest dimensions."""
     label = f"{context} " if context else ""
-    if embedding.ndim != 2:
+    if len(shape) != 2:
         raise AEGLoadError(
             f"{label}embedding invariant violated: expected a 2-D table, "
-            f"tensor has shape {tuple(embedding.shape)}"
+            f"tensor has shape {shape}"
         )
-    hidden_size = int(embedding.shape[1])
+    hidden_size = int(shape[1])
     manifest_hidden = int(architecture.get("hidden_size", 0) or 0)
     if manifest_hidden > 0 and manifest_hidden != hidden_size:
         raise AEGLoadError(
@@ -1329,40 +1411,44 @@ def _validate_embedding_shape(
             f"{hidden_size}"
         )
     manifest_vocab = int(architecture.get("vocab_size", 0) or 0)
-    if manifest_vocab > 0 and manifest_vocab != int(embedding.shape[0]):
+    if manifest_vocab > 0 and manifest_vocab != int(shape[0]):
         raise AEGLoadError(
             f"{label}vocabulary invariant violated: manifest declares "
             f"vocab_size={manifest_vocab} but the embedding tensor has "
-            f"{int(embedding.shape[0])} rows"
+            f"{int(shape[0])} rows"
         )
+
+
+def _vocabulary_shape(store: Any, name: str) -> tuple[int, ...]:
+    """Validate one table without retaining it while checking its peer."""
+    from aether.core.weight_store import WeightStore
+    from aether.quantization.formats import dequantize_tensor
+
+    # Alternative stores can override loading independently of the index.
+    if type(store) is WeightStore:
+        shape = store._dense_matrix_shape(name)
+        if shape is not None:
+            return shape
+    tensor = dequantize_tensor(store.load_tensor(name), copy=False)
+    return tuple(np.asarray(tensor, dtype=np.float32).shape)
 
 
 def _validate_decoder_vocabulary_contract(
     package: Any, architecture: dict[str, Any]
 ) -> None:
     """Validate vocabulary dimensions before any decoder-family dispatch."""
-    from aether.quantization.formats import dequantize_tensor
-
     store = package.weight_store()
     if "embedding" not in store.entries:
         raise AEGLoadError("AEG package is missing required token embedding")
-    embedding = np.asarray(
-        dequantize_tensor(store.load_tensor("embedding"), copy=False), dtype=np.float32
-    )
-    _validate_embedding_shape(embedding, architecture)
-    lm_head = None
-    if "lm_head" in store.entries:
-        lm_head = np.asarray(
-            dequantize_tensor(store.load_tensor("lm_head"), copy=False), dtype=np.float32
-        )
-    if lm_head is not None and (
-        lm_head.ndim != 2
-        or lm_head.shape[0] != embedding.shape[0]
-        or lm_head.shape[1] != embedding.shape[1]
-    ):
+    embedding_shape = _vocabulary_shape(store, "embedding")
+    _validate_embedding_shape(embedding_shape, architecture)
+    if "lm_head" not in store.entries:
+        return
+    head_shape = _vocabulary_shape(store, "lm_head")
+    if head_shape != embedding_shape:
         raise AEGLoadError(
             "LM head invariant violated: expected shape "
-            f"{tuple(embedding.shape)} but tensor has {tuple(lm_head.shape)}"
+            f"{embedding_shape} but tensor has {head_shape}"
         )
 
 
@@ -1379,9 +1465,8 @@ def _tied_head_is_duplicate(package: Any) -> bool:
     Two conditions must both hold before the two are aliased. The manifest has to
     declare tying, which is the artifact's own statement about the source model; and
     the stored payloads have to be byte-identical, which is proof rather than trust.
-    The comparison is made against the mapped blob, so it allocates nothing, and it
-    reads only bytes the loader was about to read regardless — so it removes work
-    (one 311 MiB read, one 622 MiB FP32 widening) instead of adding any.
+    The store compares the payloads in bounded chunks. This proof costs a
+    sequential scan and avoids retaining a second decoded matrix.
     """
     architecture = _architecture_of(package)
     if not bool(architecture.get("tie_word_embeddings", False)):
@@ -1465,12 +1550,17 @@ def _arrange_projection_rows(
 
 
 def _dequantized_by_key(
-    package: Any, *, portable_hidden: int | None = None
+    package: Any,
+    *,
+    portable_hidden: int | None = None,
+    storage_by_layer: dict[int, dict[str, tuple[str, Any, Any]]] | None = None,
 ) -> dict[tuple[int | None, str | None], np.ndarray]:
     """Index decoded weights. Dense decoders may share adjacent row groups.
 
     A positive hidden width also requests the portable executor's orientation
     for rectangular feed-forward matrices. Native loads preserve their layout.
+    Collect optional source metadata while the encoded payload is still live.
+    No second pass over projection weights or retained copies of codes are needed.
     """
     from aether.compiler.stage1_ingestion.ingestion import IngestionPipeline
     from aether.quantization.formats import dequantize_tensor
@@ -1493,7 +1583,7 @@ def _dequantized_by_key(
             r"attention_norm|ffn_norm|post_attention_norm|post_ffn_norm|"
             r"gate_proj|up_proj|down_proj|moe_router|"
             r"expert_\d+_(?:gate_proj|up_proj|down_proj)|q_a_proj|q_b_proj|"
-            r"kv_a_proj|kv_b_proj|k_rope_proj|q_a_norm|kv_a_norm|ssm_norm|ssm_output_norm|"
+            r"kv_a_proj|kv_b_proj|k_rope_proj|q_a_norm|kv_a_norm|ssm_norm|ssm_output_norm|ssm_(?:dt|b|c)_norm|"
             r"ssm_in_proj|ssm_conv1d|ssm_x_proj|ssm_dt_proj|ssm_dt|ssm_a_log|ssm_d|"
             r"ssm_out_proj|ssm_time_decay|ssm_time_first|ssm_time_mix_k|"
             r"ssm_time_mix_v|ssm_time_mix_r|ssm_ffn_norm|ssm_ffn_time_mix_k|"
@@ -1535,7 +1625,21 @@ def _dequantized_by_key(
         if name in prefetched:
             result.setdefault(key, prefetched.pop(name))
         else:
-            result.setdefault(key, dequantize_tensor(store.load_tensor(name), copy=False))
+            qt = store.load_tensor(name)
+            if (
+                storage_by_layer is not None
+                and match
+                and key[0] is not None
+                and key[1] is not None
+                and key[1] in _QUANTIZABLE_PROJECTIONS
+                and qt.precision
+                and qt.precision.lower() not in _FLOAT_PRECISIONS
+            ):
+                scales = np.asarray(qt.scales, dtype=np.float32) if qt.scales is not None else None
+                zeros = np.asarray(qt.zero_points, dtype=np.float32) if qt.zero_points is not None else None
+                storage_by_layer.setdefault(key[0], {}).setdefault(key[1], (qt.precision, scales, zeros))
+            result.setdefault(key, dequantize_tensor(qt, copy=False))
+            del qt  # Release packed codes before loading the next projection.
         if portable_hidden and key[0] is not None and key[1] is not None:
             _arrange_projection_rows(result, key[0], key[1], portable_hidden)
     if alias_lm_head and (None, "embedding") in result:
@@ -1552,57 +1656,6 @@ _QUANTIZABLE_PROJECTIONS: frozenset[str] = frozenset({
 _FLOAT_PRECISIONS: frozenset[str] = frozenset({
     "fp32", "float32", "fp16", "float16", "bf16", "bfloat16",
 })
-
-
-def _quantized_tensors_by_key(
-    package: Any,
-) -> dict[tuple[int | None, str | None], "Any"]:
-    """
-    Return raw :class:`~aether.quantization.formats.QuantizedTensor` objects
-    keyed by ``(layer_index, component)`` for projections that are stored in a
-    non-FP32 quantized format.
-
-    Norm vectors, biases, embeddings, and float-precision tensors are omitted
-    (they are loaded by :func:`_dequantized_by_key` and always used as FP32).
-
-    Used by :func:`load_engine_from_package` to retain source provenance in
-    :attr:`LayerWeights.storage_quant_meta`. It must not populate active
-    ``quant_meta``: the portable loader materializes decoded FP32 arrays, not
-    encoded values consumed by quantized linear kernels.
-    """
-    from aether.compiler.stage1_ingestion.ingestion import IngestionPipeline
-    from aether.quantization.formats import QuantizedTensor
-
-    try:
-        store = package.weight_store()
-    except Exception:  # noqa: BLE001
-        return {}
-
-    result: dict[tuple[int | None, str | None], "QuantizedTensor"] = {}
-    _LAYER_RE = re.compile(
-        r"^layer_(\d+)_(q_proj|k_proj|v_proj|o_proj|gate_proj|up_proj|down_proj|"
-        r"q_a_proj|q_b_proj|kv_a_proj|kv_b_proj)$"
-    )
-    for name in store.entries:
-        if name.endswith("_bias"):
-            continue
-        m = _LAYER_RE.match(name)
-        if not m:
-            continue
-        layer_idx = int(m.group(1))
-        proj_name = m.group(2)
-        try:
-            qt = store.load_tensor(name)  # type: Any
-        except Exception:  # noqa: BLE001
-            continue
-        if not isinstance(qt, QuantizedTensor):
-            continue
-        prec = str(getattr(qt, "precision", "") or "").lower()
-        if prec in _FLOAT_PRECISIONS or not prec:
-            continue  # FP16/BF16/FP32 — no quantized dispatch needed
-        result.setdefault((layer_idx, proj_name), qt)
-
-    return result
 
 
 def _require(
@@ -1679,25 +1732,7 @@ def _build_layer(
                 f"AEG package is missing required MoE layer {index} tensors: "
                 f"{', '.join(missing)}"
             )
-        experts: list[ExpertWeights] = []
-        for expert_index in range(int(num_experts)):
-            prefix = (index, f"expert_{expert_index}_")
-            gate = tensors.get((index, f"expert_{expert_index}_gate_proj"))
-            up = tensors.get((index, f"expert_{expert_index}_up_proj"))
-            down = tensors.get((index, f"expert_{expert_index}_down_proj"))
-            if gate is None or up is None or down is None:
-                raise AEGLoadError(
-                    f"AEG package is missing MoE layer {index} expert "
-                    f"{expert_index} projections"
-                )
-            experts.append(ExpertWeights(
-                gate_proj=np.ascontiguousarray(gate, dtype=np.float32),
-                up_proj=np.ascontiguousarray(up, dtype=np.float32),
-                down_proj=np.ascontiguousarray(down, dtype=np.float32),
-                gate_proj_bias=tensors.get((index, f"expert_{expert_index}_gate_proj_bias")),
-                up_proj_bias=tensors.get((index, f"expert_{expert_index}_up_proj_bias")),
-                down_proj_bias=tensors.get((index, f"expert_{expert_index}_down_proj_bias")),
-            ))
+        experts = _expert_bank(tensors, index, int(num_experts))
         return LayerWeights(
             attention_norm=_norm_vector(common["attention_norm"], hidden_size),
             q_proj=np.ascontiguousarray(common["q_proj"], dtype=np.float32),

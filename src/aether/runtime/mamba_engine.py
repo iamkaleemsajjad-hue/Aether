@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Any, Iterator
 import numpy as np
 
 from aether.hybrid.state import MambaSSM, MambaState
+from aether.runtime.normalization import layer_norm
 from aether.runtime.recurrent import advance_numpy
 from aether.runtime.stopping import stop_token_set
 
@@ -29,6 +30,7 @@ class MambaLayerWeights:
     dt_bias: np.ndarray | None = None
     in_proj_bias: NDArray[np.float32] | None = None
     out_proj_bias: NDArray[np.float32] | None = None
+    selection_norms: tuple[np.ndarray, np.ndarray, np.ndarray] | None = None
 
 
 @dataclass
@@ -78,9 +80,7 @@ class MambaExecutionEngine:
 
     def _norm(self, x: np.ndarray, weight: np.ndarray) -> np.ndarray:
         if self.weights.norm_type.lower() == "layernorm":
-            mean = x.mean(axis=-1, keepdims=True)
-            variance = ((x - mean) ** 2).mean(axis=-1, keepdims=True)
-            return (x - mean) / np.sqrt(variance + self.weights.norm_eps) * weight
+            return layer_norm(x, weight, self.weights.norm_eps)
         return x * (1.0 / np.sqrt((x * x).mean(axis=-1, keepdims=True) + self.weights.norm_eps)) * weight
 
     @staticmethod
@@ -130,6 +130,11 @@ class MambaExecutionEngine:
         dt_raw = selective[:, : self.dt_rank]
         b = selective[:, self.dt_rank : self.dt_rank + self.state_size]
         c = selective[:, self.dt_rank + self.state_size :]
+        if layer.selection_norms is not None:
+            dt_norm, b_norm, c_norm = layer.selection_norms
+            dt_raw = self._norm(dt_raw, dt_norm)
+            b = self._norm(b, b_norm)
+            c = self._norm(c, c_norm)
         dt = dt_raw @ layer.dt_proj.T
         if layer.dt_bias is not None:
             dt = dt + layer.dt_bias

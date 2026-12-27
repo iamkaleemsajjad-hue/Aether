@@ -83,6 +83,8 @@ def make_engine(variant="rope"):
         for layer in layers:
             layer.q_norm = np.ones(heads * dim, np.float32)
             layer.k_norm = np.ones(kv_heads * dim, np.float32)
+    elif variant == "clipped":
+        weights = replace(weights, clip_qkv=0.017)
     elif variant == "exact_geglu":
         weights = replace(weights, ffn_type="GeGLU", gelu_approximate=False)
     return CPUExecutionEngine(weights, heads, kv_heads, kernels=NativeCPUKernels.reference())
@@ -124,6 +126,7 @@ def sessions(bundle, provider="CPUExecutionProvider"):
         "partial_interleaved",
         "qk_post",
         "exact_geglu",
+        "clipped",
     ],
 )
 def test_real_exported_operators_prefill_cached_decode_and_cpu_cache_handoff(tmp_path, variant):

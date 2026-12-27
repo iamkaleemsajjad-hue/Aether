@@ -981,6 +981,7 @@ class ModelArchitecture:
     # Stateful sequence-model geometry (Mamba selective scan/RWKV adapters).
     # ``None`` means this is an ordinary transformer decoder.
     ssm_variant: str | None = None
+    rwkv_rescale_every: int = 0
     ssm_state_size: int | None = None
     ssm_inner_size: int | None = None
     ssm_dt_rank: int | None = None
@@ -989,6 +990,9 @@ class ModelArchitecture:
     ssm_num_groups: int | None = None
     ssm_head_dim: int | None = None
     hybrid_layer_types: list[str] | None = None
+    # Independent of the attention schedule: normalized selective scans
+    # with a second residual (dense or routed feed-forward) on SSM layers.
+    hybrid_scan_ffn: bool = False
 
     ffn_type: str = "SwiGLU"
     """FFN activation/type: SwiGLU, GeGLU, GELU."""
@@ -1155,9 +1159,17 @@ class ModelArchitecture:
     """
 
     encoder_position_padding_idx: int | None = None
+    # A declared width also means a trained projection follows embedding norm.
+    # ALBERT applies it even when the two widths happen to be equal.
+    encoder_embedding_size: int | None = None
+    encoder_group_count: int | None = None
+    encoder_inner_group_num: int = 1
+    encoder_type_vocab_size: int | None = None
     """RoBERTa positions count non-padding IDs starting at padding_idx + 1."""
     relative_attention_max_distance: int = 128
     """T5 saturation distance, omitted when equal to the original default."""
+    clip_qkv: float | None = None
+    """Symmetric bound on freshly projected Q, K and V, before head transforms."""
 
     def __post_init__(self) -> None:
         """Auto-compute derived fields."""
@@ -1277,6 +1289,19 @@ class ModelArchitecture:
             payload["ssm_runtime_parameters"] = dict(self.ssm_runtime_parameters)
         if self.encoder_position_padding_idx is not None:
             payload["encoder_position_padding_idx"] = self.encoder_position_padding_idx
+        if self.encoder_embedding_size is not None:
+            payload["encoder_embedding_size"] = self.encoder_embedding_size
+        if self.clip_qkv is not None:
+            payload["clip_qkv"] = self.clip_qkv
+        if self.rwkv_rescale_every:
+            payload["rwkv_rescale_every"] = self.rwkv_rescale_every
+        if self.hybrid_scan_ffn:
+            payload["hybrid_scan_ffn"] = True
+        if self.encoder_group_count is not None:
+            payload["encoder_group_count"] = self.encoder_group_count
+            payload["encoder_inner_group_num"] = self.encoder_inner_group_num
+        if self.encoder_type_vocab_size is not None:
+            payload["encoder_type_vocab_size"] = self.encoder_type_vocab_size
         if self.relative_attention_max_distance != 128:
             payload["relative_attention_max_distance"] = self.relative_attention_max_distance
         return payload
@@ -1297,6 +1322,10 @@ class ModelArchitecture:
             relative_attention_num_buckets=int(data.get("relative_attention_num_buckets", 32)),
             relative_attention_max_distance=int(data.get("relative_attention_max_distance", 128)),
             encoder_position_padding_idx=data.get("encoder_position_padding_idx"),
+            encoder_embedding_size=data.get("encoder_embedding_size"),
+            encoder_group_count=data.get("encoder_group_count"),
+            encoder_inner_group_num=data.get("encoder_inner_group_num", 1),
+            encoder_type_vocab_size=data.get("encoder_type_vocab_size"),
             hidden_size=data["hidden_size"],
             num_attention_heads=data["num_attention_heads"],
             num_kv_heads=data.get("num_kv_heads"),
@@ -1330,6 +1359,8 @@ class ModelArchitecture:
             mla_qk_rope_head_dim=data.get("mla_qk_rope_head_dim"),
             mla_v_head_dim=data.get("mla_v_head_dim"),
             ssm_variant=data.get("ssm_variant"),
+            rwkv_rescale_every=int(data.get("rwkv_rescale_every", 0)),
+            hybrid_scan_ffn=bool(data.get("hybrid_scan_ffn", False)),
             ssm_state_size=data.get("ssm_state_size"),
             ssm_inner_size=data.get("ssm_inner_size"),
             ssm_dt_rank=data.get("ssm_dt_rank"),
@@ -1356,6 +1387,7 @@ class ModelArchitecture:
             qk_norm=bool(data.get("qk_norm", False)),
             parallel_residual=bool(data.get("parallel_residual", False)),
             attention_scale=_optional_float(data.get("attention_scale")),
+            clip_qkv=_optional_float(data.get("clip_qkv")),
             attention_scale_by_layer_index=bool(
                 data.get("attention_scale_by_layer_index", False)
             ),

@@ -80,6 +80,20 @@ def audit_generation(impl, prompt):
     return dict(**evidence, ids=tokens[0])
 
 
+def dynamic_cache_reason(config):
+    """Identify source models incompatible with the full-capacity mask protocol."""
+    model_type = getattr(config, "model_type", None)
+    if model_type == "gpt_neo" and "local" in config.attention_layers:
+        # Local mask query rows in Transformers 4.57 depend on key.shape[-2].
+        # The full static capacity can select different IDs even in eager mode.
+        return "GPT-Neo local attention"
+    if model_type == "mpt":
+        # MPT builds the causal mask from past_length + input_length. Its
+        # ALiBi path cannot broadcast a capacity-wide mask over this prefix.
+        return "MPT prefix attention"
+    return None
+
+
 class HF:
     def __init__(self, path, device, manual=False, *, variant=None, static_capacity=None):
         from transformers import AutoModelForCausalLM, GenerationConfig
@@ -105,11 +119,15 @@ class HF:
             .eval()
             .to(device)
         )
-        self.keep = (
-            {"logits_to_keep": 1}
-            if "logits_to_keep" in inspect.signature(self.model.forward).parameters
-            else {}
-        )
+        model_config = self.model.config
+        reason = dynamic_cache_reason(model_config)
+        if static_capacity is not None and reason:
+            raise ValueError(f"{reason} requires a dynamic KV cache in this benchmark")
+        parameters = inspect.signature(self.model.forward).parameters
+        self.keep = {"logits_to_keep": 1} if "logits_to_keep" in parameters else {}
+        # BLOOM derives ALiBi from the mask. Sending position_ids through
+        # **deprecated_arguments triggers a warning inside fullgraph capture.
+        self.explicit_positions = "position_ids" in parameters
         self.config = GenerationConfig(
             do_sample=False,
             num_beams=1,
@@ -173,6 +191,7 @@ class HF:
             model=type(self.model).__name__,
             resolved_attention=self.model.config._attn_implementation,
             last_only=bool(self.keep),
+            explicit_positions=self.explicit_positions,
             weight_bytes=sum(p.numel() * p.element_size() for p in params),
         )
 
@@ -192,12 +211,13 @@ class HF:
                 call = self.compiled_decode
             width = self.static_capacity
             extra["cache_position"] = torch.arange(past, past + n, device=self.device)
+        if self.explicit_positions:
+            extra["position_ids"] = torch.arange(past, past + n, device=self.device).expand(b, -1)
         return call(
             input_ids=x,
             past_key_values=cache,
             use_cache=True,
             attention_mask=torch.ones(b, width, device=self.device, dtype=torch.long),
-            position_ids=torch.arange(past, past + n, device=self.device).expand(b, -1),
             **extra,
             **self.keep,
         )
@@ -283,7 +303,14 @@ class Aether:
                 return super()._activation(gate, up)
 
         # Use the very same dense executor as normal portable single-device generation.
-        if ablation == "grouped_decode":
+        if ablation == "fused_rotary":
+            from .rotary import RotaryExperiment
+
+            class RotaryVariant(RotaryExperiment, TorchAEGEngine):
+                pass
+
+            self.engine = RotaryVariant(host, device)
+        elif ablation == "grouped_decode":
             from .grouped_attention import GroupedDecodeExperiment
 
             class GroupedVariant(GroupedDecodeExperiment, TorchAEGEngine):

@@ -162,7 +162,8 @@ class CPUDecoderAdapter:
                 raise ValueError("Cache recurrent geometry does not match the model")
         elif isinstance(recurrent, RWKVCache):
             if len(recurrent.aa) != layers or any(array.shape != (weights.embedding.shape[1],)
-                for group in (recurrent.aa, recurrent.bb, recurrent.pp, recurrent.previous) for array in group):
+                for group in (recurrent.aa, recurrent.bb, recurrent.pp, recurrent.previous, recurrent.previous_ffn)
+                for array in group):
                 raise ValueError("Cache RWKV geometry does not match the model")
         elif isinstance(cache, MLACache) and any(token >= vocab for token in cache.token_ids):
             raise ValueError("Cache MLA replay token is outside the model vocabulary")

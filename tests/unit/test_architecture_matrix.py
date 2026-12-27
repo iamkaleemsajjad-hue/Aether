@@ -5,6 +5,77 @@ from __future__ import annotations
 import pytest
 
 from aether.compiler.stage1_ingestion.architecture_detector import ArchitectureDetector
+from aether.core.exceptions import ArchitectureDetectionError
+
+
+def _jamba_config(**kwargs):
+    return dict(
+        model_type="jamba", architectures=["JambaForCausalLM"],
+        num_hidden_layers=10, hidden_size=32, intermediate_size=64,
+        num_attention_heads=4, num_key_value_heads=2, vocab_size=128,
+        mamba_d_state=8, num_experts=1, **kwargs,
+    )
+
+
+def test_jamba_source_default_schedule():
+    arch = ArchitectureDetector()._from_config(_jamba_config())
+    assert arch.hybrid_layer_types == ["ssm"] * 4 + ["attention"] + ["ssm"] * 5
+
+
+@pytest.mark.parametrize("name,model,position,normalization", [
+    ("BertModel", "bert", "absolute", "LayerNorm"),
+    ("T5ForConditionalGeneration", "t5", "relative", "RMSNorm"),
+    ("RwkvForCausalLM", "rwkv", "none", "LayerNorm"),
+    ("MambaForCausalLM", "mamba", "none", "RMSNorm"),
+])
+def test_specialized_execution_metadata(name, model, position, normalization):
+    arch = ArchitectureDetector()._from_config({
+        "model_type": model, "architectures": [name], "context_length": 197,
+        "num_hidden_layers": 2, "num_attention_heads": 4, "hidden_size": 48,
+        "layer_norm_epsilon": 1e-5, "vocab_size": 263,
+    })
+    assert (arch.context_length, arch.position_type, arch.norm_type) == (197, position, normalization)
+
+
+@pytest.mark.parametrize("invalid", [
+    {"layers_block_type": ["mamba"]}, {"layer_types": "mamba"},
+    {"attention_layer_indices": [-1]}, {"attention_layer_indices": [10]},
+    {"attention_layer_indices": "4"}, {"attn_layer_offset": -1},
+    {"attn_layer_period": 0}, {"attn_layer_period": 4, "attn_layer_offset": 4},
+])
+def test_jamba_invalid_schedule_cannot_be_replaced_by_defaults(invalid):
+    with pytest.raises(ValueError, match="hybrid"):
+        ArchitectureDetector()._from_config(_jamba_config(**invalid))
+
+
+@pytest.mark.parametrize("value", [-1.0, "bad", True, float("nan"), float("inf")])
+def test_invalid_mpt_clip_cannot_be_silently_ignored(value):
+    with pytest.raises(ValueError, match="clip_qkv"):
+        ArchitectureDetector()._from_config({
+            "architectures": ["MptForCausalLM"], "model_type": "mpt",
+            "n_layers": 2, "n_heads": 4, "d_model": 48, "vocab_size": 263,
+            "attn_config": {"clip_qkv": value, "alibi": True},
+        })
+
+
+@pytest.mark.parametrize("option", [
+    {"relative_attention": True}, {"talking_head": True},
+    {"conv_kernel_size": 3}, {"position_biased_input": False},
+    {"attention_head_size": 16}, {"num_attention_heads": 0},
+    {"hidden_act": "silu"},
+])
+def test_authoritative_config_cannot_fall_back_to_named_geometry(tmp_path, option):
+    import json
+
+    root = tmp_path / "deberta-v3-base"
+    root.mkdir()
+    (root / "config.json").write_text(json.dumps({
+        "model_type": "deberta-v2", "architectures": ["DebertaV2Model"],
+        "hidden_size": 32, "num_hidden_layers": 2, "num_attention_heads": 4,
+        "intermediate_size": 64, "vocab_size": 128, **option,
+    }))
+    with pytest.raises(ArchitectureDetectionError, match="unsupported"):
+        ArchitectureDetector().detect(str(root))
 
 
 @pytest.mark.parametrize(

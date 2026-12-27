@@ -213,6 +213,8 @@ class TorchPrecisionAdapter:
     def __init__(self, engine: Any) -> None:
         if not hasattr(engine, "torch") or not hasattr(engine, "compute_dtype"):
             raise ValueError("engine does not expose a portable tensor precision contract")
+        if getattr(engine, "_packed_decode", None) is not None:
+            raise ValueError("reload without packed CPU decode before changing compute precision")
         if not hasattr(engine, "layers") or hasattr(engine, "mesh"):
             raise ValueError("sharded precision changes require a collective adapter")
         self.engine = engine

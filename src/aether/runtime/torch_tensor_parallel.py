@@ -36,6 +36,7 @@ from aether.runtime.torch_engine import (
     TorchKVCache,
     execution_numerics,
     _cache_last_logits,
+    _host_logits,
     _resolve_device,
 )
 from aether.utils.logging import get_logger
@@ -745,6 +746,9 @@ class TorchTensorParallelAEGEngine(TorchAEGEngine):
                     )
                 q = self._parallel_row_linear(normed, layer["q_proj"], layer["q_proj_bias"])
                 k = self._parallel_row_linear(normed, layer["k_proj"], layer["k_proj_bias"])
+                if self.clip_qkv is not None:
+                    q.clamp_(-self.clip_qkv, self.clip_qkv)
+                    k.clamp_(-self.clip_qkv, self.clip_qkv)
                 if self.qk_norm_is_full:
                     if layer["q_norm"] is not None:
                         q = self._norm(q, layer["q_norm"])
@@ -763,6 +767,8 @@ class TorchTensorParallelAEGEngine(TorchAEGEngine):
                 v = self._parallel_row_linear(
                     normed, layer["v_proj"], layer["v_proj_bias"]
                 ).reshape(*lead, self.num_kv_heads, self.head_dim)
+                if self.clip_qkv is not None:
+                    v.clamp_(-self.clip_qkv, self.clip_qkv)
                 k_all = self._append_kv(cache.keys[index], k, past, total, reserve)
                 v_all = self._append_kv(cache.values[index], v, past, total, reserve)
                 context = self._attention(
@@ -850,4 +856,4 @@ class TorchTensorParallelAEGEngine(TorchAEGEngine):
     def forward(self, token_ids: np.ndarray | Any, cache: TorchKVCache | None = None) -> tuple[np.ndarray, TorchKVCache]:
         """Run a public forward pass and materialize logits as NumPy."""
         logits, cache = self._forward_device(token_ids, cache, validate_ids=True)
-        return logits.detach().float().cpu().numpy(), cache
+        return _host_logits(logits), cache

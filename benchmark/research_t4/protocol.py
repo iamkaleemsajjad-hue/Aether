@@ -32,8 +32,28 @@ MATRIX = [(b, 256, 128) for b in (1, 2, 4, 8, 16)] + [
     (1, 256, 512),
 ]
 SEED = 1234
+PROTOCOL_VERSION = 3
 BASE = "e96aaa3b97f7f2bfb15dec604b626bc615bcbbf8"
 ROOT = Path(__file__).resolve().parents[2]
+
+
+def ablation_engines(model, version):
+    """Use the same matrix for scheduling and auditing archived evidence."""
+    engines = ["aether", "split_qkv", "split_gate", "full_projection", "extra_product"]
+    if version >= 2:
+        engines.extend(["deferred_readback", "grouped_decode"])
+    if version >= 3 and model in {"smol", "qwen"}:
+        # GPT-Neo has learned positional embeddings.
+        engines.append("fused_rotary")
+    return engines
+
+
+def rotary_executed(cell):
+    """Missing or malformed counters cannot qualify an experimental run."""
+    return all(
+        type(cell.get(key)) is int and cell[key] > 0
+        for key in ("rotary_calls", "rotary_layouts_checked")
+    )
 
 
 def read(path):

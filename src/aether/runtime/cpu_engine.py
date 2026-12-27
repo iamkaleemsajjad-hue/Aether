@@ -15,7 +15,7 @@ and Mistral:
           -> RMSNorm -> LM head
 
 Grouped-query attention, RoPE, and an incremental KV cache are supported, so
-decode is O(1) in past length rather than re-running the full prefill each step.
+decode reuses past projections. Dense attention still reads the visible history.
 """
 
 from __future__ import annotations
@@ -26,6 +26,7 @@ from typing import Any
 import numpy as np
 
 from aether.kernels.native_cpu import NativeCPUKernels, get_native_kernels
+from aether.runtime.normalization import layer_norm
 from aether.runtime.positional import alibi_slopes
 from aether.utils.logging import get_logger
 from aether.runtime.routing import routed_inputs
@@ -46,6 +47,7 @@ __all__ = [
 _NUMPY_SERIES = np.lib.NumpyVersion(np.__version__)
 _GROUPED_BMM = (2, 4) <= (_NUMPY_SERIES.major, _NUMPY_SERIES.minor) <= (2, 5)
 _GROUPED_PLAIN = (_NUMPY_SERIES.major, _NUMPY_SERIES.minor) < (2, 3)
+_QUANT_PRECISIONS = frozenset({"int8", "fp8", "fp8_e4m3", "nf4", "int4", "w4a16", "w8a16"})
 
 
 def _grouped_decode(left: np.ndarray, cache: np.ndarray, *, context: bool) -> np.ndarray:
@@ -278,6 +280,7 @@ class ModelWeights:
     moe_renormalize_topk: bool = True
     #: Declared maximum sequence length, used to bound position-indexed tables.
     context_length: int | None = None
+    clip_qkv: float | None = None
 
     @property
     def hidden_size(self) -> int:
@@ -353,6 +356,10 @@ class KVCache:
     #: decode does not concatenate the complete KV history every token.
     stored_lengths: list[int] = field(default_factory=list)
     reserve_length: int = 0
+    # Transient execution policy. Dataclass fields form the v1 wire format,
+    # so this default must stay outside the serialized cache state. Only a
+    # private, non-resumable generator overrides it on its own instance.
+    _retain_outputs = True
 
     def __post_init__(self) -> None:
         if not self.keys:
@@ -1087,7 +1094,6 @@ class CPUExecutionEngine:
                     precision, weight_scale, weight_zero = qm[proj_name]
 
         # ── Quantized dispatch ────────────────────────────────────────────────
-        _QUANT_PRECISIONS = {"int8", "fp8", "fp8_e4m3", "nf4", "int4", "w4a16", "w8a16"}
         if precision is not None and str(precision).lower() in _QUANT_PRECISIONS:
             try:
                 from aether.kernels.quantized_linear import QuantizedLinear
@@ -1174,12 +1180,10 @@ class CPUExecutionEngine:
         """Apply the source model's declared normalization."""
         if str(self.weights.norm_type).lower() == "layernorm":
             arr = np.asarray(x, dtype=np.float32)
-            mean = np.mean(arr, axis=-1, keepdims=True)
-            variance = np.mean((arr - mean) ** 2, axis=-1, keepdims=True)
-            result = (arr - mean) / np.sqrt(variance + self.weights.norm_eps)
-            result = result * self._norm_weight(weight)
-            if bias is not None:
-                result = result + np.asarray(bias, dtype=np.float32)
+            result = layer_norm(
+                arr, self._norm_weight(weight), self.weights.norm_eps,
+                None if bias is None else np.asarray(bias, dtype=np.float32),
+            )
             return np.ascontiguousarray(result, dtype=np.float32)
         if self.weights.norm_offset_one:
             # Gemma stores normalization weights as offsets from unity.  The
@@ -1488,7 +1492,16 @@ class CPUExecutionEngine:
                 weights_grouped, np.ascontiguousarray(values, dtype=np.float32), context=True,
             )
             return context_grouped.reshape(1, self.num_heads, self.head_dim)
-        v = layout[1] if layout is not None else np.ascontiguousarray(values.transpose(1, 0, 2), dtype=np.float32)
+        if layout is not None:
+            v = layout[1]
+        elif decode and self.head_dim >= 4 and values.dtype == np.float32 and values.flags.c_contiguous:
+            # Each time-major V row is unit-stride along the head width.
+            # GEMV can read that padded leading dimension directly. Narrow
+            # outputs (1 to 3 channels) can change reduction order with stride.
+            # K contracts a different axis and must keep its original layout.
+            v = values.transpose(1, 0, 2)
+        else:
+            v = np.ascontiguousarray(values.transpose(1, 0, 2), dtype=np.float32)
         grouped_weights = weights.reshape(self.num_kv_heads, repeats, seq_len, total)
         context = np.matmul(grouped_weights, v[:, None]).reshape(self.num_heads, seq_len, -1)
         return context.transpose(1, 0, 2)
@@ -1674,6 +1687,9 @@ class CPUExecutionEngine:
                         normed, ttt_slots[index] if index < len(ttt_slots) else None
                     )
             q = self._linear(normed, layer.q_proj, (index, "q_proj"), layer.q_proj_bias)
+            clip = self.weights.clip_qkv
+            if clip is not None:
+                np.clip(q, -clip, clip, out=q)
             if layer.q_norm is not None and self._qk_norm_is_full:
                 q = self._norm(q, layer.q_norm)
             q = q.reshape(seq_len, self.num_heads, self.head_dim)
@@ -1694,6 +1710,8 @@ class CPUExecutionEngine:
                 keys, values, key_positions = source_keys, source_values, source_positions
             else:
                 k = self._linear(normed, layer.k_proj, (index, "k_proj"), layer.k_proj_bias)
+                if clip is not None:
+                    np.clip(k, -clip, clip, out=k)
                 if layer.k_norm is not None and self._qk_norm_is_full:
                     k = self._norm(k, layer.k_norm)
                 k = k.reshape(seq_len, self.num_kv_heads, self.head_dim)
@@ -1702,6 +1720,8 @@ class CPUExecutionEngine:
                 v = self._linear(normed, layer.v_proj, (index, "v_proj"), layer.v_proj_bias).reshape(
                     seq_len, self.num_kv_heads, self.head_dim
                 )
+                if clip is not None:
+                    np.clip(v, -clip, clip, out=v)
                 if layer_uses_rope:
                     k = self._apply_rope(k, past, local=local_attention)
                 keys, values, key_positions = cache.append(
@@ -1826,10 +1846,12 @@ class CPUExecutionEngine:
         if last_only:
             hidden = hidden[-1:]
         hidden = self._norm(hidden, self.weights.final_norm, self.weights.final_norm_bias)
-        cache.last_hidden = np.asarray(hidden[-1], dtype=np.float32).copy()
+        if cache._retain_outputs:
+            cache.last_hidden = np.asarray(hidden[-1], dtype=np.float32).copy()
         logits = self._finalize_logits(self._linear(hidden, self.weights.lm_head))
         cache.advance(seq_len)
-        cache.last_logits = np.asarray(logits[-1], dtype=np.float32).copy()
+        if cache._retain_outputs:
+            cache.last_logits = np.asarray(logits[-1], dtype=np.float32).copy()
         return logits, cache
 
     def forward_step(
@@ -1954,6 +1976,9 @@ class CPUExecutionEngine:
                 )
 
             q = self._linear(normed, layer.q_proj, (index, "q_proj"), layer.q_proj_bias)
+            clip = self.weights.clip_qkv
+            if clip is not None:
+                np.clip(q, -clip, clip, out=q)
             q = q.reshape(seq_len, self.num_heads, self.head_dim)
             if layer_uses_rope:
                 q = self._apply_rope(q, past, local=local_attention)
@@ -1963,6 +1988,9 @@ class CPUExecutionEngine:
             v = self._linear(normed, layer.v_proj, (index, "v_proj"), layer.v_proj_bias).reshape(
                 seq_len, self.num_kv_heads, self.head_dim
             )
+            if clip is not None:
+                np.clip(k, -clip, clip, out=k)
+                np.clip(v, -clip, clip, out=v)
             if layer_uses_rope:
                 k = self._apply_rope(k, past, local=local_attention)
 
@@ -2217,7 +2245,8 @@ class CPUExecutionEngine:
         # and every engine must agree on what stopping means.
         stops = stop_token_set(eos_token_id)
         ids = np.ascontiguousarray(prompt_ids, dtype=np.int64).reshape(-1)
-        rng = np.random.default_rng(seed)
+        # Preserve validation of explicit seeds even for greedy requests.
+        rng = None if temperature <= 0.0 and seed is None else np.random.default_rng(seed)
         # A returned or supplied cache must still consume the last token.
         # Side-effectful adapters retain their original call sequence.
         finish_cache = (cache is not None or cache_callback is not None
@@ -2226,6 +2255,7 @@ class CPUExecutionEngine:
             if ids.size == 0:
                 raise ValueError("generate_iter() requires prompt tokens for a new cache")
             cache = KVCache(num_layers=self.weights.num_layers)
+            cache._retain_outputs = finish_cache
             # Bound speculative reservation when callers request very long outputs.
             cache.reserve(int(ids.size) + min(128, max(0, int(max_tokens) - int(not finish_cache))))
         if ids.size:
@@ -2237,7 +2267,7 @@ class CPUExecutionEngine:
         else:
             raise ValueError("provided KV cache has no logits for an empty prompt suffix")
 
-        context_tokens = ids.tolist()
+        context_tokens = ids.tolist() if peagle_engine is not None else []
         generated_count = 0
         while generated_count < max(0, max_tokens):
             # Compiled MTP heads are connected to the real target engine only
@@ -2304,11 +2334,14 @@ class CPUExecutionEngine:
                 raise ValueError("The CPU engine produced a token rejected by the grammar FSM")
             yield next_token
             generated_count += 1
-            context_tokens.append(next_token)
+            if peagle_engine is not None:
+                context_tokens.append(next_token)
             if grammar_session is not None and getattr(grammar_session, "is_accepting", lambda: False)():
                 break
             if next_token in stops or (generated_count >= max_tokens and not finish_cache):
                 break
+            # The next call only needs the token ID and KV rows.
+            del next_logits, logits
             logits, cache = self.forward(
                 np.array([next_token], dtype=np.int64), cache, ttt_slots=ttt_slots, adapter_id=adapter_id
             )
@@ -2333,13 +2366,15 @@ class CPUExecutionEngine:
         temperature: float,
         top_k: int,
         top_p: float,
-        rng: np.random.Generator,
+        rng: np.random.Generator | None,
     ) -> int:
         """Choose the next token from a logit vector."""
         if not 0.0 < top_p <= 1.0:
             raise ValueError(f"top_p must be in (0, 1], got {top_p}")
         if temperature <= 0.0:
             return self.kernels.argmax(logits)
+        if rng is None:
+            raise ValueError("sampling requires a random number generator")
         scaled = logits.astype(np.float32) / np.float32(temperature)
         if top_k > 0:
             k = min(top_k, scaled.size)

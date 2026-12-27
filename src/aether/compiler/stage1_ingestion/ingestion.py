@@ -527,8 +527,22 @@ class IngestionPipeline:
         )
         lookup: dict[tuple[int | None, str | None], list[tuple[str, Any]]] = {}
         unresolvable: list[str] = []
+        architecture = getattr(graph, "architecture", None)
+        shared = None
+        if getattr(architecture, "encoder_group_count", None) is not None:
+            from aether.core.encoder_layout import encoder_layer_sources
+
+            shared = encoder_layer_sources(architecture.layers, architecture.encoder_group_count,
+                                           architecture.encoder_inner_group_num)
         for name, tensor in tensors.items():
-            key = self._normalise_weight_name(name, placement)
+            encoder_key = (self._encoder_weight_key(name, architecture)
+                           if getattr(architecture, "is_encoder", False) else None)
+            recurrent_key = None
+            if getattr(architecture, "ssm_variant", None) == "rwkv_time_mix":
+                recurrent_key = self._rwkv_weight_key(name)
+            elif getattr(architecture, "hybrid_scan_ffn", False):
+                recurrent_key = self._hybrid_weight_key(name, architecture.hybrid_layer_types)
+            key = encoder_key or recurrent_key or self._normalise_weight_name(name, placement)
             if key[1] is None:
                 unresolvable.append(name)
                 continue
@@ -546,6 +560,9 @@ class IngestionPipeline:
                 continue
             key = self._normalise_weight_name(getattr(node, "id", ""), placement)
             if key[1] is None:
+                continue
+            if shared is not None and key[0] is not None and shared[key[0]] != key[0]:
+                node.add_attribute("shared_layer", shared[key[0]])
                 continue
             candidates = lookup.get(key)
             if not candidates:
@@ -574,9 +591,9 @@ class IngestionPipeline:
                     name = item[0].lower()
                     return (
                         0
-                        if "q_proj" in name or "attn_q" in name or name.endswith("_q") or ".query." in name
+                        if "q_proj" in name or "attn_q" in name or name.endswith("_q") or ".query." in name or ".query_proj." in name
                         else 1
-                        if "k_proj" in name or "attn_k" in name or name.endswith("_k") or ".key." in name
+                        if "k_proj" in name or "attn_k" in name or name.endswith("_k") or ".key." in name or ".key_proj." in name
                         else 2
                     )
 
@@ -798,6 +815,12 @@ class IngestionPipeline:
         """
         for name, value in candidates:
             lowered = name.lower()
+            if lowered.endswith((".q_bias", ".v_bias")):
+                node.add_attribute(lowered.rsplit(".", 1)[1], value)
+                continue
+            lowered = lowered.replace(".query_proj.", ".query.").replace(
+                ".key_proj.", ".key."
+            ).replace(".value_proj.", ".value.")
             if "c_attn" in lowered or "query_key_value" in lowered or "qkv" in lowered:
                 import numpy as np
                 vector = np.asarray(value, dtype=np.float32).reshape(-1)
@@ -826,6 +849,90 @@ class IngestionPipeline:
             )
             if projection is not None:
                 node.add_attribute(f"{projection}_bias", value)
+
+    @staticmethod
+    def _hybrid_weight_key(name: str, schedule: list[str]) -> tuple[int | None, str] | None:
+        """Disambiguate pre-scan, pre-attention and internal selection norms."""
+        if name.endswith("final_layernorm.weight"):
+            return None, "final_norm"
+        match = re.search(r"(?:^|\.)layers\.(\d+)\.(.*)\.weight$", name)
+        if match is None:
+            return None
+        index, component = int(match[1]), match[2]
+        if index >= len(schedule):
+            raise ValueError("hybrid weight refers to an out-of-range block")
+        keys = {
+            "input_layernorm": "ssm_norm" if schedule[index] == "ssm" else "rmsnorm",
+            "pre_ff_layernorm": "ffn_norm",
+            "mamba.dt_layernorm": "ssm_dt_norm",
+            "mamba.b_layernorm": "ssm_b_norm",
+            "mamba.c_layernorm": "ssm_c_norm",
+        }
+        return (index, keys[component]) if component in keys else None
+
+    @staticmethod
+    def _rwkv_weight_key(name: str) -> tuple[int | None, str] | None:
+        """Resolve the HF scalar WKV dialect without capturing other attention models."""
+        name = name.lower().removeprefix("rwkv.")
+        if name.startswith("blocks.0.pre_ln."):
+            return None, "embedding_norm"
+        if name.startswith("ln_out."):
+            return None, "final_norm"
+        if name == "embeddings.weight":
+            return None, "embedding"
+        match = re.fullmatch(
+            r"blocks\.(\d+)\.(attention|feed_forward)\."
+            r"(time_decay|time_first|(?:time_mix_)?(?:key|value|receptance)|output)(?:\.weight)?", name
+        )
+        if not match:
+            return None
+        index, branch, suffix = match.groups()
+        if suffix.startswith("time_mix_"):
+            suffix = "time_mix_" + suffix[len("time_mix_")]
+        prefix = "ssm_ffn_" if branch == "feed_forward" else "ssm_"
+        return int(index), prefix + suffix
+
+    @staticmethod
+    def _encoder_weight_key(name: str, architecture: Any) -> tuple[int | None, str] | None:
+        """Resolve encoder-specific source names without changing decoder aliases."""
+        import re
+
+        if architecture.family == "electra_family" and re.search(r"(?:^|\.)embeddings_project\.(weight|bias)$", name):
+            return None, "embedding_projection"
+        if architecture.family == "deberta_family":
+            match = re.search(
+                r"(?:^|\.)encoder\.layer\.(\d+)\.attention\.self\."
+                r"(?:in_proj\.weight|[qv]_bias|(?:query|key|value)_proj\.(?:weight|bias))$", name
+            )
+            return (int(match[1]), "qkv") if match else None
+        if architecture.family != "albert_family":
+            return None
+        if re.search(r"(?:^|\.)encoder\.embedding_hidden_mapping_in\.(weight|bias)$", name):
+            return None, "embedding_projection"
+        if re.search(r"(?:^|\.)pooler\.(weight|bias)$", name):
+            return None, "pooler"
+        match = re.search(
+            r"(?:^|\.)encoder\.albert_layer_groups\.(\d+)\.albert_layers\.(\d+)\.(.+)\.(?:weight|bias)$",
+            name,
+        )
+        if not match:
+            return None
+        from aether.core.encoder_layout import encoder_group_start
+
+        group, block = int(match[1]), int(match[2])
+        groups, inner = architecture.encoder_group_count, architecture.encoder_inner_group_num
+        if groups is None or group >= groups or block >= inner:
+            raise ValueError(f"ALBERT weight outside declared group layout: {name}")
+        component = {
+            "attention.query": "qkv", "attention.key": "qkv", "attention.value": "qkv",
+            "attention.dense": "out_proj", "attention.LayerNorm": "attention_norm",
+            "ffn": "intermediate_proj", "ffn_output": "output_proj",
+            "full_layer_layer_norm": "output_norm",
+        }.get(match[3])
+        if not component:
+            raise ValueError(f"unsupported ALBERT parameter: {name}")
+        owner = encoder_group_start(group, architecture.layers // inner, groups)
+        return owner * inner + block, component
 
     #: Checkpoint component names mapped to the graph's node-id vocabulary. Node
     #: ids are coarser than checkpoint names (one ``qkv`` node stands in for
@@ -1205,7 +1312,7 @@ class IngestionPipeline:
             )
         canonical_ssm = re.match(
             r"^layer_(\d+)_((?:ssm_norm|ssm_output_norm|ssm_in_proj|ssm_conv1d|ssm_x_proj|"
-            r"ssm_dt_proj|ssm_dt|ssm_a_log|ssm_d|ssm_out_proj|ssm_ffn_norm|"
+            r"ssm_dt_proj|ssm_dt|ssm_a_log|ssm_d|ssm_out_proj|ssm_ffn_norm|ssm_(?:dt|b|c)_norm|"
             r"ssm_time_decay|ssm_time_first|ssm_time_mix_k|ssm_time_mix_v|"
             r"ssm_time_mix_r|ssm_ffn_time_mix_k|ssm_ffn_time_mix_r|ssm_key|"
             r"ssm_value|ssm_receptance|ssm_output|ssm_ffn_key|ssm_ffn_value|"
@@ -1336,7 +1443,7 @@ class IngestionPipeline:
                     "self_relative_attention_bias": "decoder_self_relative_attention_bias",
                 }.get(suffix, suffix)
             return index, suffix
-        if lowered_name in {"encoder_final_norm", "final_norm", "embedding", "lm_head"}:
+        if lowered_name in {"encoder_final_norm", "final_norm", "embedding", "lm_head", "embedding_projection"}:
             return None, lowered_name
         # Global names must be resolved before the token alias scan.  For
         # example ``embeddings.position_embeddings.weight`` contains the
@@ -1794,6 +1901,7 @@ class IngestionPipeline:
                     ("ssm_out_proj", hidden, inner, "linear"),
                 )
             elif variant == "rwkv_time_mix":
+                width = int(architecture.intermediate_size or hidden * 4)
                 slots = (
                     ("ssm_norm", hidden, hidden, "rmsnorm"),
                     ("ssm_ffn_norm", hidden, hidden, "rmsnorm"),
@@ -1808,8 +1916,8 @@ class IngestionPipeline:
                     ("ssm_value", hidden, hidden, "linear"),
                     ("ssm_receptance", hidden, hidden, "linear"),
                     ("ssm_output", hidden, hidden, "linear"),
-                    ("ssm_ffn_key", hidden * 4, hidden, "linear"),
-                    ("ssm_ffn_value", hidden, hidden * 4, "linear"),
+                    ("ssm_ffn_key", width, hidden, "linear"),
+                    ("ssm_ffn_value", hidden, width, "linear"),
                     ("ssm_ffn_receptance", hidden, hidden, "linear"),
                 )
             else:
@@ -1871,7 +1979,10 @@ class IngestionPipeline:
         for layer, layer_type in enumerate(hybrid_types):
             if str(layer_type).lower() != "ssm":
                 continue
-            for suffix in ("qkv", "out_proj", "rmsnorm", "ffn_norm", "gate_proj", "up_proj", "ffn"):
+            suffixes = ("qkv", "out_proj", "rmsnorm")
+            if not architecture.hybrid_scan_ffn:
+                suffixes += ("ffn_norm", "gate_proj", "up_proj", "ffn")
+            for suffix in suffixes:
                 graph.remove_node(f"layer_{layer}_{suffix}")
             slots = (
                 ("ssm_norm", hidden, hidden, "rmsnorm"),
@@ -1883,6 +1994,12 @@ class IngestionPipeline:
                 ("ssm_d", inner, 1, "parameter"),
                 ("ssm_out_proj", hidden, inner, "linear"),
             )
+            if architecture.hybrid_scan_ffn:
+                slots += (
+                    ("ssm_dt_norm", dt_rank, dt_rank, "rmsnorm"),
+                    ("ssm_b_norm", state, state, "rmsnorm"),
+                    ("ssm_c_norm", state, state, "rmsnorm"),
+                )
             for suffix, out_features, in_features, op_type in slots:
                 graph.add_node(AEGGraphNode(
                     id=f"layer_{layer}_{suffix}",
@@ -1892,7 +2009,7 @@ class IngestionPipeline:
                     layer_index=layer,
                     attributes={
                         "in_features": in_features, "out_features": out_features,
-                        "hidden_size": hidden, "d_state": state,
+                        "hidden_size": out_features if op_type == "rmsnorm" else hidden, "d_state": state,
                         "dt_rank": dt_rank, "conv_kernel": conv,
                     },
                 ))
@@ -2006,6 +2123,7 @@ class IngestionPipeline:
         n_heads = architecture.num_attention_heads
         head_dim = architecture.head_dim or (h // n_heads)
         max_pos = architecture.context_length or 512
+        width = architecture.encoder_embedding_size or h
         batch_dim = None  # dynamic
 
         # ── Inputs ──
@@ -2028,7 +2146,7 @@ class IngestionPipeline:
             name="token_embeddings",
             op_type="embedding",
             inputs=[token_ids_node.id],
-            attributes={"vocab_size": v, "hidden_size": h},
+            attributes={"vocab_size": v, "hidden_size": width},
             layer_index=0,
         )
         graph.add_node(tok_emb_node)
@@ -2041,24 +2159,28 @@ class IngestionPipeline:
             name="position_embeddings",
             op_type="embedding",
             inputs=[token_ids_node.id],
-            attributes={"vocab_size": max_pos, "hidden_size": h, "embedding_type": "position"},
+            attributes={"vocab_size": max_pos, "hidden_size": width, "embedding_type": "position"},
             layer_index=0,
         )
         graph.add_node(pos_emb_node)
         graph.add_edge(AEGGraphEdge(source=token_ids_node.id, target=pos_emb_node.id))
 
         # ── Token-type embeddings ──
-        seg_emb_node = AEGGraphNode(
-            id="token_type_embeddings",
-            node_type=AEGGraphNodeType.OPERATION,
-            name="token_type_embeddings",
-            op_type="embedding",
-            inputs=[token_ids_node.id],
-            attributes={"vocab_size": 2, "hidden_size": h, "embedding_type": "token_type"},
-            layer_index=0,
-        )
-        graph.add_node(seg_emb_node)
-        graph.add_edge(AEGGraphEdge(source=token_ids_node.id, target=seg_emb_node.id))
+        embedding_inputs = [tok_emb_node.id, pos_emb_node.id]
+        if architecture.encoder_type_vocab_size != 0:
+            seg_emb_node = AEGGraphNode(
+                id="token_type_embeddings",
+                node_type=AEGGraphNodeType.OPERATION,
+                name="token_type_embeddings",
+                op_type="embedding",
+                inputs=[token_ids_node.id],
+                attributes={"vocab_size": architecture.encoder_type_vocab_size or 2,
+                            "hidden_size": width, "embedding_type": "token_type"},
+                layer_index=0,
+            )
+            graph.add_node(seg_emb_node)
+            graph.add_edge(AEGGraphEdge(source=token_ids_node.id, target=seg_emb_node.id))
+            embedding_inputs.append(seg_emb_node.id)
 
         # ── Embedding sum + LayerNorm ──
         emb_sum_node = AEGGraphNode(
@@ -2066,14 +2188,13 @@ class IngestionPipeline:
             node_type=AEGGraphNodeType.OPERATION,
             name="embedding_sum",
             op_type="add",
-            inputs=[tok_emb_node.id, pos_emb_node.id, seg_emb_node.id],
+            inputs=embedding_inputs,
             attributes={},
             layer_index=0,
         )
         graph.add_node(emb_sum_node)
-        graph.add_edge(AEGGraphEdge(source=tok_emb_node.id, target=emb_sum_node.id))
-        graph.add_edge(AEGGraphEdge(source=pos_emb_node.id, target=emb_sum_node.id))
-        graph.add_edge(AEGGraphEdge(source=seg_emb_node.id, target=emb_sum_node.id))
+        for source in embedding_inputs:
+            graph.add_edge(AEGGraphEdge(source=source, target=emb_sum_node.id))
 
         emb_ln_node = AEGGraphNode(
             id="embedding_layernorm",
@@ -2081,13 +2202,22 @@ class IngestionPipeline:
             name="embedding_layernorm",
             op_type="layernorm",
             inputs=[emb_sum_node.id],
-            attributes={"eps": architecture.norm_eps or 1e-12, "hidden_size": h},
+            attributes={"eps": architecture.norm_eps or 1e-12, "hidden_size": width},
             layer_index=0,
         )
         graph.add_node(emb_ln_node)
         graph.add_edge(AEGGraphEdge(source=emb_sum_node.id, target=emb_ln_node.id))
 
         prev_node = emb_ln_node
+        if architecture.encoder_embedding_size is not None:
+            prev_node = AEGGraphNode(
+                id="embedding_projection", name="embedding_projection",
+                node_type=AEGGraphNodeType.OPERATION, op_type="linear",
+                inputs=[emb_ln_node.id], attributes={"in_features": width, "out_features": h},
+                layer_index=0,
+            )
+            graph.add_node(prev_node)
+            graph.add_edge(AEGGraphEdge(source=emb_ln_node.id, target=prev_node.id))
 
         # ── Encoder layers ──
         for layer in range(n_layers):
@@ -2214,7 +2344,7 @@ class IngestionPipeline:
             prev_node = ffn_ln_node
 
         # ── Pooler (CLS token extraction for sentence-level tasks / SBERT) ──
-        pooled = architecture.family != "electra_family"
+        pooled = architecture.family not in {"electra_family", "deberta_family"}
         if pooled:
             pooler_node = AEGGraphNode(
                 id="pooler",

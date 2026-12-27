@@ -17,7 +17,10 @@ from .recovery import (
     validate_sample,
     validate_timing_cell,
 )
-from .protocol import ENGINES, MATRIX, MODELS, SEED, data, digest, save, verified_inference
+from .protocol import (
+    ENGINES, MATRIX, MODELS, SEED, ablation_engines, data, digest, rotary_executed,
+    save, verified_inference,
+)
 
 
 def quantile(values, q):
@@ -196,9 +199,7 @@ def aggregate(out):
         ):
             expected = ["aether"] if phase in ("download", "compile") else engines
             if phase == "ablation":
-                expected = ["aether", "split_qkv", "split_gate", "extra_product", "full_projection"]
-                if cfg.get("protocol_version", 1) >= 2:
-                    expected.extend(["deferred_readback", "grouped_decode"])
+                expected = ablation_engines(model, version)
             for eng, block in itertools.product(expected, range(blocks if phase == "time" else 1)):
                 if not lookup(model, phase, eng, block):
                     errors.append(f"missing {model}/{phase}/{eng}/{block}")
@@ -613,6 +614,9 @@ def aggregate(out):
             ref = statistics.median(s["ms"] for s in control["samples"])
             k = w["engine"]
             info = lookup(w["model"], "ablation", "aether")["engine_info"]
+            if k == "fused_rotary" and not rotary_executed(c):
+                errors.append(f"{w['model']}/{k} b{key[0]} missing verified kernel calls")
+                continue
             active = not (
                 (k == "split_qkv" and not info["qkv"])
                 or (k in {"split_gate", "extra_product"} and not info["gates"])
@@ -627,6 +631,8 @@ def aggregate(out):
                     median_ms=median,
                     active=active,
                     grouped_calls=c.get("grouped_calls"),
+                    rotary_calls=c.get("rotary_calls"),
+                    rotary_layouts_checked=c.get("rotary_layouts_checked"),
                     numerical_probe=w.get("ablation_quality", {}).get("passed"),
                     peak_allocated=c.get("memory", {}).get("after", {}).get("peak_allocated"),
                     peak_reserved=c.get("memory", {}).get("after", {}).get("peak_reserved"),

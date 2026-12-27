@@ -178,6 +178,10 @@ class TestAEGPackage:
         assert minimal_aeg_package.supports_runtime_target("cpu_avx2")
         assert minimal_aeg_package.supports_runtime_target("cpu_avx512")
         assert not minimal_aeg_package.supports_runtime_target("cuda_sm90")
+        assert not minimal_aeg_package.supports_runtime_target("cpu_unregistered")
+        minimal_aeg_package.manifest.kernels.variant_status = {"cpu_avx2": "executable"}
+        assert not minimal_aeg_package.supports_runtime_target("cpu_unregistered")
+        assert minimal_aeg_package.supports_runtime_target("cpu_neon")
 
     def test_portable_backend_is_distinct_from_plan_only_target(self, minimal_aeg_package: AEGPackage) -> None:
         kernels = minimal_aeg_package.manifest.kernels

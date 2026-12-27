@@ -877,10 +877,28 @@ class TorchBackend(Backend):
             )
             lora_adapters = load_compiled_lora_adapters(root)
             if package_is_runnable(package):
-                engine = load_engine_from_path(
-                    root, prepare_native_kernels=self._device == "cpu",
-                    allow_uncertified=allow_uncertified,
-                )
+                if self._device == "cpu" and os.environ.get("AETHER_CPU_PACKED_DECODE") == "1":
+                    # Only this loader owns the source exclusively. Batched
+                    # promotion, LoRA and caller-owned CPU models must retain
+                    # their original arrays and execution policy.
+                    if (
+                        not retain_host_weights
+                        and not lora_adapters
+                        and not metadata.get("task_vectors")
+                        and not (root / "ttt" / "fast_weight_config.json").is_file()
+                        and _release_host_weights_enabled()
+                        and package.supports_portable_backend("pytorch")
+                    ):
+                        from aether.runtime.packed_decode import load_packed_decoder
+
+                        engine = load_packed_decoder(root, allow_uncertified=allow_uncertified)
+                    else:
+                        logger.warning("Packed CPU decode unavailable for this model or host policy")
+                if engine is None:
+                    engine = load_engine_from_path(
+                        root, prepare_native_kernels=self._device == "cpu",
+                        allow_uncertified=allow_uncertified,
+                    )
                 if self._device != "cpu":
                     if not package.supports_portable_backend("pytorch"):
                         raise BackendError(

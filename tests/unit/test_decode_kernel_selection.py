@@ -156,6 +156,18 @@ def test_the_probes_are_ordered_largest_first() -> None:
     assert sizes == sorted(sizes, reverse=True)
 
 
+def test_mixed_width_blocks_include_later_projections_without_extra_probes():
+    engine = _engine()
+    original = {tuple(weight.shape) for weight, _ in engine._projection_probe_shapes()}
+    later = dict(engine.layers[-1])
+    later["down_proj"] = engine.torch.zeros((HIDDEN, INTERMEDIATE + 1))
+    later["down_proj_bias"] = None
+    engine.layers = [engine.layers[0], later, later]
+    shapes = [tuple(weight.shape) for weight, _ in engine._projection_probe_shapes()]
+    assert set(shapes) == original | {(HIDDEN, INTERMEDIATE + 1)}
+    assert len(set(shapes)) == len(shapes)
+
+
 def test_each_shape_holds_the_formulation_measured_for_that_shape() -> None:
     """The regression for the defect: one winner applied to every magnitude.
 

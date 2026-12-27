@@ -357,6 +357,13 @@ def clone_torch_engine_for_worker(engine: Any, *, device_id: str | None = None) 
         else source
     )
     result.device = destination
+    if getattr(engine, "_packed_decode", None) is not None:
+        # Immutable weights and the kernel can be shared. Execution counters
+        # must describe only the worker that owns them.
+        from copy import copy
+
+        result._packed_decode = copy(engine._packed_decode)
+        result._packed_decode.calls = result._packed_decode.expansions = 0
     if hasattr(result, "devices"):
         result.devices = [destination]
         result.layer_devices = [destination] * result.num_layers

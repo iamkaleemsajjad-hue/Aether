@@ -15,6 +15,7 @@ from typing import Any, Iterator
 import numpy as np
 
 from aether.attention.mla import MLAConfig, MLAAttention
+from aether.runtime.normalization import layer_norm
 from aether.runtime.stopping import stop_token_set
 
 
@@ -78,9 +79,7 @@ class MLAExecutionEngine:
 
     def _norm(self, x: np.ndarray, weight: np.ndarray) -> np.ndarray:
         if self.weights.norm_type.lower() == "layernorm":
-            mean = x.mean(axis=-1, keepdims=True)
-            variance = ((x - mean) ** 2).mean(axis=-1, keepdims=True)
-            return (x - mean) / np.sqrt(variance + self.weights.norm_eps) * weight
+            return layer_norm(x, weight, self.weights.norm_eps)
         return x * (1.0 / np.sqrt((x * x).mean(axis=-1, keepdims=True) + self.weights.norm_eps)) * weight
 
     def _ffn(self, x: np.ndarray, layer: MLALayerWeights) -> np.ndarray:

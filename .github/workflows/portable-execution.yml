@@ -1,0 +1,98 @@
+name: Portable AEG replay
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/portable-execution.yml'
+      - 'benchmark/architecture_matrix.py'
+      - 'benchmark/portable_replay.py'
+      - 'src/aether/core/aeg_format.py'
+      - 'src/aether/core/model_families.py'
+      - 'src/aether/runtime/aeg_loader.py'
+
+permissions:
+  contents: read
+
+env:
+  HF_HUB_OFFLINE: '1'
+  TRANSFORMERS_OFFLINE: '1'
+  AETHER_TORCH_DTYPE: float32
+  AETHER_DECODE_CALIBRATION: '1'
+  OMP_NUM_THREADS: '1'
+  OPENBLAS_NUM_THREADS: '1'
+  MKL_NUM_THREADS: '1'
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      index: ${{ steps.pin.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install the compiler and fixture dependencies
+        run: |
+          python -m pip install torch==2.9.1 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -e ".[formats,transformers-frontend]" transformers==4.57.3 numpy==1.26.4
+      - name: Compile each synthetic family once and check source parity
+        run: >-
+          python -m benchmark.architecture_matrix build/exported.json
+          --target cuda_sm70 --check-batches --require-passing --bundle build/portable
+      - id: pin
+        name: Pin the reference index independently of the uploaded files
+        run: |
+          python -c "from pathlib import Path; from benchmark.research_t4.protocol import digest; print('digest=' + digest(Path('build/portable/index.json')))" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: portable-fp32
+          path: build/portable
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: source-comparison
+          path: build/exported.json
+          if-no-files-found: error
+          retention-days: 14
+
+  replay:
+    needs: export
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install CPU Torch
+        if: runner.os != 'macOS'
+        run: python -m pip install torch==2.9.1 --index-url https://download.pytorch.org/whl/cpu
+      - name: Install Apple Torch for CPU replay
+        if: runner.os == 'macOS'
+        run: python -m pip install torch==2.9.1
+      - name: Install the runtime from this checkout
+        run: python -m pip install -e . numpy==1.26.4
+      - uses: actions/download-artifact@v4
+        with:
+          name: portable-fp32
+          path: build/portable
+      - name: Replay the Linux artifacts without source models
+        run: >-
+          python -m benchmark.portable_replay build/portable build/result.json
+          --index-sha256 ${{ needs.export.outputs.index }} --device cpu
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: replay-${{ matrix.os }}
+          path: build/result.json
+          if-no-files-found: error
+          retention-days: 14

@@ -9,9 +9,11 @@ decoder artifact can never be interpreted as an encoder (or vice versa).
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Literal
 
 import numpy as np
+
+from aether.runtime.normalization import layer_norm
 
 __all__ = ["EncoderLayerWeights", "EncoderModelWeights", "EncoderExecutionEngine"]
 
@@ -40,7 +42,7 @@ class EncoderLayerWeights:
 class EncoderModelWeights:
     embedding: np.ndarray
     position_embedding: np.ndarray
-    token_type_embedding: np.ndarray
+    token_type_embedding: np.ndarray | None
     embedding_norm: np.ndarray
     pooler: np.ndarray | None
     layers: list[EncoderLayerWeights]
@@ -49,9 +51,15 @@ class EncoderModelWeights:
     norm_eps: float = 1e-12
     position_padding_idx: int | None = None
     gelu_approximate: bool = False
+    embedding_projection: np.ndarray | None = None
+    embedding_projection_bias: np.ndarray | None = None
+    # The order of division and matmul matters in floating point.
+    scale_operand: Literal["scores", "query", "key"] = "scores"
 
     @property
     def hidden_size(self) -> int:
+        if self.embedding_projection is not None:
+            return int(self.embedding_projection.shape[0])
         return int(self.embedding.shape[1])
 
     @property
@@ -59,13 +67,23 @@ class EncoderModelWeights:
         return int(self.embedding.shape[0])
 
     def validate(self) -> None:
+        if self.scale_operand not in {"scores", "query", "key"}:
+            raise ValueError("invalid encoder attention scaling operand")
         if self.embedding.ndim != 2:
             raise ValueError("encoder embedding must be a 2-D matrix")
-        if self.position_embedding.ndim != 2 or self.position_embedding.shape[1] != self.hidden_size:
+        width = self.embedding.shape[1]
+        if self.embedding_projection is not None:
+            if self.embedding_projection.ndim != 2 or self.embedding_projection.shape[1] != width:
+                raise ValueError("invalid encoder embedding projection")
+            if self.embedding_projection_bias is None or self.embedding_projection_bias.shape != (self.hidden_size,):
+                raise ValueError("invalid encoder embedding projection bias")
+        if self.position_embedding.ndim != 2 or self.position_embedding.shape[1] != width:
             raise ValueError("position embedding shape does not match encoder hidden size")
-        if self.token_type_embedding.ndim != 2 or self.token_type_embedding.shape[1] != self.hidden_size:
+        if self.token_type_embedding is not None and (
+            self.token_type_embedding.ndim != 2 or self.token_type_embedding.shape[1] != width
+        ):
             raise ValueError("token-type embedding shape does not match encoder hidden size")
-        if self.embedding_norm.size != self.hidden_size:
+        if self.embedding_norm.size != width:
             raise ValueError("embedding LayerNorm size does not match encoder hidden size")
         if self.pooler is not None and self.pooler.shape != (self.hidden_size, self.hidden_size):
             raise ValueError("pooler matrix shape does not match encoder hidden size")
@@ -102,20 +120,48 @@ class EncoderExecutionEngine:
     def _linear(x: np.ndarray, weight: np.ndarray, bias: np.ndarray | None = None) -> np.ndarray:
         result = x @ np.asarray(weight, dtype=np.float32).T
         if bias is not None:
-            result = result + np.asarray(bias, dtype=np.float32)
+            result += np.asarray(bias, dtype=np.float32)
         return result
 
     def _layer_norm(
         self, x: np.ndarray, weight: np.ndarray, bias: np.ndarray | None = None
     ) -> np.ndarray:
-        mean = x.mean(axis=-1, keepdims=True)
-        centered = x - mean
-        variance = (centered ** 2).mean(axis=-1, keepdims=True)
-        result = centered / np.sqrt(variance + self.weights.norm_eps)
-        result = result * np.asarray(weight, dtype=np.float32)
-        if bias is not None:
-            result = result + np.asarray(bias, dtype=np.float32)
+        result = layer_norm(
+            x, np.asarray(weight, dtype=np.float32), self.weights.norm_eps,
+            None if bias is None else np.asarray(bias, dtype=np.float32),
+        )
         return result.astype(np.float32, copy=False)
+
+    # Match the decoder's FP32 score budget. The minimum tile is one
+    # complete row across the batch and heads. Never split a softmax.
+    _SCORE_TILE_ELEMENTS = 1 << 20
+
+    def _attention(self, q: np.ndarray, k: np.ndarray, v: np.ndarray,
+                   blocked: np.ndarray | None) -> np.ndarray:
+        """Bound bidirectional scores while keeping the key reduction order."""
+        batch, sequence, heads, dim = q.shape
+        tile = max(1, self._SCORE_TILE_ELEMENTS // (batch * heads * sequence))
+        scale = np.sqrt(dim)
+        if self.weights.scale_operand == "query":
+            q /= scale
+        elif self.weights.scale_operand == "key":
+            k /= scale
+        attended = np.empty_like(q)
+        for start in range(0, sequence, tile):
+            rows = slice(start, start + tile)
+            scores = np.einsum("bqhd,bkhd->bhqk", q[:, rows], k)
+            if self.weights.scale_operand == "scores":
+                scores /= scale
+            # The public encoder zeros masked rows. A finite sentinel keeps
+            # the softmax finite even on an entirely padded batch member.
+            if blocked is not None:
+                np.copyto(scores, np.finfo(scores.dtype).min, where=blocked)
+            scores -= np.max(scores, axis=-1, keepdims=True)
+            np.exp(scores, out=scores)
+            scores /= np.maximum(scores.sum(axis=-1, keepdims=True), 1e-12)
+            np.einsum("bhqk,bkhd->bqhd", scores, v, out=attended[:, rows])
+            del scores
+        return attended.reshape(batch, sequence, -1)
 
     def encode(
         self,
@@ -126,7 +172,7 @@ class EncoderExecutionEngine:
         ids = np.asarray(input_ids, dtype=np.int64)
         if ids.ndim == 1:
             ids = ids[None, :]
-        if ids.ndim != 2 or ids.shape[1] == 0:
+        if ids.ndim != 2 or not ids.size:
             raise ValueError("input_ids must be a non-empty [batch, sequence] array")
         if ids.min() < 0 or ids.max() >= self.weights.vocab_size:
             raise ValueError("input_ids contain a token outside the AEG vocabulary")
@@ -136,7 +182,11 @@ class EncoderExecutionEngine:
             raise ValueError("attention_mask shape must match input_ids")
         blocked = None if mask is None else ~mask[:, None, None, :]
         table = self.weights.token_type_embedding
-        if token_type_ids is None:
+        if table is None:
+            if token_type_ids is not None and (np.shape(token_type_ids) != ids.shape or np.any(token_type_ids)):
+                raise ValueError("encoder without token types accepts only matching zero segment ids")
+            segments = None
+        elif token_type_ids is None:
             if not table.shape[0]:
                 raise ValueError("token_type_ids contain an invalid segment id")
             segments = table[0]
@@ -159,24 +209,25 @@ class EncoderExecutionEngine:
             if np.any(indices >= self.weights.position_embedding.shape[0]):
                 raise ValueError("encoder position exceeds the compiled position table")
             positions = self.weights.position_embedding[indices]
-        hidden = self.weights.embedding[ids] + segments
+        hidden = self.weights.embedding[ids]
+        if segments is not None:
+            hidden += segments
         del segments
         hidden += positions
         hidden = self._layer_norm(hidden, self.weights.embedding_norm, self.weights.embedding_norm_bias)
+        if self.weights.embedding_projection is not None:
+            hidden = self._linear(hidden, self.weights.embedding_projection, self.weights.embedding_projection_bias)
         for layer in self.weights.layers:
             q = self._linear(hidden, layer.q_proj, layer.q_bias).reshape(batch, sequence, self.num_heads, self.head_dim)
             k = self._linear(hidden, layer.k_proj, layer.k_bias).reshape(batch, sequence, self.num_heads, self.head_dim)
             v = self._linear(hidden, layer.v_proj, layer.v_bias).reshape(batch, sequence, self.num_heads, self.head_dim)
-            scores = np.einsum("bqhd,bkhd->bhqk", q, k) / np.sqrt(self.head_dim)
-            # The public encoder zeros masked rows. Use a finite sentinel so
-            # an entirely padded batch member never introduces NaNs.
-            if blocked is not None:
-                np.copyto(scores, np.finfo(scores.dtype).min, where=blocked)
-            scores -= np.max(scores, axis=-1, keepdims=True)
-            probabilities = np.exp(scores, out=scores)
-            probabilities /= np.maximum(probabilities.sum(axis=-1, keepdims=True), 1e-12)
-            attended = np.einsum("bhqk,bkhd->bqhd", probabilities, v).reshape(batch, sequence, -1)
-            del scores, probabilities, q, k, v
+            # Only the V contraction needs a dense per-head key run. Moving
+            # Q/K as well changes the score strides and softmax reduction.
+            # Pay for this copy only when it fits in the removed score copy.
+            if sequence > self.head_dim and self.num_heads > 1:
+                v = np.ascontiguousarray(v.swapaxes(1, 2)).swapaxes(1, 2)
+            attended = self._attention(q, k, v, blocked)
+            del q, k, v
             attention_output = self._linear(attended, layer.o_proj, layer.o_bias)
             hidden = self._layer_norm(hidden + attention_output, layer.attention_norm, layer.attention_norm_bias)
             intermediate = self._linear(hidden, layer.intermediate_proj, layer.intermediate_bias)

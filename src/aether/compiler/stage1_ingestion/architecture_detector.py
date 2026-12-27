@@ -8,6 +8,7 @@ fine-tuned variants, and future architectures.
 
 from __future__ import annotations
 
+import math
 import os
 import re
 from pathlib import Path
@@ -121,8 +122,13 @@ class ArchitectureDetector:
                 config = self._load_config_json(model)
                 if config:
                     return self._reconcile_with_checkpoint(self._from_config(config), model)
-            except Exception as exc:  # noqa: BLE001 - continue to bounded fallbacks
-                logger.warning("local config detection failed for %s: %s", model, exc)
+                raise ArchitectureDetectionError(f"Empty local model config: {local_config}")
+            except ArchitectureDetectionError:
+                raise
+            except (ValueError, TypeError, KeyError, OSError) as exc:
+                # Never turn a rejected checkpoint into a different model by
+                # guessing geometry from a familiar directory name.
+                raise ArchitectureDetectionError(f"Invalid local config {local_config}: {exc}") from exc
 
         # 1. Try known model specs by normalized name match
         normalized_name = self._normalize_model_name(model)
@@ -155,17 +161,9 @@ class ArchitectureDetector:
             )
 
         # 2. Try config.json loading
-        try:
-            config = self._load_config_json(model)
-            if config:
-                return self._reconcile_with_checkpoint(self._from_config(config), model)
-        except Exception as exc:  # noqa: BLE001 - fall through to name matching
-            logger.warning(
-                "config.json detection failed for %s (%s); falling back to "
-                "family name matching",
-                model,
-                exc,
-            )
+        config = self._load_config_json(model)
+        if config:
+            return self._reconcile_with_checkpoint(self._from_config(config), model)
 
         # 3. Try model name prefix matching
         family = self._match_family(model)
@@ -458,7 +456,8 @@ class ArchitectureDetector:
         vocab_size = config.get("vocab_size", 32000)
         context_length = config.get(
             "max_position_embeddings",
-            config.get("seq_length", config.get("n_positions", 4096)),
+            config.get("seq_length", config.get("n_positions", config.get("max_seq_len",
+                       config.get("context_length", 4096)))),
         )
         intermediate_size = config.get(
             "intermediate_size",
@@ -526,6 +525,16 @@ class ArchitectureDetector:
                 ),
             )
         ).lower()
+        is_mpt = model_type == "mpt" or architecture_name in {"mptforcausallm", "mptmodel"}
+        if is_mpt:
+            # Transformers MptMLP uses erf GELU even when config.json has
+            # no activation field. BLOOM's missing field means tanh GELU.
+            if not hidden_act:
+                hidden_act = "gelu"
+            if not any(k in config for k in (
+                "max_position_embeddings", "seq_length", "n_positions", "max_seq_len", "context_length",
+            )):
+                context_length = 2048
         if "geglu" in hidden_act or "geglu" in architecture_name or model_type.startswith("gemma"):
             ffn_type = "GeGLU"
         elif any(marker in hidden_act for marker in ("relu2", "squared_relu", "relu_squared")):
@@ -738,6 +747,19 @@ class ArchitectureDetector:
             num_activated_experts = max(0, int(num_activated_experts or 0))
         except (TypeError, ValueError):
             num_activated_experts = 0
+        # A positive MPT clip is part of the checkpoint computation. Apply
+        # it before attention, including to keys/values written to the cache.
+        if is_mpt:
+            clip = attention_config.get("clip_qkv")
+            if clip is not None:
+                if (isinstance(clip, bool) or not isinstance(clip, (float, int))
+                        or not math.isfinite(clip) or clip < 0):
+                    raise ValueError("invalid MPT clip_qkv")
+                if clip > 0:
+                    numerics["clip_qkv"] = float(clip)
+        hybrid_scan_ffn = model_type == "jamba" and "mamba_d_state" in config
+        if hybrid_scan_ffn and num_experts == 1:
+            num_experts = 0  # Jamba uses a dense MLP in this case.
         is_moe = num_experts > 0
         # Mixtral-style checkpoints are all-MoE; Jamba/DeepSeek-style
         # checkpoints can replace only a subset of layers.  Preserve the
@@ -749,6 +771,12 @@ class ArchitectureDetector:
             explicit_layers = config.get("moe_layer_indices", config.get("moe_layers"))
             if isinstance(explicit_layers, list):
                 moe_layer_indices = [int(index) for index in explicit_layers]
+            elif hybrid_scan_ffn:
+                period = int(config.get("expert_layer_period", 2))
+                offset = int(config.get("expert_layer_offset", 1))
+                if not 0 <= offset < period or not 1 <= num_activated_experts <= num_experts:
+                    raise ValueError("invalid hybrid expert schedule or top-k")
+                moe_layer_indices = list(range(offset, int(num_hidden_layers), period))
             elif frequency > 1:
                 moe_layer_indices = [
                     index for index in range(int(num_hidden_layers))
@@ -758,8 +786,37 @@ class ArchitectureDetector:
                 moe_layer_indices = list(range(first_dense, int(num_hidden_layers)))
         else:
             moe_layer_indices = None
-        if family == "electra_family" and int(config.get("embedding_size") or hidden_size) != int(hidden_size):
-            raise ValueError("ELECTRA embedding projection is unsupported when embedding_size differs from hidden_size")
+        encoder_width = encoder_groups = encoder_types = None
+        encoder_inner = 1
+        if family in {"albert_family", "electra_family", "deberta_family"}:
+            if hidden_act and hidden_act not in {"gelu", "gelu_new", "gelu_pytorch_tanh"}:
+                raise ValueError(f"unsupported encoder activation {hidden_act!r}")
+            if not hidden_act:
+                numerics["gelu_approximate"] = family == "albert_family"
+            width = int(config.get("embedding_size", hidden_size))
+            if width <= 0:
+                raise ValueError("encoder embedding_size must be positive")
+            if config.get("position_embedding_type", "absolute") != "absolute":
+                raise ValueError("only absolute encoder position embeddings are supported")
+            if family == "albert_family":
+                encoder_width = width
+                encoder_groups = int(config.get("num_hidden_groups", 1))
+                encoder_inner = int(config.get("inner_group_num", 1))
+                if not 1 <= encoder_groups <= num_hidden_layers or encoder_inner < 1:
+                    raise ValueError("invalid ALBERT encoder group layout")
+            elif family == "electra_family" and width != hidden_size:
+                encoder_width = width
+            elif family == "deberta_family":
+                encoder_types = int(config.get("type_vocab_size", 0))
+                heads = int(num_attention_heads or 0)
+                if heads < 1 or int(config.get("attention_head_size", hidden_size // heads)) * heads != hidden_size:
+                    raise ValueError("unsupported DeBERTa variant: attention width must equal hidden_size")
+                if (config.get("relative_attention") or config.get("talking_head")
+                        or not config.get("position_biased_input", True) or config.get("pos_att_type")
+                        or int(config.get("conv_kernel_size", 0) or 0) > 0
+                        or width != hidden_size or encoder_types < 0):
+                    raise ValueError("unsupported DeBERTa variant: requires plain absolute attention, "
+                                     "no relative, talking-head or convolution paths and full-width embeddings")
         is_encoder = (
             family in ("bert_family", "roberta_family", "deberta_family", "electra_family", "albert_family")
         ) or bool(config.get("is_encoder") is True)
@@ -767,6 +824,17 @@ class ArchitectureDetector:
             family == "encoder_decoder_family"
             or config.get("is_encoder_decoder") is True
         )
+        # Specialized executors read their own position weights. Keep the
+        # serialized contract consistent with what those executors consume.
+        if is_encoder and not is_encoder_decoder:
+            if config.get("position_embedding_type", "absolute") != "absolute":
+                raise ValueError("unsupported encoder position embedding type")
+            position_type = "absolute"
+        elif model_type in {"t5", "mt5", "byt5", "ul2"}:
+            position_type = "relative"
+            norm_type = "RMSNorm"
+        elif model_type in {"rwkv", "mamba", "mamba2"}:
+            position_type = "none"
         is_multimodal = bool(
             family == "vision_family"
             or family == "whisper_family"
@@ -788,6 +856,7 @@ class ArchitectureDetector:
             mtp_heads = 0
 
         ssm_variant: str | None = None
+        rwkv_rescale_every = 0
         ssm_state_size: int | None = None
         ssm_inner_size: int | None = None
         ssm_dt_rank: int | None = None
@@ -800,36 +869,65 @@ class ArchitectureDetector:
             marker in model_type for marker in ("mamba", "rwkv", "jamba")
         ):
             if "rwkv" in model_type:
+                # This is the scalar WKV recurrence. Later matrix-state
+                # checkpoints cannot be interpreted as independent channels.
+                if model_type != "rwkv" or int(config.get("attention_hidden_size", hidden_size)) != hidden_size:
+                    raise ValueError("unsupported RWKV layout: expected scalar time-mix with full-width attention")
+                if "attention_hidden_size" in config or "rescale_every" in config:
+                    embedding_norm = True
+                    rwkv_rescale_every = max(0, int(config.get("rescale_every", 6)))
                 ssm_variant = "rwkv_time_mix"
             elif "mamba2" in model_type or "mamba_2" in model_type:
                 ssm_variant = "ssd"
             else:
                 ssm_variant = "selective_scan"
             if "jamba" in model_type or "jamba" in architecture_name:
+                if hybrid_scan_ffn:
+                    if hidden_act not in {"", "silu"} or config.get("sliding_window") is not None:
+                        raise ValueError("unsupported Jamba activation or sliding attention")
+                    # The scalar scan supplies position information. The
+                    # attention sublayers of Jamba do not rotate Q or K.
+                    position_type = "none"
+                    numerics["moe_renormalize_topk"] = False
                 # Jamba publishes either an explicit block schedule or an
                 # attention period/offset. Preserve the schedule in the AEG;
                 # the runtime must never guess a layer type from a family
                 # name after compilation.
                 explicit_schedule = config.get("layers_block_type", config.get("layer_types"))
                 attention_indices = config.get("attention_layer_indices", config.get("attn_layer_indices"))
-                if isinstance(explicit_schedule, list) and len(explicit_schedule) == int(num_hidden_layers):
+                if explicit_schedule is not None:
+                    if not isinstance(explicit_schedule, list) or len(explicit_schedule) != int(num_hidden_layers):
+                        raise ValueError("incomplete hybrid layer schedule")
+                    if any(str(item).lower() not in {"attention", "attn", "transformer", "ssm", "mamba"}
+                           for item in explicit_schedule):
+                        raise ValueError("unsupported hybrid block type")
                     hybrid_layer_types = [
                         "attention" if str(value).lower() in {"attention", "attn", "transformer"} else "ssm"
                         for value in explicit_schedule
                     ]
                 else:
-                    if isinstance(attention_indices, list):
-                        attention_set = {int(value) for value in attention_indices}
+                    if attention_indices is not None:
+                        if not isinstance(attention_indices, list) or any(
+                            type(value) is not int or not 0 <= value < num_hidden_layers
+                            for value in attention_indices
+                        ):
+                            raise ValueError("invalid hybrid attention layer indices")
+                        attention_set = set(attention_indices)
                     else:
-                        period = int(config.get("attn_layer_period", config.get("attention_layer_period", 8)) or 8)
-                        offset = int(config.get("attn_layer_offset", max(0, period - 1)) or 0)
-                        attention_set = set(range(offset, int(num_hidden_layers), max(period, 1)))
+                        period = int(config.get("attn_layer_period", config.get("attention_layer_period", 8)))
+                        default_offset = 4 if hybrid_scan_ffn else period - 1
+                        offset = int(config.get("attn_layer_offset", default_offset))
+                        if not 0 <= offset < period:
+                            raise ValueError("invalid hybrid attention layer period or offset")
+                        attention_set = set(range(offset, int(num_hidden_layers), period))
                     hybrid_layer_types = [
                         "attention" if index in attention_set else "ssm"
                         for index in range(int(num_hidden_layers))
                     ]
                 ssm_variant = "hybrid_selective_scan"
             ssm_state_size = int(config.get("d_state", config.get("state_size", 16)) or 16)
+            if hybrid_scan_ffn:
+                ssm_state_size = int(config["mamba_d_state"])
             # Mamba-2 names its expanded channel geometry ``n_heads`` ×
             # ``headdim``; Mamba-1 uses the simpler ``d_inner`` contract.
             # Preserve both forms in the artifact instead of making the
@@ -842,6 +940,8 @@ class ArchitectureDetector:
             except (TypeError, ValueError):
                 ssm_head_dim = None
             configured_inner = config.get("d_inner")
+            if hybrid_scan_ffn:
+                configured_inner = int(config.get("mamba_expand", 2)) * int(hidden_size)
             if (
                 configured_inner is None
                 and ssm_variant in {"selective_scan", "ssd"}
@@ -856,13 +956,19 @@ class ArchitectureDetector:
             if ssm_head_dim is None and ssm_num_heads > 0 and ssm_inner_size % ssm_num_heads == 0:
                 ssm_head_dim = ssm_inner_size // ssm_num_heads
             raw_dt_rank = config.get("dt_rank", config.get("time_step_rank", "auto"))
+            if hybrid_scan_ffn:
+                raw_dt_rank = config.get("mamba_dt_rank", "auto")
             ssm_dt_rank = (int(hidden_size) + 15) // 16 if raw_dt_rank == "auto" else int(raw_dt_rank)
             ssm_conv_kernel = int(config.get("d_conv", config.get("conv_kernel", 4)) or 4)
+            if hybrid_scan_ffn:
+                ssm_conv_kernel = int(config.get("mamba_d_conv", 4))
+                if min(ssm_state_size, ssm_conv_kernel, ssm_inner_size, ssm_dt_rank) < 1:
+                    raise ValueError("invalid hybrid SSM dimensions")
 
         return ModelArchitecture(
             family=family,
             params_billion=0.0,
-            layers=num_hidden_layers,
+            layers=num_hidden_layers * encoder_inner,
             hidden_size=hidden_size,
             num_attention_heads=num_attention_heads,
             num_kv_heads=num_kv_heads,
@@ -904,6 +1010,10 @@ class ArchitectureDetector:
                 int(config.get("pad_token_id", 1))
                 if family == "roberta_family" and config.get("pad_token_id", 1) is not None else None
             ),
+            encoder_embedding_size=encoder_width,
+            encoder_group_count=encoder_groups,
+            encoder_inner_group_num=encoder_inner,
+            encoder_type_vocab_size=encoder_types,
             num_experts=num_experts,
             num_activated_experts=num_activated_experts,
             moe_layer_indices=moe_layer_indices,
@@ -927,6 +1037,7 @@ class ArchitectureDetector:
                 int(config["v_head_dim"]) if config.get("v_head_dim") is not None else None
             ),
             ssm_variant=ssm_variant,
+            rwkv_rescale_every=rwkv_rescale_every,
             ssm_state_size=ssm_state_size,
             ssm_inner_size=ssm_inner_size,
             ssm_dt_rank=ssm_dt_rank,
@@ -935,6 +1046,7 @@ class ArchitectureDetector:
             ssm_num_groups=ssm_num_groups,
             ssm_head_dim=ssm_head_dim,
             hybrid_layer_types=hybrid_layer_types,
+            hybrid_scan_ffn=hybrid_scan_ffn,
             ffn_type=ffn_type,
             norm_type=norm_type,
             position_type=position_type,
@@ -1126,7 +1238,7 @@ class ArchitectureDetector:
             # Falcon's new architecture stores each KV group as
             # [q * heads_per_group, k, v].
             fused_qkv_layout = "group_interleaved"
-        elif model_type in {"gpt_neox", "bloom", "falcon", "refinedweb", "refinedwebmodel"} or (
+        elif model_type in {"gpt_neox", "bloom", "falcon", "refinedweb", "refinedwebmodel", "deberta"} or (
             "gptneox" in architecture_name.replace("_", "")
             or "bloom" in architecture_name
             or "falcon" in architecture_name

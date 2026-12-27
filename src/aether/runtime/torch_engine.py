@@ -87,6 +87,7 @@ def _cap(value: Any) -> float | None:
 #: container (tensor-parallel sharding) propagates the complete contract instead
 #: of silently reverting part of the model to Llama-style defaults.
 EXECUTION_NUMERICS_FIELDS: tuple[str, ...] = (
+    "clip_qkv",
     "attention_scale",
     "attention_scale_by_layer_index",
     "embedding_scale",
@@ -173,10 +174,36 @@ def _shared_projection_matrix(parts: list[Any]) -> np.ndarray | None:
     return owner if offset == owner.nbytes else None
 
 
+def _torch_layer_norm(torch: Any, value: Any, weight: Any, eps: float) -> Any:
+    """Preserve the state executors' two-pass variance and division order."""
+    centered = value - value.mean(dim=-1, keepdim=True)
+    variance = centered.pow(2).mean(dim=-1, keepdim=True)
+    scale = torch.sqrt(variance + float(eps))
+    if centered.requires_grad or scale.dtype != centered.dtype:
+        return centered / scale * weight
+    # Only the subtraction result is private. Keep the input, residual and
+    # learned scale intact, including when they share the same storage.
+    return centered.div_(scale) * weight
+
+
 def _cache_last_logits(logits: Any) -> Any:
     """A detached view of one row would retain the entire prefill allocation."""
     last = logits[..., -1, :].detach()
     return last.clone() if logits.shape[-2] > 1 else last
+
+
+def _host_logits(logits: Any) -> np.ndarray:
+    """Expose writable FP32 scores without exposing the cache's last row.
+
+    A multi-row prefill already copied that row in _cache_last_logits.
+    A device transfer or a dtype conversion also gives the host its own
+    storage. Only a single CPU FP32 row needs an explicit copy here.
+    """
+    host = logits.detach().cpu().float()
+    result = host.numpy()
+    if logits.shape[-2] == 1 and logits.device.type == "cpu" and host.dtype == logits.dtype:
+        return result.copy()
+    return result
 
 
 def _group_scores(torch: Any, query: Any, keys: Any, repeats: int) -> Any:
@@ -210,6 +237,35 @@ class TorchKVCache:
             length=self.length,
             last_logits=None if self.last_logits is None else self.last_logits.clone(),
         )
+
+
+class _RightAlignedDecode:
+    """One step's mask views for all layers of a left-padded batch.
+
+    All live keys precede or equal the newest query. Subtracting a row's
+    pad count from both positions cancels in the sliding-window inequality.
+    The full key axis is retained so attention sees the original reduction
+    shape. Keep at most one additional local mask, never a per-layer copy.
+    """
+
+    __slots__ = ("global_mask", "window", "local_mask")
+
+    def __init__(self, live: Any) -> None:
+        self.global_mask = live.unsqueeze(1)
+        self.window: int | None = None
+        self.local_mask: Any = None
+
+    def allowed(self, window: int | None) -> Any:
+        if window is None:
+            return self.global_mask
+        if window != self.window:
+            if self.local_mask is None:
+                self.local_mask = self.global_mask.clone()
+            else:
+                self.local_mask.copy_(self.global_mask)
+            self.local_mask[..., :-window] = False
+            self.window = window
+        return self.local_mask
 
 
 @dataclass
@@ -348,6 +404,8 @@ class TorchAEGEngine:
     _projection_table: "dict[Any, Any] | None" = None
     _projection_rows: "tuple[int, str] | None" = None
     _strategies: "Any | None" = None
+    _packed_decode: "Any | None" = None
+    _probe_locations: tuple[int, list[tuple[int, str]]] | None = None
 
     def __init__(self, cpu_engine: Any, device: str, *, retain_host_weights: bool = False) -> None:
         try:
@@ -497,6 +555,7 @@ class TorchAEGEngine:
         #: frequencies themselves catches every scheme without special cases, and
         #: costs a few dozen float operations per growth check.
         self._rope_inv_freq: np.ndarray | None = None
+        self.clip_qkv = getattr(weights, "clip_qkv", None)
         declared_scale = getattr(weights, "attention_scale", None)
         self.base_attention_scale = (
             float(declared_scale)
@@ -526,9 +585,8 @@ class TorchAEGEngine:
         else:
             declared = int(getattr(weights, "context_length", 0) or 0)
             self.max_positions = declared if declared > 0 else self._DEFAULT_MAX_POSITIONS
-        # PyTorch 2.4+ exposes a fused RMSNorm that accumulates in FP32.  It
-        # replaces a seven-op reduction per normalization — with four norms per
-        # layer that is the single largest source of launch overhead in decode.
+        # PyTorch selects a native or composite implementation per backend.
+        # The presence of the functional API alone does not establish fusion.
         self._fused_rms_norm = getattr(self.torch.nn.functional, "rms_norm", None)
         self.parallel_residual = bool(getattr(weights, "parallel_residual", False))
         self.is_layernorm = str(weights.norm_type).lower() == "layernorm"
@@ -1065,9 +1123,6 @@ class TorchAEGEngine:
                 x, (int(x.shape[-1]),), weight, bias, self.norm_eps
             )
         if self._fused_rms_norm is not None:
-            # One fused kernel instead of the seven-op reduction below.  It
-            # accumulates in FP32 internally, so it is both faster and at least
-            # as accurate as the manual form.
             return self._fused_rms_norm(x, (int(x.shape[-1]),), weight, self.norm_eps)
         # Accumulate the RMS in FP32 even when activations use FP16.  This is
         # the standard stable RMSNorm evaluation and avoids quality loss from
@@ -1162,12 +1217,22 @@ class TorchAEGEngine:
     @staticmethod
     def _reference_projection_factory(torch: Any) -> Any:
         """The always-correct projection, bound once so the hot path has no branch."""
-        linear = torch.nn.functional.linear
+        return torch.nn.functional.linear
 
-        def apply(x: Any, weight: Any, bias: Any | None = None) -> Any:
-            return linear(x, weight, bias)
-
-        return apply
+    def _pass_projection(self, rows: int) -> Any:
+        """Bypass per-matrix dispatch when all choices are the same linear op."""
+        if self._packed_decode is not None:
+            return self._packed_decode.for_rows(rows)
+        dispatch = self._matmul
+        # Keep instrumentation, subclass overrides and mixed strategies live.
+        if (getattr(dispatch, "__func__", None) is TorchAEGEngine._matmul
+                and self._projection is self._reference_projection
+                and self._reference_projection is not None
+                and (not self._projection_table or all(
+                    fn is self._reference_projection for fn in self._projection_table.values()
+                ))):
+            return self._reference_projection
+        return dispatch
 
     def _build_strategy_calibrator(self) -> Any:
         """Construct the projection-strategy calibrator, or ``None`` if unavailable.
@@ -1177,6 +1242,10 @@ class TorchAEGEngine:
         reference kernel. Sharing the placement ledger means the strategy winners live
         beside the placement calibration, under one key per device and backend build.
         """
+        if self._packed_decode is not None:
+            # Packed matrices have their own admission probes and must never
+            # be timed as if they were ordinary BF16 computation.
+            return None
         try:
             from aether.runtime.kernel_strategy import (
                 calibration_enabled,
@@ -1230,18 +1299,23 @@ class TorchAEGEngine:
         probing the head with every prefill row creates a rows-by-vocabulary
         allocation for a decision that _project_logits cannot consume.
         """
-        if not self.layers:
-            return []
-        block = self.layers[0]
-        seen: dict[tuple[int, ...], Any] = {}
-        for name in self._PROBE_NAMES:
-            weight = block.get(name)
-            if weight is None or weight.ndim != 2 or not weight.is_contiguous():
-                continue
-            if block.get(name.removesuffix("_weight") + "_bias") is not None:
-                continue
-            seen.setdefault(tuple(weight.shape), weight)
-        return [(w, None) for w in sorted(seen.values(), key=lambda w: -int(w.numel()))]
+        # Later blocks can have different widths or a different split between
+        # dense and expert projections. Cache coordinates, never resident tensors,
+        # so a handoff cannot retain the source device's storage.
+        if self._probe_locations is None or self._probe_locations[0] != id(self.layers):
+            seen: dict[tuple[int, ...], tuple[int, str]] = {}
+            for index, block in enumerate(self.layers):
+                for name in self._PROBE_NAMES:
+                    weight = block.get(name)
+                    if weight is None or weight.ndim != 2 or not weight.is_contiguous():
+                        continue
+                    if block.get(name.removesuffix("_weight") + "_bias") is not None:
+                        continue
+                    seen.setdefault(tuple(weight.shape), (index, name))
+            self._probe_locations = id(self.layers), [
+                seen[shape] for shape in sorted(seen, key=lambda s: -s[0] * s[1])
+            ]
+        return [(self.layers[index][name], None) for index, name in self._probe_locations[1]]
 
     def _resolve_projection(self, rows: int, phase: str) -> None:
         """Select a projection formulation per shape class, measuring at most once.
@@ -1298,6 +1372,8 @@ class TorchAEGEngine:
 
     def projection_report(self) -> dict[str, Any]:
         """Which projection formulation is in force, and how it was chosen."""
+        if self._packed_decode is not None:
+            return {"enabled": True, "packed_decode": self._packed_decode.report()}
         if self._strategies is None:
             return {"enabled": False, "reason": "calibration unavailable"}
         report = self._strategies.report()
@@ -1330,16 +1406,15 @@ class TorchAEGEngine:
                 f"linear bias has {int(bias.numel())} elements but output has "
                 f"{int(canonical.shape[0])} features"
             )
+        if self._packed_decode is not None:
+            return self._packed_decode.project(x, canonical, bias)
         return self.torch.nn.functional.linear(x, canonical, bias)
 
     def _rope(self, x: Any, cos: Any, sin: Any) -> Any:
         """Rotate ``(seq, heads, head_dim)`` using the declared RoPE convention.
 
-        Evaluated as the single expression ``x·cos + rotate(x)·sin``, which is the
-        published form and needs five tensor operations regardless of pairing
-        convention.  Writing out the two halves explicitly instead costs seven,
-        and rotary is applied twice per layer, so on a small model that
-        difference is a measurable share of the whole decode step.
+        Evaluate x * cos + rotate(x) * sin. Combined Q/K projections
+        rotate together. Splitting the two halves only creates views.
 
         Three source conventions are supported and are not interchangeable:
         half-split pairing ``(x_i, x_{i+d/2})`` used by GPT-NeoX, Llama, Qwen and
@@ -1364,6 +1439,19 @@ class TorchAEGEngine:
         """Whether this layer normalizes Q or K between projection and rotary."""
         return layer["q_norm"] is not None or layer["k_norm"] is not None
 
+    def _decode_head_norm(self, qk: Any, layer: dict[str, Any]) -> Any:
+        """Normalize adjacent heads together, preserving each learned scale.
+
+        A single RMS reduction over the last axis produces one denominator
+        per head. Only write into its private output, never the QKV view.
+        The value projection may still alias that view's backing storage.
+        """
+        normalized = self._norm(qk, None)
+        query, key = normalized.split_with_sizes((self.num_heads, self.num_kv_heads), -2)
+        query.mul_(layer["q_norm"])
+        key.mul_(layer["k_norm"])
+        return normalized
+
     def _rotate(self, x: Any) -> Any:
         """Return the 90°-rotated companion of ``x`` for its pairing convention.
 
@@ -1374,8 +1462,9 @@ class TorchAEGEngine:
             even = x[..., 0::2]
             odd = x[..., 1::2]
             return self.torch.stack((-odd, even), dim=-1).flatten(-2)
-        half = int(x.shape[-1]) // 2
-        return self.torch.cat((-x[..., half:], x[..., :half]), dim=-1)
+        # The rotated prefix is even by construction, including partial RoPE.
+        first, second = x.chunk(2, dim=-1)
+        return self.torch.cat((-second, first), dim=-1)
 
     def _activation(self, gate: Any, up: Any | None) -> Any:
         torch = self.torch
@@ -1402,7 +1491,10 @@ class TorchAEGEngine:
     def _softcap(self, value: Any, cap: float) -> Any:
         """Bound a tensor with ``cap * tanh(value / cap)`` (Gemma-2)."""
         limit = float(cap)
-        return self.torch.tanh(value / limit) * limit
+        scaled = value / limit
+        if scaled.requires_grad:
+            return self.torch.tanh(scaled) * limit
+        return scaled.tanh_().mul_(limit)
 
     def _moe_ffn(self, hidden: Any, layer: dict[str, Any]) -> Any:
         """Execute top-k routed SwiGLU experts on the selected device.
@@ -1412,7 +1504,13 @@ class TorchAEGEngine:
         k.  See :meth:`CPUExecutionEngine._moe_ffn` for why the two forms are
         not interchangeable.
         """
-        torch = self.torch
+        return self._routed_ffn(hidden, layer, self.torch, self._linear, self._activation,
+                                self.moe_renormalize_topk)
+
+    @staticmethod
+    def _routed_ffn(hidden: Any, layer: dict[str, Any], torch: Any, linear: Any,
+                    activation: Any, renormalize: bool) -> Any:
+        """Share the same routing semantics across attention and scan blocks."""
         router = layer["router"]
         experts = layer["experts"]
         if router is None or not experts:
@@ -1427,23 +1525,23 @@ class TorchAEGEngine:
         # the batched layout exists to prevent.
         lead = tuple(hidden.shape[:-1])
         flat = hidden.reshape(-1, int(hidden.shape[-1])) if len(lead) > 1 else hidden
-        router_logits = self._linear(flat, router)
+        router_logits = linear(flat, router)
         top_k = min(int(layer["num_activated_experts"]), len(experts))
         if top_k <= 0:
             raise ValueError("portable MoE top-k must be positive")
         probabilities = torch.softmax(router_logits.float(), dim=-1)
         routing, selected = torch.topk(probabilities, top_k, dim=-1)
-        if self.moe_renormalize_topk:
+        if renormalize:
             routing = routing / routing.sum(dim=-1, keepdim=True)
         routing = routing.to(dtype=flat.dtype)
         output = torch.zeros_like(flat)
         for expert, source, weight, rows in routed_inputs(
             experts, selected, routing, flat, torch=torch,
         ):
-            gate = self._linear(source, expert["gate_proj"], expert["gate_proj_bias"])
-            up = self._linear(source, expert["up_proj"], expert["up_proj_bias"])
-            activated = self._activation(gate, up)
-            value = self._linear(activated, expert["down_proj"], expert["down_proj_bias"])
+            gate = linear(source, expert["gate_proj"], expert["gate_proj_bias"])
+            up = linear(source, expert["up_proj"], expert["up_proj_bias"])
+            activated = activation(gate, up)
+            value = linear(activated, expert["down_proj"], expert["down_proj_bias"])
             if rows is None:
                 output.add_(value * weight)
             else:
@@ -1517,9 +1615,8 @@ class TorchAEGEngine:
             #     which at a 1024-token context with a 256-token window is four
             #     times less traffic on every local layer.
             #
-            # Restricted to an unpadded batch on purpose: with ragged rows each
-            # row's window starts at a different slot, so one slice cannot express
-            # it and the mask remains the correct answer.
+            # A ragged row can still contain padding inside this suffix. Keep
+            # its validity mask and the original reduction shape below.
             span = int(window_size)
             if key_length > span:
                 start = key_length - span
@@ -1532,9 +1629,19 @@ class TorchAEGEngine:
         scale = self.base_attention_scale if scale is None else float(scale)
         softcap = self.attn_logit_softcap
 
+        # Expanded positions share storage and values across the batch. An
+        # explicit local mask or ALiBi bias then needs only one batch row.
+        # A stride check avoids a data-dependent device synchronization.
+        if (batched and live is None and (is_alibi or local or softcap)
+                and query_positions.stride(0) == 0 and key_positions.stride(0) == 0):
+            query_positions = query_positions[:1]
+            key_positions = key_positions[:1]
+
         # Ordinary causal prefill and uniform decode need no position grids.
         # Construct them only for an explicit mask, ALiBi or a rejected SDPA call.
         def allowed_mask() -> Any:
+            if isinstance(key_positions, _RightAlignedDecode):
+                return key_positions.allowed(int(window_size) if local else None)
             if is_alibi:
                 # These views also feed the per-head distance bias.
                 queries, keys = query_pos, key_pos
@@ -1715,10 +1822,16 @@ class TorchAEGEngine:
             # because a pad slot has no position; the mask excludes it from
             # attention, so the clamped value is never observable.
             positions = (span.unsqueeze(0) - cache.pad_counts).clamp_(min=0)
-            key_positions = (
-                key_positions.unsqueeze(0) - cache.pad_counts
-            ).clamp_(min=0)
             live_view = cache.live_view(total)
+            if (live_view is not None and total == past + 1 and not self.is_alibi
+                    and cache.layout is not None and past >= cache.layout.padded_length):
+                # Use only for our own right-aligned, monotonic append. ALiBi
+                # and explicit-position callers still require actual distances.
+                key_positions = _RightAlignedDecode(live_view)
+            else:
+                key_positions = (
+                    key_positions.unsqueeze(0) - cache.pad_counts
+                ).clamp_(min=0)
         else:
             positions = span
             live_view = None
@@ -1831,6 +1944,9 @@ class TorchAEGEngine:
             )
         else:
             hidden = self.embedding.index_select(0, ids)
+        if self._packed_decode is not None:
+            # Widen just the selected rows of a packed, tied vocabulary.
+            hidden = hidden.float()
         if self.embedding_scale is not None:
             # Gemma scales embeddings by sqrt(hidden_size); Granite uses an
             # explicit embedding_multiplier.  Both are part of the model.
@@ -1891,6 +2007,14 @@ class TorchAEGEngine:
             else rope_global
         )
         with torch.inference_mode():
+            # Resolve once per pass. Packed prefill scratch belongs to this
+            # invocation, so two concurrent requests never share a buffer.
+            matmul = self._pass_projection(rows)
+            joint_head_norm = (
+                seq_len == 1 and self.device.type == "cpu" and self.compute_dtype == torch.float32
+                and not self.is_layernorm and not self.qk_norm_is_full
+                and self._fused_rms_norm is not None
+            )
             for index, layer in enumerate(self.layers):
                 local_attention, attention_window, attention_scale, layer_uses_rope = (
                     self.layer_plan[index]
@@ -1905,10 +2029,15 @@ class TorchAEGEngine:
                         hidden, layer["attention_norm"], layer["attention_norm_bias"]
                     )
                 if layer.get("qkv_weight") is not None:
-                    qkv = self._matmul(normed, layer["qkv_weight"], layer["qkv_bias"])
+                    qkv = matmul(normed, layer["qkv_weight"], layer["qkv_bias"])
+                    if self.clip_qkv is not None:
+                        qkv.clamp_(-self.clip_qkv, self.clip_qkv)
                     # Build only the views consumed by this layer. A combined
                     # rotary pass never reads unrotated Q or K separately.
-                    if layer_uses_rope and not self._has_qk_norm(layer):
+                    if layer_uses_rope and (
+                        not self._has_qk_norm(layer)
+                        or (joint_head_norm and layer["q_norm"] is not None and layer["k_norm"] is not None)
+                    ):
                         qk_fused, v = qkv.split_with_sizes(
                             (layer["q_width"] + layer["k_width"], layer["v_width"]), -1
                         )
@@ -1918,19 +2047,19 @@ class TorchAEGEngine:
                         )
                         qk_fused = None
                 else:
-                    q = self._matmul(normed, layer["q_proj"], layer["q_proj_bias"])
-                    k = self._matmul(normed, layer["k_proj"], layer["k_proj_bias"])
-                    v = self._matmul(normed, layer["v_proj"], layer["v_proj_bias"])
+                    q = matmul(normed, layer["q_proj"], layer["q_proj_bias"])
+                    k = matmul(normed, layer["k_proj"], layer["k_proj_bias"])
+                    v = matmul(normed, layer["v_proj"], layer["v_proj_bias"])
+                    if self.clip_qkv is not None:
+                        for projection in (q, k, v):
+                            projection.clamp_(-self.clip_qkv, self.clip_qkv)
                     qk_fused = None
                 if qk_fused is not None:
                     cos, sin = rope_local if local_attention else rope_global
-                    rotated = self._rope(
-                        qk_fused.reshape(
-                            *lead, self.num_heads + self.num_kv_heads, self.head_dim
-                        ),
-                        cos,
-                        sin,
-                    )
+                    qk_fused = qk_fused.reshape(*lead, self.num_heads + self.num_kv_heads, self.head_dim)
+                    if layer["q_norm"] is not None:
+                        qk_fused = self._decode_head_norm(qk_fused, layer)
+                    rotated = self._rope(qk_fused, cos, sin)
                     # Index the head axis explicitly: it is second-from-last in both
                     # ranks, whereas ``[:, :n]`` would slice the sequence in a batch.
                     q, k = rotated.split_with_sizes((self.num_heads, self.num_kv_heads), -2)
@@ -1975,7 +2104,7 @@ class TorchAEGEngine:
                 # resident during the FFN and the next layer's prefill.
                 if seq_len > 1:
                     q = k = v = qkv = qk_fused = rotated = normed = None
-                attention_out = self._matmul(
+                attention_out = matmul(
                     context.reshape(*lead, self.num_heads * self.head_dim),
                     layer["o_proj"], layer["o_proj_bias"],
                 )
@@ -2019,14 +2148,14 @@ class TorchAEGEngine:
                     ffn_out = self._moe_ffn(ffn_input, layer)
                 else:
                     if layer.get("gate_up_weight") is not None:
-                        gate_up = self._matmul(ffn_input, layer["gate_up_weight"], layer["gate_up_bias"])
+                        gate_up = matmul(ffn_input, layer["gate_up_weight"], layer["gate_up_bias"])
                         gate, up = gate_up.split_with_sizes(
                             (layer["gate_width"], layer["up_width"]), -1
                         )
                     else:
-                        gate = self._matmul(ffn_input, layer["gate_proj"], layer["gate_proj_bias"])
-                        up = self._matmul(ffn_input, layer["up_proj"], layer["up_proj_bias"]) if layer["up_proj"] is not None else None
-                    ffn_out = self._matmul(self._activation(gate, up), layer["down_proj"], layer["down_proj_bias"])
+                        gate = matmul(ffn_input, layer["gate_proj"], layer["gate_proj_bias"])
+                        up = matmul(ffn_input, layer["up_proj"], layer["up_proj_bias"]) if layer["up_proj"] is not None else None
+                    ffn_out = matmul(self._activation(gate, up), layer["down_proj"], layer["down_proj_bias"])
                 if layer["post_ffn_norm"] is not None:
                     ffn_out = self._norm(
                         ffn_out, layer["post_ffn_norm"], layer["post_ffn_norm_bias"]
@@ -2041,6 +2170,7 @@ class TorchAEGEngine:
                     hidden = hidden + ffn_out
                 if seq_len > 1:
                     gate_up = gate = up = ffn_input = ffn_out = attention_out = block_input = None
+            del matmul  # Release the expansion workspace before the vocabulary projection.
             logits_out = self._project_logits(hidden, batched=batched, mode=logits)
             cache.length = total
             cache.last_logits = _cache_last_logits(logits_out)
@@ -2096,7 +2226,7 @@ class TorchAEGEngine:
 
     def forward(self, token_ids: np.ndarray | Any, cache: TorchKVCache | None = None) -> tuple[np.ndarray, TorchKVCache]:
         logits, cache = self._forward_device(token_ids, cache, validate_ids=True)
-        return logits.detach().float().cpu().numpy(), cache
+        return _host_logits(logits), cache
 
     def calibration_pass(self, batch: int = 1, tokens: int = 1) -> None:
         """Run one prefill of the given shape exactly as generation would, then discard.
@@ -2237,17 +2367,24 @@ class TorchAEGEngine:
         every reduction taken over the last axis so rows never interact.
         """
         torch = self.torch
-        batched = logits.dim() == 2
-        values = logits.float()
         if temperature <= 0:
-            return torch.argmax(values, dim=-1)
-        values = values / float(temperature)
+            # Every finite FP16/BF16 value is exactly representable in FP32.
+            # Widening the whole vocabulary cannot resolve a tie. Reduce the
+            # original scores on backends with native low-precision argmax.
+            if logits.dtype == torch.float32 or (
+                logits.device.type in {"cpu", "cuda"}
+                and logits.dtype in (torch.float16, torch.bfloat16)
+            ):
+                return torch.argmax(logits, dim=-1)
+            return torch.argmax(logits.float(), dim=-1)
+        batched = logits.dim() == 2
+        values = logits.float() / float(temperature)
         if top_k > 0:
             top_k = min(int(top_k), int(values.shape[-1]))
             # Keep the threshold as a trailing singleton so it broadcasts against
             # both ranks; each row is cut at its own k-th best logit.
             threshold = torch.topk(values, top_k, dim=-1).values[..., -1:]
-            values = values.masked_fill(values < threshold, -torch_inf(torch, values.dtype))
+            values = values.masked_fill(values < threshold, float("-inf"))
         probs = torch.softmax(values, dim=-1)
         if 0.0 < top_p < 1.0:
             return self._sample_top_p(probs, float(top_p))
@@ -2677,9 +2814,11 @@ class TorchAEGEngine:
 
         Safety comes from three properties rather than from a flag:
 
-        * It is a no-op when the device tensors *alias* the host arrays
-          (:meth:`device_tensors_alias_host`), which is the CPU-at-FP32 case, so a
-          CPU-hosted engine and a promoted batched executor are untouched.
+        * CPU tensors can alias the host arrays. A shared CPU model or promoted
+          batch executor always retains those arrays. Only the private packed
+          loader can drop its own source references on CPU. Its remaining dense
+          tensors retain their storage, so removing host references does not
+          imply an equivalent resident-memory saving.
         * Only bulk matrices are dropped. Normalization weights, biases, routers and
           every scalar of the execution-numerics contract stay resident, because
           those are read after load and are metadata-scale.
@@ -2697,7 +2836,7 @@ class TorchAEGEngine:
         """
         if self.host_weights_released:
             return 0
-        if self.device_tensors_alias_host():
+        if self._packed_decode is None and self.device_tensors_alias_host():
             # Nothing is duplicated: the "host" arrays *are* the device tensors.
             return 0
         # Layers may already have been freed during the upload itself; see
@@ -2898,7 +3037,7 @@ class TorchAEGEngine:
 
         # Bring logits to CPU numpy for protocol consumers
         if hasattr(device_logits, "cpu"):
-            logits_np = device_logits.cpu().float().numpy()
+            logits_np = _host_logits(device_logits)
         elif hasattr(device_logits, "numpy"):
             logits_np = device_logits.float().numpy()
         else:
@@ -2995,9 +3134,13 @@ class TorchAEGEngine:
         packed = pack_left_padded(sequences, pad_token_id=pad_token_id)
         reserve = max(int(reserve), packed.padded_length)
         cache = self._new_batched_cache(packed=packed, reserve=reserve)
-        return self._forward_device(
+        logits, cache = self._forward_device(
             packed.token_ids, cache, validate_ids=True, reserve=reserve, batched=True
         )
+        if logits.shape[-2] == 1:
+            # This public API returns device tensors, without a host copy.
+            cache.last_logits = cache.last_logits.clone()
+        return logits, cache
 
     def generate_batch(
         self,
@@ -3191,7 +3334,10 @@ class TorchHybridAEGEngine:
                     "ssm_conv1d": self._tensor(mamba.conv1d, layer_device),
                     "ssm_x_proj": self._tensor(mamba.x_proj, layer_device),
                     "ssm_dt_proj": self._tensor(mamba.dt_proj, layer_device),
-                    "ssm_a_log": self._tensor(mamba.a_log, layer_device),
+                    "ssm_a": torch.exp(self._tensor(mamba.a_log, layer_device)).neg_(),
+                    "ssm_selection_norms": None if mamba.selection_norms is None else tuple(
+                        self._tensor(norm, layer_device) for norm in mamba.selection_norms
+                    ),
                     "ssm_d": self._tensor(mamba.d, layer_device),
                     "ssm_out_proj": self._tensor(mamba.out_proj, layer_device),
                     "ssm_conv_bias": self._optional_tensor(mamba.conv_bias, layer_device),
@@ -3199,6 +3345,17 @@ class TorchHybridAEGEngine:
                     "ssm_in_proj_bias": self._optional_tensor(mamba.in_proj_bias, layer_device),
                     "ssm_out_proj_bias": self._optional_tensor(mamba.out_proj_bias, layer_device),
                 })
+            values = self.layers[-1]
+            ffn = transformer if transformer is not None else layer.scan_ffn
+            if ffn is not None and ffn.experts:
+                values["router"] = self._tensor(ffn.router, layer_device)
+                values["num_activated_experts"] = ffn.num_activated_experts
+                values["experts"] = [self._feed_forward_weights(expert, layer_device)
+                                     for expert in ffn.experts]
+            if layer.scan_ffn is not None:
+                values["ffn_norm"] = self._tensor(layer.scan_ffn.norm, layer_device)
+                if layer.scan_ffn.dense is not None:
+                    values.update(self._feed_forward_weights(layer.scan_ffn.dense, layer_device))
         self._cos: Any | None = None
         self._sin: Any | None = None
         self._rope_inv_freq: "np.ndarray | None" = None
@@ -3317,9 +3474,7 @@ class TorchHybridAEGEngine:
 
     def _norm(self, value: Any, weight: Any, bias: Any | None = None) -> Any:
         if str(self.weights.norm_type).lower() == "layernorm":
-            mean = value.mean(dim=-1, keepdim=True)
-            variance = (value - mean).pow(2).mean(dim=-1, keepdim=True)
-            result = (value - mean) / self.torch.sqrt(variance + float(self.weights.norm_eps)) * weight
+            result = _torch_layer_norm(self.torch, value, weight, self.weights.norm_eps)
             return result if bias is None else result + bias
         return value * self.torch.rsqrt(value.pow(2).mean(dim=-1, keepdim=True) + float(self.weights.norm_eps)) * weight
 
@@ -3339,6 +3494,34 @@ class TorchHybridAEGEngine:
     def _linear(self, value: Any, weight: Any, bias: Any | None = None) -> Any:
         return self.torch.nn.functional.linear(value, weight, bias)
 
+    def _feed_forward_weights(self, expert: Any, device: Any) -> dict[str, Any]:
+        return {
+            name: self._optional_tensor(getattr(expert, name), device)
+            for name in ("gate_proj", "up_proj", "down_proj",
+                         "gate_proj_bias", "up_proj_bias", "down_proj_bias")
+        }
+
+    def _gated_activation(self, gate: Any, up: Any) -> Any:
+        return self.torch.nn.functional.silu(gate).mul_(up)
+
+    def _feed_forward(self, x: Any, layer: dict[str, Any]) -> Any:
+        if layer.get("experts"):
+            return TorchAEGEngine._routed_ffn(
+                x, layer, self.torch, self._linear, self._gated_activation,
+                self.weights.moe_renormalize_topk,
+            )
+        gate = self._linear(x, layer["gate_proj"], layer["gate_proj_bias"])
+        up = None if layer["up_proj"] is None else self._linear(x, layer["up_proj"], layer["up_proj_bias"])
+        kind = str(self.weights.ffn_type or "SwiGLU").lower()
+        functional = self.torch.nn.functional
+        if up is None:
+            activated = functional.gelu(gate, approximate="tanh") if kind == "gelu" else self.torch.relu(gate)
+        elif kind in {"gelu", "geglu"}:
+            activated = functional.gelu(gate, approximate="tanh") * up
+        else:
+            activated = self._gated_activation(gate, up)
+        return self._linear(activated, layer["down_proj"], layer["down_proj_bias"])
+
     def _ssm_step(self, hidden: Any, index: int, cache: TorchHybridCache) -> Any:
         layer = self.layers[index]
         normalized = self._norm(hidden, layer["ssm_norm"])
@@ -3356,19 +3539,30 @@ class TorchHybridAEGEngine:
         dt_raw = selective[..., :self.dt_rank]
         b = selective[..., self.dt_rank:self.dt_rank + self.state_size]
         c = selective[..., self.dt_rank + self.state_size:]
+        if layer["ssm_selection_norms"] is not None:
+            dt_norm, b_norm, c_norm = layer["ssm_selection_norms"]
+            dt_raw = self._norm(dt_raw, dt_norm)
+            b = self._norm(b, b_norm)
+            c = self._norm(c, c_norm)
         dt = self._linear(dt_raw, layer["ssm_dt_proj"])
         if layer["ssm_dt_bias"] is not None:
             dt = dt + layer["ssm_dt_bias"].reshape(1, -1)
         dt = self.torch.nn.functional.softplus(dt)
-        a = -self.torch.exp(layer["ssm_a_log"])
+        a = layer["ssm_a"]
         state = cache.states[index]
         state = state * self.torch.exp(dt.unsqueeze(-1) * a.unsqueeze(0))
-        state = state + dt.unsqueeze(-1) * conv.unsqueeze(-1) * b.unsqueeze(1)
+        if layer["ssm_selection_norms"] is not None:
+            state = state + dt.unsqueeze(-1) * b.unsqueeze(1) * conv.unsqueeze(-1)
+        else:
+            state = state + dt.unsqueeze(-1) * conv.unsqueeze(-1) * b.unsqueeze(1)
         cache.states[index] = state.detach()
         output = (state * c.unsqueeze(1)).sum(dim=-1) + conv * layer["ssm_d"].reshape(1, -1)
-        return hidden + self._linear(
+        hidden = hidden + self._linear(
             output * self._silu(gate, self.torch), layer["ssm_out_proj"], layer["ssm_out_proj_bias"]
         )
+        if "ffn_norm" in layer:
+            hidden = hidden + self._feed_forward(self._norm(hidden, layer["ffn_norm"]), layer)
+        return hidden
 
     def _attention_step(self, hidden: Any, index: int, cache: TorchHybridCache, past: int) -> Any:
         torch = self.torch
@@ -3382,8 +3576,8 @@ class TorchHybridAEGEngine:
         if layer["k_norm"] is not None:
             key = self._norm(key, layer["k_norm"])
         uses_rope = str(self.weights.position_type or "RoPE").lower() in {"rope", "rotary", "rotary_embedding"}
-        positions = torch.tensor([past], device=hidden.device, dtype=torch.long)
         if uses_rope:
+            positions = torch.tensor([past], device=hidden.device, dtype=torch.long)
             self._ensure_rope(past + 1, hidden.device)
             query, key = self._rope(query, positions), self._rope(key, positions)
         # Reserve geometrically as in dense decode. Use only populated rows.
@@ -3393,9 +3587,8 @@ class TorchHybridAEGEngine:
         keys, values = cache.keys[index][:end], cache.values[index][:end]
         repeats = self.num_heads // self.num_kv_heads
         scores = _group_scores(torch, query, keys, repeats) / np.sqrt(self.head_dim)
-        key_positions = torch.arange(past + 1, device=self.device, dtype=torch.long)
-        allowed = key_positions <= positions[:, None]
-        scores = scores.masked_fill(~allowed.unsqueeze(0), -torch.finfo(scores.dtype).max)
+        # This token-wise executor slices the populated prefix through
+        # the current token. No future keys exist in this attention call.
         context = _group_context(torch, torch.softmax(scores, dim=-1), values, repeats)
         attention_out = self._linear(
             context.reshape(1, self.num_heads * self.head_dim), layer["o_proj"], layer["o_proj_bias"]
@@ -3406,16 +3599,7 @@ class TorchHybridAEGEngine:
         else:
             hidden = hidden + attention_out
             ffn_normed = self._norm(hidden, layer["ffn_norm"], layer["ffn_norm_bias"])
-        gate = self._linear(ffn_normed, layer["gate_proj"], layer["gate_proj_bias"])
-        up = None if layer["up_proj"] is None else self._linear(ffn_normed, layer["up_proj"], layer["up_proj_bias"])
-        kind = str(self.weights.ffn_type or "SwiGLU").lower()
-        if up is None:
-            activated = torch.nn.functional.gelu(gate, approximate="tanh") if kind == "gelu" else torch.relu(gate)
-        elif kind in {"gelu", "geglu"}:
-            activated = torch.nn.functional.gelu(gate, approximate="tanh") * up
-        else:
-            activated = torch.nn.functional.silu(gate) * up
-        ffn_out = self._linear(activated, layer["down_proj"], layer["down_proj_bias"])
+        ffn_out = self._feed_forward(ffn_normed, layer)
         return (
             hidden + attention_out + ffn_out
             if bool(getattr(self.weights, "parallel_residual", False))
@@ -3537,5 +3721,5 @@ class TorchHybridAEGEngine:
 
 
 def torch_inf(torch: Any, dtype: Any) -> Any:
-    """Return negative infinity without depending on a global torch import."""
+    """Return positive infinity in a caller-specified floating-point dtype."""
     return torch.tensor(float("inf"), dtype=dtype, device="cpu").to(dtype=dtype).item()

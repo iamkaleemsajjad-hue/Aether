@@ -230,8 +230,18 @@ def measure(job, record, impl, meta, out, t, capture, torch):
                 cell["phases"] = t.phase_memory(impl, prompt(p), n, b)
             else:
                 graphs = impl.compilation()["graphs"] if engine == "inductor" else None
+                if engine == "fused_rotary":
+                    rotary_before = impl.engine.rotary_calls
+                    layouts = len(impl.engine.rotary_layouts)
                 for _ in range(3 if cpu else 10):
                     cell["samples"].append(timed())
+                if engine == "fused_rotary":
+                    cell["rotary_calls"] = impl.engine.rotary_calls - rotary_before
+                    cell["rotary_layouts_checked"] = layouts
+                    if not layouts or not cell["rotary_calls"]:
+                        raise RuntimeError("Timed generation did not execute fused rotary")
+                    if len(impl.engine.rotary_layouts) != layouts:
+                        raise RuntimeError("New rotary layout check during warm measurements")
                 if graphs is not None and impl.compilation()["graphs"] != graphs:
                     raise ValueError("Inductor compilation occurred during warm timings")
                 cell["one_token"] = [timed(1) for _ in range(3 if cpu else 5)]

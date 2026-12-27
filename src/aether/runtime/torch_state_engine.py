@@ -12,7 +12,12 @@ from typing import TYPE_CHECKING, Any, Iterator
 
 import numpy as np
 
-from aether.runtime.torch_engine import _cache_last_logits, _resolve_device
+from aether.runtime.torch_engine import (
+    _cache_last_logits,
+    _host_logits,
+    _resolve_device,
+    _torch_layer_norm,
+)
 from aether.runtime.recurrent import checked_sequence
 from aether.runtime.sampling import _mask_device_logits
 from aether.runtime.stopping import stop_token_set
@@ -84,9 +89,7 @@ class _TorchStateBase:
 
     def _norm(self, value: Any, weight: Any) -> Any:
         if str(self.weights.norm_type).lower() == "layernorm":
-            mean = value.mean(dim=-1, keepdim=True)
-            variance = (value - mean).pow(2).mean(dim=-1, keepdim=True)
-            return (value - mean) / self.torch.sqrt(variance + float(self.weights.norm_eps)) * weight
+            return _torch_layer_norm(self.torch, value, weight, self.weights.norm_eps)
         return value * self.torch.rsqrt(value.pow(2).mean(dim=-1, keepdim=True) + float(self.weights.norm_eps)) * weight
 
     def _linear(self, value: Any, weight: Any, bias: Any | None = None) -> Any:
@@ -391,9 +394,7 @@ class TorchMLAAEGEngine:
 
     def _norm(self, value: Any, weight: Any) -> Any:
         if str(self.weights.norm_type).lower() == "layernorm":
-            mean = value.mean(dim=-1, keepdim=True)
-            variance = (value - mean).pow(2).mean(dim=-1, keepdim=True)
-            return (value - mean) / self.torch.sqrt(variance + float(self.weights.norm_eps)) * weight
+            return _torch_layer_norm(self.torch, value, weight, self.weights.norm_eps)
         return value * self.torch.rsqrt(value.pow(2).mean(dim=-1, keepdim=True) + float(self.weights.norm_eps)) * weight
 
     def _rms(self, value: Any, weight: Any | None) -> Any:
@@ -506,7 +507,7 @@ class TorchMLAAEGEngine:
         cache.token_ids = all_ids.tolist()
         cache.length = len(cache.token_ids)
         cache.last_logits = _cache_last_logits(logits)
-        return logits.float().cpu().numpy(), cache
+        return _host_logits(logits), cache
 
     def _sample(self, logits: Any, temperature: float, top_k: int, top_p: float) -> int:
         if temperature <= 0:
@@ -561,14 +562,25 @@ class TorchRWKVAEGEngine(_TorchStateBase):
 
     def __init__(self, source_engine: Any, device: str, devices: list[str] | None = None) -> None:
         super().__init__(source_engine, device, devices)
+        self.layer_scales = source_engine.layer_scales
+        self.embedding_norm = self._optional_tensor(self.weights.embedding_norm, self.device)
+        self.embedding_norm_bias = self._optional_tensor(self.weights.embedding_norm_bias, self.device)
+        self.final_norm_bias = self._optional_tensor(self.weights.final_norm_bias, self.device)
         self.layers: list[dict[str, Any]] = []
         for index, layer in enumerate(self.weights.layers):
             layer_device = self.layer_devices[index]
             self.layers.append({name: self._tensor(getattr(layer, name), layer_device) for name in (
-                "norm", "ffn_norm", "time_decay", "time_first", "time_mix_k", "time_mix_v",
+                "norm", "ffn_norm", "time_first", "time_mix_k", "time_mix_v",
                 "time_mix_r", "ffn_time_mix_k", "ffn_time_mix_r", "key", "value",
                 "receptance", "output", "ffn_key", "ffn_value", "ffn_receptance",
             )})
+            values = self.layers[-1]
+            values["norm_bias"] = self._optional_tensor(layer.norm_bias, layer_device)
+            values["ffn_norm_bias"] = self._optional_tensor(layer.ffn_norm_bias, layer_device)
+            values["decay"] = -self.torch.exp(self._tensor(layer.time_decay, layer_device).reshape(1, -1))
+
+    def _optional_tensor(self, value: Any, device: Any) -> Any:
+        return None if value is None else self._tensor(value, device)
 
     def _new_cache(self) -> Any:
         torch = self.torch
@@ -578,31 +590,35 @@ class TorchRWKVAEGEngine(_TorchStateBase):
             "bb": [torch.zeros((1, hidden), device=device) for device in self.layer_devices],
             "pp": [torch.full((1, hidden), -torch.inf, device=device) for device in self.layer_devices],
             "previous": [torch.zeros((1, hidden), device=device) for device in self.layer_devices],
+            "previous_ffn": [torch.zeros((1, hidden), device=device) for device in self.layer_devices],
             "length": 0, "last_logits": None,
         })()
 
-    def _rwkv_norm(self, value: Any, weight: Any) -> Any:
-        mean = value.mean(dim=-1, keepdim=True)
-        variance = (value - mean).pow(2).mean(dim=-1, keepdim=True)
-        return (value - mean) / self.torch.sqrt(variance + float(self.weights.norm_eps)) * weight
+    def _rwkv_norm(self, value: Any, weight: Any, bias: Any) -> Any:
+        return self.torch.nn.functional.layer_norm(
+            value, (value.shape[-1],), weight, bias, self.weights.norm_eps
+        )
 
     def _wkv(self, key: Any, value: Any, layer: dict[str, Any], cache: Any, index: int) -> Any:
         torch = self.torch
         aa, bb, pp = cache.aa[index], cache.bb[index], cache.pp[index]
         first = layer["time_first"].reshape(1, -1)
-        decay = -torch.exp(layer["time_decay"].reshape(1, -1))
-        p = torch.maximum(pp + first, key)
-        e1, e2 = torch.exp(pp + first - p), torch.exp(key - p)
+        current = key + first
+        p = torch.maximum(pp, current)
+        e1, e2 = torch.exp(pp - p), torch.exp(current - p)
         result = (e1 * aa + e2 * value) / torch.clamp(e1 * bb + e2, min=1e-30)
-        next_p = torch.maximum(pp + decay, key)
-        d1, d2 = torch.exp(pp + decay - next_p), torch.exp(key - next_p)
+        decayed = pp + layer["decay"]
+        next_p = torch.maximum(decayed, key)
+        d1, d2 = torch.exp(decayed - next_p), torch.exp(key - next_p)
         cache.aa[index], cache.bb[index], cache.pp[index] = (d1 * aa + d2 * value).detach(), (d1 * bb + d2).detach(), next_p.detach()
         return result
 
     def _step(self, hidden: Any, index: int, cache: Any) -> Any:
         torch = self.torch
         layer = self.layers[index]
-        x = self._rwkv_norm(hidden, layer["norm"])
+        if index == 0 and self.embedding_norm is not None:
+            hidden = self._rwkv_norm(hidden, self.embedding_norm, self.embedding_norm_bias)
+        x = self._rwkv_norm(hidden, layer["norm"], layer["norm_bias"])
         previous = cache.previous[index]
         cache.previous[index] = x.detach()
         xk = x * layer["time_mix_k"] + previous * (1.0 - layer["time_mix_k"])
@@ -611,17 +627,26 @@ class TorchRWKVAEGEngine(_TorchStateBase):
         receptance = torch.sigmoid(self._linear(xr, layer["receptance"]))
         key, value = self._linear(xk, layer["key"]), self._linear(xv, layer["value"])
         mixed = receptance * self._wkv(key, value, layer, cache, index)
-        hidden = hidden + self._linear(mixed, layer["output"])
-        ffn_input = self._rwkv_norm(hidden, layer["ffn_norm"])
-        ffn_k = ffn_input * layer["ffn_time_mix_k"] + previous * (1.0 - layer["ffn_time_mix_k"])
-        ffn_r = ffn_input * layer["ffn_time_mix_r"] + previous * (1.0 - layer["ffn_time_mix_r"])
+        scale = self.layer_scales[index]
+        output = self._linear(mixed, layer["output"])
+        hidden = hidden + (output if scale == 1.0 else output * scale)
+        ffn_input = self._rwkv_norm(hidden, layer["ffn_norm"], layer["ffn_norm_bias"])
+        previous_ffn = cache.previous_ffn[index]
+        cache.previous_ffn[index] = ffn_input.detach()
+        ffn_k = ffn_input * layer["ffn_time_mix_k"] + previous_ffn * (1.0 - layer["ffn_time_mix_k"])
+        ffn_r = ffn_input * layer["ffn_time_mix_r"] + previous_ffn * (1.0 - layer["ffn_time_mix_r"])
         ffn_gate = torch.relu(self._linear(ffn_k, layer["ffn_key"])).pow(2)
         ffn_value = self._linear(ffn_gate, layer["ffn_value"])
         ffn_receptance = torch.sigmoid(self._linear(ffn_r, layer["ffn_receptance"]))
-        return hidden + ffn_receptance * ffn_value
+        if scale != 1.0:
+            ffn_value = ffn_value * scale
+        hidden = hidden + ffn_receptance * ffn_value
+        if self.weights.rescale_every > 0 and (index + 1) % self.weights.rescale_every == 0:
+            hidden = hidden * 0.5
+        return hidden
 
     def _output_norm(self, hidden: Any) -> Any:
-        return self._rwkv_norm(hidden, self.final_norm)
+        return self._rwkv_norm(hidden, self.final_norm, self.final_norm_bias)
 
     def generate_iter(self, prompt_ids: np.ndarray, max_tokens: int = 16, temperature: float = 0.0,
                       top_k: int = 0, top_p: float = 1.0, eos_token_id: int | None = None,

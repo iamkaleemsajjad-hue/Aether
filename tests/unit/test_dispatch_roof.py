@@ -224,7 +224,9 @@ def test_a_routed_expert_is_gated_whatever_the_dense_ffn_declares() -> None:
 
     from aether.runtime import torch_engine
 
-    body = inspect.getsource(torch_engine.TorchAEGEngine._moe_ffn)
+    dispatch = inspect.getsource(torch_engine.TorchAEGEngine._moe_ffn)
+    assert "self._routed_ffn(" in dispatch
+    body = inspect.getsource(torch_engine.TorchAEGEngine._routed_ffn)
     assert 'expert["up_proj"]' in body and "if" not in body.split('expert["up_proj"]')[0].split("\n")[-1]
 
     gated = _ops_per_layer(

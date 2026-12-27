@@ -106,3 +106,20 @@ def test_opt_in_passes_never_claim_success_without_required_inputs() -> None:
     assert by_name["video_token_compression"].status == "skipped"
     assert by_name["advanced_peft_compilation"].status == "skipped"
 
+
+def test_visual_features_require_model_or_graph_evidence() -> None:
+    from aether.compiler.stage2_optimizer.pass20_video_compression import _is_vlm_architecture
+
+    graph = _real_graph()
+    graph.nodes["layer_0.q_proj"].name = "attention.clip_qkv"
+    assert not _is_vlm_architecture(
+        {"model_type": "mpt", "clip_qkv": 1.0, "notes": "CLIPVisionModel", "vision_model": None},
+        graph,
+    )
+    assert not _is_vlm_architecture({"architectures": ["CLIPTextModel"]}, graph)
+    assert _is_vlm_architecture({"architectures": ["CLIPVisionModel"]}, graph)
+    assert _is_vlm_architecture({"model_type": "vit"}, graph)
+    assert _is_vlm_architecture({"vision_config": {}}, graph)
+    graph.nodes["layer_0.q_proj"].name = "model.visual_encoder.blocks.0"
+    assert _is_vlm_architecture({"model_type": "mpt"}, graph)
+

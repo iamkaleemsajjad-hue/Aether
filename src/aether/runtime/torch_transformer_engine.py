@@ -34,14 +34,23 @@ class TorchEncoderAEGEngine:
         self.layer_devices = [self.devices[index % len(self.devices)] for index in range(len(self.weights.layers))]
         self.embedding = self._tensor(self.weights.embedding)
         self.position_embedding = self._tensor(self.weights.position_embedding)
-        self.token_type_embedding = self._tensor(self.weights.token_type_embedding)
+        self.token_type_embedding = self._optional(self.weights.token_type_embedding)
+        self.embedding_projection = self._optional(self.weights.embedding_projection)
+        self.embedding_projection_bias = self._optional(self.weights.embedding_projection_bias)
         self.embedding_norm = self._tensor(self.weights.embedding_norm)
         self.embedding_norm_bias = self._optional(self.weights.embedding_norm_bias)
         self.pooler = self._optional(self.weights.pooler)
         self.pooler_bias = self._optional(self.weights.pooler_bias)
         self.layers: list[dict[str, Any | None]] = []
+        # ALBERT can revisit one physical block many times. Only replicate
+        # when an explicit device placement actually crosses devices.
+        shared = {}
         for index, layer in enumerate(self.weights.layers):
             layer_device = self.layer_devices[index]
+            key = (id(layer), layer_device)
+            if key in shared:
+                self.layers.append(shared[key])
+                continue
             self.layers.append({
                 name: self._tensor(getattr(layer, name), layer_device)
                 for name in (
@@ -55,6 +64,7 @@ class TorchEncoderAEGEngine:
                     "output_proj", "attention_norm", "output_norm",
                 )
             })
+            shared[key] = self.layers[-1]
 
     def _tensor(self, value: Any, device: Any | None = None) -> Any:
         return self.torch.as_tensor(np.asarray(value, dtype=np.float32), device=device or self.device)
@@ -102,9 +112,10 @@ class TorchEncoderAEGEngine:
             types = np.asarray(token_type_ids, dtype=np.int64)
             if types.shape != host.shape:
                 raise ValueError("token_type_ids shape must match input_ids")
-            if types.min() < 0 or types.max() >= self.token_type_embedding.shape[0]:
+            type_count = 1 if self.token_type_embedding is None else self.token_type_embedding.shape[0]
+            if types.min() < 0 or types.max() >= type_count:
                 raise ValueError("token_type_ids contain an invalid segment id")
-        elif not self.token_type_embedding.shape[0]:
+        elif self.token_type_embedding is not None and not self.token_type_embedding.shape[0]:
             raise ValueError("token_type_ids contain an invalid segment id")
 
         pad = self.weights.position_padding_idx
@@ -118,9 +129,9 @@ class TorchEncoderAEGEngine:
             positions = self.position_embedding[torch.as_tensor(indices, device=self.device)]
         ids = torch.as_tensor(host.reshape(-1), device=self.device)
         hidden = self.embedding.index_select(0, ids).reshape(batch, sequence, -1)
-        if types is None:
+        if self.token_type_embedding is not None and types is None:
             hidden += self.token_type_embedding[0]
-        else:
+        elif self.token_type_embedding is not None:
             index_ids = torch.as_tensor(types.reshape(-1), device=self.device)
             hidden += self.token_type_embedding.index_select(0, index_ids).reshape(batch, sequence, -1)
         hidden += positions
@@ -129,15 +140,29 @@ class TorchEncoderAEGEngine:
         blocked = None if live is None else ~live[:, None, None, :]
         with torch.no_grad():
             hidden = self._norm(hidden, self.embedding_norm, self.embedding_norm_bias)
+            if self.embedding_projection is not None:
+                hidden = self._linear(hidden, self.embedding_projection, self.embedding_projection_bias)
             for index, layer in enumerate(self.layers):
                 hidden = hidden.to(self.layer_devices[index])
                 q = self._linear(hidden, layer["q_proj"], layer["q_proj_bias"]).reshape(batch, sequence, self.num_heads, self.head_dim).transpose(1, 2)
                 k = self._linear(hidden, layer["k_proj"], layer["k_proj_bias"]).reshape(batch, sequence, self.num_heads, self.head_dim).transpose(1, 2)
                 v = self._linear(hidden, layer["v_proj"], layer["v_proj_bias"]).reshape(batch, sequence, self.num_heads, self.head_dim).transpose(1, 2)
-                scores = torch.matmul(q, k.transpose(-1, -2)) / np.sqrt(self.head_dim)
+                if self.weights.scale_operand == "query":
+                    q.div_(np.sqrt(self.head_dim))
+                elif self.weights.scale_operand == "key":
+                    k.div_(np.sqrt(self.head_dim))
+                scores = torch.matmul(q, k.transpose(-1, -2))
+                if self.weights.scale_operand == "scores":
+                    scores.div_(np.sqrt(self.head_dim))
                 if blocked is not None:
                     scores.masked_fill_(blocked.to(hidden.device), torch.finfo(scores.dtype).min)
-                attended = torch.matmul(torch.softmax(scores, dim=-1), v).transpose(1, 2).reshape(batch, sequence, -1)
+                # CPU softmax can replace the dead, non-aliased score matrix.
+                # Keep accelerator dispatch independent of CPU out= support.
+                if scores.device.type == "cpu":
+                    torch.softmax(scores, dim=-1, out=scores)
+                else:
+                    scores = torch.softmax(scores, dim=-1)
+                attended = torch.matmul(scores, v).transpose(1, 2).reshape(batch, sequence, -1)
                 del scores, q, k, v
                 attention = self._linear(attended, layer["o_proj"], layer["o_proj_bias"])
                 hidden = self._norm(hidden + attention, layer["attention_norm"], layer["attention_norm_bias"])

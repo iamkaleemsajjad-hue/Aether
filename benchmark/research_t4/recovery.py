@@ -11,7 +11,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from uuid import uuid4
 
-from .protocol import MATRIX, data, digest, save, verified_inference
+from .protocol import MATRIX, data, digest, rotary_executed, save, verified_inference
 
 
 @contextmanager
@@ -154,6 +154,8 @@ def complete(record, out):
         return False
     for c in cells:
         if c.get("status") != "ok" or len(c.get("warmups", [])) != (1 if cpu else 3):
+            return False
+        if stage == "ablation" and record["engine"] == "fused_rotary" and not rotary_executed(c):
             return False
         b, n = c["batch"], c["output"]
         if stage in ("memory", "ablation") or cpu:

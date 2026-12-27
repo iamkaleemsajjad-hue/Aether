@@ -225,13 +225,14 @@ class ModelProfile:
 
 # ── operation counting ────────────────────────────────────────────────────────
 
-DECODE_OPS_PER_BLOCK = 38
+DECODE_OPS_PER_BLOCK = 37
 """Host operations per block for single-token decode with packed projections.
 
 Count every ATen dispatch using TorchDispatchMode. Differencing one and three
 layers removes the fixed work. The reference path uses a warm KV cache,
-combined rotary Q/K, pre-normalization and a gated SwiGLU block. Grouped views
-replace several separate slices of packed QKV, rotated heads and gate/up.
+combined half-split rotary Q/K, pre-normalization and a gated SwiGLU block.
+One split dispatch creates both half-width rotary views. Packed QKV, rotated
+heads and gate/up also use grouped views.
 These counts describe host calls. View construction can dispatch without
 launching a GPU kernel.
 
@@ -240,13 +241,13 @@ dispatch cost. Tests in tests/unit/test_dispatch_roof.py also trace an entire
 32-layer step including greedy selection to check the composition.
 """
 
-DECODE_OPS_FIXED = 18
+DECODE_OPS_FIXED = 17
 """Per-token operations outside the layer stack.
 
-Thirteen in the graph — embedding lookup, position arange, final norm, the LM head
-projection, and the slicing and detaching around them — plus five for greedy sampling
-and the pinned readback of the token, which the generation loop runs once per token on
-the same critical path.  Measured the same way as :data:`DECODE_OPS_PER_BLOCK`.
+The warm reference trace includes embedding lookup, positions, final norm,
+vocabulary projection, greedy sampling and token handoff. Greedy argmax now
+reads the original scores directly, removing a cast dispatch. Measured the
+same way as :data:`DECODE_OPS_PER_BLOCK`.
 """
 
 _OPS_QK_NORM = 4

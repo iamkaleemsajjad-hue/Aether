@@ -45,8 +45,18 @@ def test_packed_splits_share_storage_and_preserve_batched_logits(monkeypatch, mo
 
     monkeypatch.setattr(torch.Tensor, "split_with_sizes", track)
     observed = execute()
-    sections = (12, 4) if mode == "rope" else (8, 4, 4)
-    assert actual.count((sections, -1)) == 2 * len(engine.layers)
+    # Check each pass independently. The FP32 per-head RMS path splits
+    # (QK, V) on decode and still splits (Q, K, V) on multi-token prefill.
+    prefill = (12, 4) if mode == "rope" else (8, 4, 4)
+    joint = mode == "qk_norm" and engine._fused_rms_norm is not None
+    decode = (12, 4) if joint else prefill
+    projection_splits = [
+        sizes for sizes, axis in actual if axis == -1 and sum(sizes) == 16
+    ]
+    assert projection_splits == [prefill] * len(engine.layers) + [decode] * len(engine.layers)
+    if joint:
+        # The additional view splits the normalized heads for their learned scales.
+        assert actual.count(((2, 1), -2)) == 3 * len(engine.layers)
     assert actual.count(((12, 12), -1)) == 2 * len(engine.layers)
 
     # Compare against the same packed weights with individual slices. The

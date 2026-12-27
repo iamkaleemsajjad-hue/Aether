@@ -288,6 +288,11 @@ class _Graph:
                 value = self.linear(
                     normalized, getattr(layer, f"{role}_proj"), getattr(layer, f"{role}_proj_bias")
                 )
+                if w.clip_qkv is not None:
+                    value = self.op(
+                        "Clip", value, self.op("Squeeze", self.const(-w.clip_qkv)),
+                        self.op("Squeeze", self.const(w.clip_qkv)),
+                    )
                 norm_weight = getattr(layer, f"{role}_norm", None)
                 if norm_weight is not None and e._qk_norm_is_full:
                     value = self.norm(value, norm_weight)

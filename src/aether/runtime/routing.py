@@ -1,7 +1,7 @@
 """Dispatch metadata for token-wise routed expert blocks."""
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from typing import Any, TypeVar
 
 _Expert = TypeVar("_Expert")
@@ -30,7 +30,15 @@ def routed_inputs(
             if rows.size:
                 yield expert, hidden[rows], routing[rows, slots, None], rows
     else:
-        for index, expert in enumerate(experts):
+        # In small CPU batches, even distinct assignments can only touch
+        # a fraction of a large bank. Skip empty experts when this will
+        # eliminate at least half the scans. Bound metadata by the number
+        # of assignments and visit experts in the original reduction order.
+        # Never introduce a device-to-host transfer for this shortcut.
+        indices: Iterable[int] = range(len(experts))
+        if selected.device.type == "cpu" and 2 * selected.numel() <= len(experts):
+            indices = sorted(set(selected.reshape(-1).tolist()))
+        for index in indices:
             rows, slots = torch.where(selected == index)
             if rows.numel():
-                yield expert, hidden.index_select(0, rows), routing[rows, slots].unsqueeze(-1), rows
+                yield experts[index], hidden.index_select(0, rows), routing[rows, slots].unsqueeze(-1), rows

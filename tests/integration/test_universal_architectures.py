@@ -44,7 +44,19 @@ def test_encoder_artifact_respects_source_bindings(tmp_path, key):
                 engine.pooled(ids)
 
 
-@pytest.mark.parametrize("family", ["llama", "qwen3"])
+@pytest.mark.parametrize("family", ["gpt_neo", "mpt"])
+def test_static_control_rejects_incompatible_masks(tmp_path, family):
+    pytest.importorskip("torch")
+    pytest.importorskip("transformers", minversion="4.57")
+    from benchmark.architecture_matrix import fixture
+    from benchmark.research_t4.adapters import HF
+
+    fixture(family, tmp_path)
+    with pytest.raises(ValueError, match="dynamic KV"):
+        HF(tmp_path, "cpu", variant="inductor", static_capacity=128)
+
+
+@pytest.mark.parametrize("family", ["llama", "qwen3", "bloom"])
 def test_static_control_has_same_greedy_ids_and_no_stale_slots(tmp_path, family, monkeypatch):
     torch = pytest.importorskip("torch")
     pytest.importorskip("transformers", minversion="4.57")
@@ -56,6 +68,8 @@ def test_static_control_has_same_greedy_ids_and_no_stale_slots(tmp_path, family,
     # Check static KV semantics independently of the platform-specific compiler.
     # The real Linux audit additionally requires Dynamo graph counters.
     manual = HF(tmp_path, "cpu", variant="manual")
+    if family == "bloom":
+        assert not manual.explicit_positions
     ids = [7, 13, 42, 15]
     expected = manual.generate(ids, 8)
     import torch._dynamo.config as config

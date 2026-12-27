@@ -545,20 +545,24 @@ runs" and "its logits match the reference" are different claims:
 | ❌ Refused | **4** | Detected and then rejected at compile time rather than producing a wrong artifact (DeepSeek MLA, MiniMax, VLM, Whisper) |
 
 The [registry](src/aether/core/model_families.py) lists **36 families with engine
-paths**. In the [CPU fixture study](docs/gpu-research/Aether-Runtime-Portability.md),
-32 compiled and ran. DeBERTa, ALBERT, RWKV and Jamba failed weight binding.
-Passing a fixture covers its specific configuration and hardware. Check the
-registry grades with the following commands.
+paths**. The [original CPU study](docs/gpu-research/Aether-Runtime-Portability.md)
+found four weight binding failures. The [new artifact replay](docs/gpu-research/Aether-Portable-Execution.md)
+checks each family including ALBERT, absolute-position DeBERTa, scalar RWKV
+and Jamba. It compiles once per random FP32 fixture, checks the artifact hash
+and compares both CPU executors with the source model. Accelerator execution
+requires separate hardware tests. See the [family results](docs/gpu-research/tables/portable-replay.csv)
+and the [trained checkpoint timings](docs/gpu-research/tables/portable-trained.csv).
+The [CPU decoder comparison](docs/gpu-research/tables/portable-decoder-workloads.md)
+reports all 78 random-weight workloads, including missing Inductor results.
 
 ```bash
 aether models              # the full graded matrix
 aether models --counts     # just the numbers
 ```
 
-A fine-tune of a verified family is covered by that family — detection keys on
-structure, not on name — which is why Vicuna, Zephyr, Dolphin, Tulu,
-Nous-Hermes, OpenChat, TinyLlama, Yi, InternLM, MiniCPM, SOLAR and the rest of
-the Llama/Qwen/Mistral derivative space add detection keys rather than families.
+Fine-tunes can share an execution path when the operator contract matches.
+Architecture detection alone cannot qualify a checkpoint. Verify its exact
+weights, attention schedule, tokenizer, precision and device before deployment.
 See [SUPPORTED_MODELS.md](SUPPORTED_MODELS.md) for the per-family matrix with the
 distinguishing numerics Aether derives from each checkpoint.
 

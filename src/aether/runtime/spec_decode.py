@@ -56,7 +56,7 @@ def clone_cache(cache: Any) -> Any:
     # deepcopy alone does not copy those fields, so copy each recognized state.
     known = {"TorchMambaCache": ("states", "conv_history", "length", "last_logits"),
              "TorchMamba2Cache": ("states", "conv_history", "length", "last_logits"),
-             "TorchRWKVCache": ("aa", "bb", "pp", "previous", "length", "last_logits"),
+             "TorchRWKVCache": ("aa", "bb", "pp", "previous", "previous_ffn", "length", "last_logits"),
              "TorchMLACache": ("token_ids", "length", "last_logits")}
     if type(cache).__module__ == "aether.runtime.torch_state_engine" and type(cache).__name__ in known:
         def owned(value):

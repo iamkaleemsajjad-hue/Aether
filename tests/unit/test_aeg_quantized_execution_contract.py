@@ -141,13 +141,34 @@ def test_compiled_codec_prefill_decode_and_request_clones(
                 )
         package.save()
         package = AEGPackage(package.root).load()
-    engine = load_engine_from_package(package, prepare_native_kernels=False, allow_uncertified=True)
+    store = package.weight_store()
+    reads = []
+    original = store._read_array
+
+    def record(blob, offset, size, dtype):
+        reads.append((offset, offset + size))
+        return original(blob, offset, size, dtype)
+
+    with monkeypatch.context() as capture:
+        capture.setattr(store, "_read_array", record)
+        engine = load_engine_from_package(package, prepare_native_kernels=False, allow_uncertified=True)
+
+    # Adjacent FP32 projections can arrive together. Count the reads that
+    # cover each payload, including codes, scales and asymmetric zero points.
+    for name, entry in store.entries.items():
+        if name.startswith("layer_") and name.endswith(PROJECTIONS):
+            for offset, size in (
+                (entry.codes_offset, entry.codes_bytes),
+                (entry.scales_offset, entry.scales_bytes),
+                (entry.zero_points_offset, entry.zero_points_bytes),
+            ):
+                if size:
+                    assert sum(a <= offset and offset + size <= b for a, b in reads) == 1, name
     if architecture == "learned":
         assert engine.weights.norm_type.lower() == "layernorm"
         assert engine.weights.position_embedding is not None
     layer = engine.weights.layers[0]
     assert layer.quant_meta is None
-    store = package.weight_store()
     quantized = precision not in {"FP32", "BF16"}
     assert bool(layer.storage_quant_meta) == quantized
     for name, (fmt, scales, zeroes) in (layer.storage_quant_meta or {}).items():

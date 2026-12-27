@@ -45,6 +45,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 import time
 from pathlib import Path
 from typing import Any
@@ -65,8 +66,8 @@ _VISION_ENCODER_PATTERNS: frozenset[str] = frozenset(
     {
         "vision_model",
         "visual_encoder",
-        "vit",
-        "clip",
+        "vision_config",
+        "vision_tower",
         "visual_projection",
         "image_encoder",
         "intern_vit",
@@ -76,6 +77,11 @@ _VISION_ENCODER_PATTERNS: frozenset[str] = frozenset(
         "video_encoder",
         "frame_encoder",
     }
+)
+_VISION_CLASS = re.compile(
+    r"^(?:clip(?:$|model|_?vision)|(?:intern_?)?vit(?:$|model|for|_)|"
+    r"llava|internvl|qwen[\d._]*vl)",
+    re.IGNORECASE,
 )
 
 
@@ -188,31 +194,32 @@ class VideoTokenCompressionPass(BasePass):
 
 
 def _is_vlm_architecture(architecture: Any, graph: Any) -> bool:
-    """Detect if this is a Vision-Language Model with a video encoder."""
-    arch_str = ""
-    if isinstance(architecture, dict):
-        arch_str = json.dumps(architecture).lower()
-        # Check explicit VLM flags.
-        if architecture.get("is_vlm") or architecture.get("has_vision_encoder"):
+    """Identify actual vision components, without matching fields such as clip_qkv."""
+    def declares_vision(values: dict[str, Any]) -> bool:
+        if values.get("is_vlm") is True or values.get("has_vision_encoder") is True:
             return True
-        arch_type = str(architecture.get("architectures", [""])[-1] if architecture.get("architectures") else "").lower()
-        arch_str += " " + arch_type
-    elif hasattr(architecture, "__dict__"):
-        arch_str = str(architecture.__dict__).lower()
+        for field in _VISION_ENCODER_PATTERNS:
+            if values.get(field) is not None and values[field] is not False:
+                return True
+        classes = values.get("architectures") or ()
+        if isinstance(classes, str):
+            classes = (classes,)
+        return any(
+            _VISION_CLASS.match(str(name))
+            for name in (values.get("model_type"), values.get("family"), *classes)
+        )
 
-    # Check graph node names — use .nodes.values() to avoid topological_order().
-    graph_str = ""
-    if hasattr(graph, "nodes"):
-        try:
-            for node in graph.nodes.values():
-                graph_str += str(getattr(node, "name", "")).lower() + " "
-        except Exception:  # noqa: BLE001
-            pass
-    elif hasattr(graph, "metadata"):
-        graph_str = str(graph.metadata).lower()
-
-    combined = arch_str + " " + graph_str
-    return any(pattern in combined for pattern in _VISION_ENCODER_PATTERNS)
+    fields = architecture if isinstance(architecture, dict) else getattr(architecture, "__dict__", {})
+    if declares_vision(fields):
+        return True
+    metadata = getattr(graph, "metadata", None)
+    if isinstance(metadata, dict) and declares_vision(metadata):
+        return True
+    for node in getattr(graph, "nodes", {}).values():
+        parts = re.split(r"[./\\:\s]+", str(getattr(node, "name", "")).lower())
+        if _VISION_ENCODER_PATTERNS.intersection(parts) or any(_VISION_CLASS.match(p) for p in parts):
+            return True
+    return False
 
 
 def _infer_tokens_per_frame(architecture: Any) -> int:

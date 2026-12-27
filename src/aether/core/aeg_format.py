@@ -1197,14 +1197,16 @@ class AEGPackage:
                 return True
             if status.get(target_id) == "portable" and _has_portable_target(target_id):
                 return True
-            if target_id.startswith("cpu_") and any(
-                key.startswith("cpu_") and value in {"executable", "portable"}
+            if target_id in SUPPORTED_TARGET_IDS and target_id.startswith("cpu_") and any(
+                key in SUPPORTED_TARGET_IDS and key.startswith("cpu_") and value in {"executable", "portable"}
                 for key, value in status.items()
             ):
                 return True
         elif target_id in targets:
             return True
-        elif target_id.startswith("cpu_") and any(item.startswith("cpu_") for item in targets):
+        elif target_id in SUPPORTED_TARGET_IDS and target_id.startswith("cpu_") and any(
+            item in SUPPORTED_TARGET_IDS and item.startswith("cpu_") for item in targets
+        ):
             return True
 
         return False

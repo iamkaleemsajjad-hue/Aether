@@ -15,8 +15,10 @@ from .protocol import (
     BASE,
     ENGINES,
     MODELS,
+    PROTOCOL_VERSION,
     ROOT,
     SEED,
+    ablation_engines,
     data,
     digest,
     revision,
@@ -195,7 +197,7 @@ def _execute(stage, work, out, cpu, models, resume, retry_failed):
                 cpu=cpu,
                 models=models,
                 seed=SEED,
-                protocol_version=2,
+                protocol_version=PROTOCOL_VERSION,
                 work=str(work),
                 out=str(out),
                 environment_digest=digest(out / "environment.json"),
@@ -208,7 +210,7 @@ def _execute(stage, work, out, cpu, models, resume, retry_failed):
         )
     cfg = data(out / "experiment.json")
     if (
-        cfg.get("protocol_version") != 2
+        cfg.get("protocol_version") != PROTOCOL_VERSION
         or cfg.get("work") != str(work)
         or cfg.get("out") != str(out)
         or cfg.get("base") != BASE
@@ -249,19 +251,13 @@ def _execute(stage, work, out, cpu, models, resume, retry_failed):
     engines = [*ENGINES[:3], "prior"] if cpu else list(ENGINES) + ["prior"]
     if stage in ("download", "compile"):
         engines = ["aether"]
-    if stage == "ablation":
-        engines = [
-            "aether",
-            "split_qkv",
-            "split_gate",
-            "full_projection",
-            "extra_product",
-            "deferred_readback",
-            "grouped_decode",
-        ]
     for block in range(2 if stage == "time" and not cpu else 1):
         for index, model in enumerate(models):
-            order = engines.copy()
+            order = (
+                ablation_engines(model, PROTOCOL_VERSION)
+                if stage == "ablation"
+                else engines.copy()
+            )
             random.Random(SEED + index).shuffle(order)
             if block:
                 order.reverse()

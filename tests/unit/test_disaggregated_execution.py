@@ -192,7 +192,7 @@ def test_actual_hybrid_attention_and_recurrent_handoff_equivalence():
 
 
 @pytest.mark.parametrize("family,kind", [("dense", "attention_kv_v1"), ("hybrid", "hybrid_v1"),
-    ("mamba", "mamba_v1"), ("mamba2", "mamba2_v1"), ("rwkv", "rwkv_v1"), ("mla", "mla_replay_v1")])
+    ("mamba", "mamba_v1"), ("mamba2", "mamba2_v1"), ("rwkv", "rwkv_v2"), ("mla", "mla_replay_v1")])
 def test_actual_family_handoff_pools_and_worker_state_isolation(family, kind):
     from cpu_family_fixtures import engine_for_family
     from aether.runtime.disaggregated_execution import clone_cpu_engine_for_worker, make_cpu_adapter_factory
@@ -210,6 +210,16 @@ def test_actual_family_handoff_pools_and_worker_state_isolation(family, kind):
     _, cache = source.forward(PROMPT)
     payload = export_cpu_cache(cache, model_fingerprint="actual-" + family)
     restored = restore_cpu_cache(CachePayload.deserialize(payload.serialize()), expected_model_fingerprint="actual-" + family)
+    if family == "rwkv":
+        from dataclasses import replace
+
+        assert payload.cache_kind == "rwkv_v2"
+        with pytest.raises(ValueError, match="channel-mix history"):
+            restore_cpu_cache(replace(payload, cache_kind="rwkv_v1"), expected_model_fingerprint="actual-rwkv")
+        broken = cache.clone()
+        broken.previous_ffn[0] = broken.previous_ffn[0][1:]
+        with pytest.raises(ValueError, match="matching geometry"):
+            export_cpu_cache(broken, model_fingerprint="actual-rwkv")
     expected, _ = source.forward(np.asarray([7, 4]), cache)
     actual, _ = worker.forward(np.asarray([7, 4]), restored)
     np.testing.assert_array_equal(actual, expected)

@@ -4,6 +4,20 @@
 
 **Run the current notebook from W.** The v1.3.5 tag predates uniform FP16 packing and the device audit. All three [FP16 artifacts passed CPU numerical admission](../research/universal/fp16-admission/README.md). GPU execution and kernel results for this revision still need a physical T4 trial. The [September notebook](../benchmark/results/benchmark_results.ipynb) and [first study](Aether-inference-study.docx) are historical evidence. The Linux comparisons in this release use CPUs. [Read the complete evidence index](../research/universal/README.md).
 
+### Reproducing the rotary experiment
+
+The original notebook checks out a fixed revision. That revision predates
+the [version 3 rotary experiment](gpu-research/Aether-Decode-Kernels.md#gpu-experiment-and-acceptance).
+To evaluate a checkout containing version 3, pin its full commit in cell 2,
+verify the detached source and start a **new** output directory. The worker
+rejects uncommitted experiment code. Retain the original notebook and its
+outputs for historical replay. Avoid mixing records across protocol versions.
+
+Stage 12 adds a separate `fused_rotary` ablation on SmolLM2 and Qwen3.
+Check its per-layout bitwise comparisons and measured call counts before
+using timing results. GPT-Neo uses learned positions and has no such trial.
+The default Aether path remains the control.
+
 ## Start from a clean Kaggle session
 
 1. Download the linked file as `Aether-Universal-Optimization.ipynb`. In Kaggle Code, create a new notebook and use **File → Import Notebook** to upload it. Enable Internet access and a Tesla T4 accelerator. Check your accelerator quota and free scratch space. No input dataset, token for these public models, local AEG or preinstalled Aether package is required.

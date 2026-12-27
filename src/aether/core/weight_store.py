@@ -298,6 +298,30 @@ class WeightStore:
             num_elements=entry.num_elements,
         )
 
+    def _dense_matrix_shape(self, name: str) -> tuple[int, int] | None:
+        """Get dimensions without reading a canonical dense payload twice.
+
+        Only passthrough matrices whose storage uniquely determines the
+        decoded shape qualify. Other representations need the ordinary codec.
+        This check supplements, and never replaces, package verification.
+        """
+        entry = self.entries[name]
+        layout = {"FP32": ("float32", 32), "FP16": ("float16", 16), "BF16": ("uint16", 16)}
+        if (
+            layout.get(entry.precision) != (entry.codes_dtype, entry.bits)
+            or entry.packed or entry.block_size != 1
+            or entry.scales_bytes or entry.zero_points_bytes
+            or len(entry.shape) != 2 or entry.codes_shape != entry.shape
+            or any(type(d) is not int or d <= 0 for d in (*entry.shape, *entry.codes_shape))
+            or entry.num_elements != entry.shape[0] * entry.shape[1]
+            or entry.codes_bytes != entry.num_elements * (entry.bits // 8)
+            or entry.codes_offset < 0
+        ):
+            return None
+        if entry.codes_offset + entry.codes_bytes > self.total_bytes:
+            raise AEGFormatError(f"weight blob truncated before end of {name}")
+        return entry.shape[0], entry.shape[1]
+
     def _adjacent_fp32_rows(self, names: tuple[str, ...]) -> tuple[np.ndarray, ...] | None:
         """Read a complete group of adjacent, unpacked FP32 matrices once.
 

@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 
 from aether.core.mamba2_parameters import Mamba2Parameters
+from aether.runtime.normalization import layer_norm
 from aether.runtime.recurrent import advance_numpy
 from aether.runtime.stopping import stop_token_set
 
@@ -123,9 +124,7 @@ class Mamba2ExecutionEngine:
 
     def _norm(self, value: np.ndarray, weight: np.ndarray) -> np.ndarray:
         if self.weights.norm_type.lower() == "layernorm":
-            mean = value.mean(axis=-1, keepdims=True)
-            var = ((value - mean) ** 2).mean(axis=-1, keepdims=True)
-            return (value - mean) / np.sqrt(var + self.weights.norm_eps) * weight
+            return layer_norm(value, weight, self.weights.norm_eps)
         return value * (1.0 / np.sqrt((value * value).mean(axis=-1, keepdims=True) + self.weights.norm_eps)) * weight
 
     def _new_cache(self) -> Mamba2Cache:

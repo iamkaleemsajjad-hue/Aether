@@ -68,6 +68,7 @@ _NODE_ID_TO_WEIGHT_KEY: dict[str, str] = {
     "position_embedding": "position_embedding",
     "token_type_embeddings": "token_type_embedding",
     "embedding_layernorm": "embedding_norm",
+    "embedding_projection": "embedding_projection",
     "embedding_norm": "embedding_norm",
     "lm_head": "lm_head",
     "final_norm": "final_norm",
@@ -100,6 +101,9 @@ _LAYER_SUFFIX_MAP: dict[str, str] = {
     "kv_a_norm": "kv_a_norm",
     # Mamba selective-scan parameters.
     "ssm_norm": "ssm_norm",
+    "ssm_dt_norm": "ssm_dt_norm",
+    "ssm_b_norm": "ssm_b_norm",
+    "ssm_c_norm": "ssm_c_norm",
     "ssm_in_proj": "ssm_in_proj",
     "ssm_conv1d": "ssm_conv1d",
     "ssm_x_proj": "ssm_x_proj",

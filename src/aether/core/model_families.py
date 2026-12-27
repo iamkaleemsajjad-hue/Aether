@@ -284,7 +284,7 @@ _PARITY_DECODERS: tuple[ModelFamily, ...] = (
         "mpt", "MPT",
         ("MPT-7B", "MPT-30B"),
         "ALiBi · d_model / n_heads / n_layers config spellings · nested "
-        "attn_config · low-precision LayerNorm read as LayerNorm",
+        "attn_config · optional QKV clipping · exact GELU · LayerNorm",
         ("mpt", "MptForCausalLM"),
     ),
     _decoder(
@@ -386,13 +386,13 @@ _ENCODER_FAMILIES: tuple[ModelFamily, ...] = (
     ModelFamily(
         key="deberta", name="DeBERTa", kind=FamilyKind.ENCODER,
         level=SupportLevel.RUNS,
-        representative_models=("DeBERTa-v3-base", "DeBERTa-v3-large"),
-        numerics="disentangled content/position attention with relative "
-                 "position buckets",
+        representative_models=("DebertaModel (absolute only)", "DebertaV2Model (absolute only)"),
+        numerics="absolute positions with content-only attention and LayerNorm",
         detection_keys=("deberta", "deberta_v2", "DebertaModel",
                         "DebertaV2Model"),
         aether_family="deberta_family",
-        note="round-trip tested; not per-logit gated against Transformers",
+        note="Only full-width absolute attention is executable. Relative attention, "
+             "convolution and talking heads are unsupported, including common v3 checkpoints.",
     ),
     ModelFamily(
         key="electra", name="ELECTRA", kind=FamilyKind.ENCODER,
@@ -401,7 +401,7 @@ _ENCODER_FAMILIES: tuple[ModelFamily, ...] = (
         numerics="BERT block with a separate embedding size and projection",
         detection_keys=("electra", "ElectraModel", "ElectraForMaskedLM"),
         aether_family="electra_family",
-        note="round-trip tested; not per-logit gated against Transformers",
+        note="CPU hidden state comparisons on small equal-width and projected embeddings.",
     ),
     ModelFamily(
         key="albert", name="ALBERT", kind=FamilyKind.ENCODER,
@@ -410,7 +410,7 @@ _ENCODER_FAMILIES: tuple[ModelFamily, ...] = (
         numerics="cross-layer weight sharing · factorized embedding projection",
         detection_keys=("albert", "AlbertModel"),
         aether_family="albert_family",
-        note="round-trip tested; not per-logit gated against Transformers",
+        note="CPU hidden state and pooler comparisons on small shared-group fixtures.",
     ),
     ModelFamily(
         key="t5", name="T5 / mT5 / FLAN-T5 / BART", kind=FamilyKind.ENCODER_DECODER,
@@ -427,9 +427,8 @@ _ENCODER_FAMILIES: tuple[ModelFamily, ...] = (
 )
 
 # ── State-space and hybrid families ──────────────────────────────────────────
-# These have dedicated engines that execute, and whose output has been measured
-# against the reference and found to diverge.  They are listed so the divergence
-# is a documented fact rather than an omission.
+# Keep historical failures visible until the affected trained checkpoints
+# have been requalified. Small CPU fixtures are narrower evidence.
 
 _SSM_FAMILIES: tuple[ModelFamily, ...] = (
     ModelFamily(
@@ -440,8 +439,8 @@ _SSM_FAMILIES: tuple[ModelFamily, ...] = (
                  "causal conv · no attention",
         detection_keys=("mamba", "MambaForCausalLM"),
         aether_family="hybrid_ssm_family",
-        note="selective-scan output diverges from the reference "
-             "(cosine ≈ 0.97); do not rely on its output",
+        note="historical cosine ≈ 0.97. Small CPU fixtures pass after scan fixes. "
+             "Trained checkpoints still require qualification.",
     ),
     ModelFamily(
         key="mamba2", name="Mamba-2 / SSD", kind=FamilyKind.SSM_HYBRID,
@@ -451,17 +450,18 @@ _SSM_FAMILIES: tuple[ModelFamily, ...] = (
                  "and n_groups shared B/C",
         detection_keys=("mamba2", "Mamba2ForCausalLM"),
         aether_family="hybrid_ssm_family",
-        note="output badly diverges from the reference (cosine ≈ 0.21)",
+        note="historical cosine ≈ 0.21. Small CPU fixtures pass after SSD fixes. "
+             "Trained checkpoints still require qualification.",
     ),
     ModelFamily(
-        key="rwkv", name="RWKV-7", kind=FamilyKind.SSM_HYBRID,
+        key="rwkv", name="RWKV", kind=FamilyKind.SSM_HYBRID,
         level=SupportLevel.KNOWN_INCORRECT,
-        representative_models=("RWKV-7-World-1.5B", "RWKV-7-World-7B"),
+        representative_models=("RWKV-4", "RWKV-7-World-1.5B", "RWKV-7-World-7B"),
         numerics="time-mix / channel-mix recurrence with per-channel decay",
         detection_keys=("rwkv", "RwkvForCausalLM"),
         aether_family="hybrid_ssm_family",
-        note="does not currently bind its time-mix/channel-mix weights during "
-             "compile",
+        note="small RWKV-4 scalar recurrence fixtures pass on CPU. "
+             "RWKV-7 matrix-state checkpoints are unsupported.",
     ),
     ModelFamily(
         key="jamba", name="Jamba / hybrid SSM", kind=FamilyKind.SSM_HYBRID,
@@ -473,8 +473,8 @@ _SSM_FAMILIES: tuple[ModelFamily, ...] = (
         detection_keys=("jamba", "zamba", "zamba2", "hymba", "bamba",
                         "falcon_h1", "plamo", "JambaForCausalLM"),
         aether_family="hybrid_ssm_family",
-        note="reference path requires CUDA Mamba kernels, so the hybrid is "
-             "unverified on CPU",
+        note="small Jamba fixtures use the source CPU scan. Other hybrids "
+             "and trained checkpoints require separate qualification.",
     ),
 )
 

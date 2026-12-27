@@ -92,14 +92,18 @@ def test_real_artifact_removal_does_not_poison_later_compilation(tmp_path, monke
         runtime.remove("removable-model")
         assert not removable.exists()
         assert list(stream) == []
-    assert engine_kernels.argmax(np.asarray([1.0, 5.0, 2.0], dtype=np.float32)) == 1
+    # Greedy sampling can use NumPy. Exercise the installed binary directly
+    # to prove it is still callable after the artifact directory disappears.
+    scores = np.asarray([1.0, 5.0, 2.0], dtype=np.float32)
+    assert engine_kernels._lib.aether_argmax(scores, scores.size) == 1
     emitted = KernelEmitter("cpu_generic").emit_executable(
         "argmax", tmp_path / ("later-kernel" + host_library.suffix)
     )
     emitted_provider = native.NativeCPUKernels.reference()
     emitted_provider.toolchain = shared.toolchain
     assert emitted_provider.load_library(emitted.artifact_path, emitted.sha256, host_identity)
-    assert emitted_provider.argmax(np.asarray([2.0, 1.0, 7.0], dtype=np.float32)) == 2
+    scores = np.asarray([2.0, 1.0, 7.0], dtype=np.float32)
+    assert emitted_provider._lib.aether_argmax(scores, scores.size) == 2
     later = Compiler(config).compile(str(checkpoint), output_path=tmp_path / "later.aeg")
     later.verify_integrity()
     assert later.metadata["kernel_artifacts"]

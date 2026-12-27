@@ -247,7 +247,8 @@ def _reconcile_physical_vocabulary(
             stage="stage4_packaging",
         )
     rows, hidden = int(shape[0]), int(shape[1])
-    if int(architecture.hidden_size) > 0 and int(architecture.hidden_size) != hidden:
+    width = getattr(architecture, "encoder_embedding_size", None) or architecture.hidden_size
+    if int(width) > 0 and int(width) != hidden:
         return
     declared = int(architecture.vocab_size or 0)
     if declared == rows:
@@ -310,7 +311,8 @@ def _verify_weight_accounting(
                 model_id=model_id,
                 stage="stage4_packaging",
             )
-        manifest_hidden = int(getattr(architecture, "hidden_size", 0) or 0)
+        manifest_hidden = int(getattr(architecture, "encoder_embedding_size", None)
+                              or getattr(architecture, "hidden_size", 0) or 0)
         manifest_vocab = int(getattr(architecture, "vocab_size", 0) or 0)
         if manifest_hidden > 0 and manifest_hidden != embedding_shape[1]:
             raise CompilationError(
@@ -382,13 +384,26 @@ def _verify_weight_accounting(
             "token_type_embedding",
             "embedding_norm",
         }
-        if architecture.family != "electra_family":
+        from aether.core.encoder_layout import encoder_layer_sources
+
+        if getattr(architecture, "encoder_type_vocab_size", None) == 0:
+            required.remove("token_type_embedding")
+        width = getattr(architecture, "encoder_embedding_size", None)
+        if width is not None:
+            for name, shape in (("embedding_projection", (architecture.hidden_size, width)),
+                                ("embedding_projection_bias", (architecture.hidden_size,))):
+                if tuple(getattr(package.weights.get(name), "shape", ())) != shape:
+                    raise CompilationError(f"encoder requires {name} with shape {shape}",
+                                           model_id=model_id, stage="stage4_packaging")
+        if architecture.family not in {"electra_family", "deberta_family"}:
             required.add("pooler")
         encoder_layer_tensors = (
             "q_proj", "k_proj", "v_proj", "o_proj",
             "attention_norm", "intermediate_proj", "output_proj", "output_norm",
         )
-        for i in range(int(architecture.layers)):
+        for i in encoder_layer_sources(int(architecture.layers),
+                                       getattr(architecture, "encoder_group_count", None),
+                                       getattr(architecture, "encoder_inner_group_num", 1)):
             for component in encoder_layer_tensors:
                 required.add(f"layer_{i}_{component}")
     else:
@@ -432,6 +447,11 @@ def _verify_weight_accounting(
                     "ssm_norm", "ssm_in_proj", "ssm_conv1d", "ssm_x_proj",
                     "ssm_dt_proj", "ssm_a_log", "ssm_d", "ssm_out_proj",
                 )
+                if getattr(architecture, "hybrid_scan_ffn", False):
+                    layer_components += (
+                        "ssm_dt_norm", "ssm_b_norm", "ssm_c_norm",
+                        "ffn_norm", "gate_proj", "up_proj", "down_proj",
+                    )
             elif getattr(architecture, "ssm_variant", None) == "ssd":
                 layer_components = (
                     "ssm_norm", "ssm_in_proj", "ssm_conv1d", "ssm_a_log",
@@ -1391,7 +1411,7 @@ class Compiler:
         # a generic fallback.
         portable_hybrid = (
             getattr(architecture, "ssm_variant", None) == "hybrid_selective_scan"
-            and not architecture.is_moe
+            and (not architecture.is_moe or getattr(architecture, "hybrid_scan_ffn", False))
         )
         portable_state = (
             getattr(architecture, "ssm_variant", None) in {"selective_scan", "ssd", "rwkv_time_mix"}

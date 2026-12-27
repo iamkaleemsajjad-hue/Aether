@@ -15,10 +15,21 @@ from typing import Any, Iterator
 
 import numpy as np
 
-from aether.runtime.cpu_engine import CPUExecutionEngine, KVCache, LayerWeights, ModelWeights
+from aether.runtime.cpu_engine import CPUExecutionEngine, ExpertWeights, KVCache, LayerWeights, ModelWeights
 from aether.kernels.native_cpu import NativeCPUKernels
 from aether.runtime.mamba_engine import MambaCache, MambaExecutionEngine, MambaLayerWeights, MambaModelWeights
 from aether.runtime.stopping import stop_token_set
+
+
+@dataclass
+class ScanFeedForward:
+    """Second residual on a scan block, without any attention weights."""
+
+    norm: np.ndarray
+    dense: ExpertWeights | None = None
+    router: np.ndarray | None = None
+    experts: list[ExpertWeights] | None = None
+    num_activated_experts: int = 0
 
 
 @dataclass
@@ -26,6 +37,7 @@ class HybridLayerWeights:
     kind: str
     transformer: LayerWeights | None = None
     mamba: MambaLayerWeights | None = None
+    scan_ffn: ScanFeedForward | None = None
 
 
 @dataclass
@@ -52,6 +64,7 @@ class HybridModelWeights:
     norm_eps: float = 1e-5
     norm_type: str = "RMSNorm"
     ffn_type: str = "SwiGLU"
+    moe_renormalize_topk: bool = True
 
     @property
     def hidden_size(self) -> int:
@@ -147,6 +160,7 @@ class HybridExecutionEngine:
             norm_eps=weights.norm_eps,
             norm_type=weights.norm_type,
             ffn_type=weights.ffn_type,
+            moe_renormalize_topk=weights.moe_renormalize_topk,
         )
         self._transformer = CPUExecutionEngine(
             transformer_model,
@@ -218,7 +232,7 @@ class HybridExecutionEngine:
         hidden = hidden + output
         ffn_norm = self._transformer._norm(hidden, layer.ffn_norm, layer.ffn_norm_bias)
         if layer.experts:
-            raise ValueError("hybrid MoE attention blocks require a routed hybrid executor")
+            return hidden + self._transformer._moe_ffn(ffn_norm, layer)
         if layer.gate_proj is None or layer.down_proj is None:
             raise ValueError(f"hybrid attention layer {index} has incomplete FFN weights")
         gate = self._transformer._linear(ffn_norm, layer.gate_proj, (weight_index, "gate_proj"), layer.gate_proj_bias)
@@ -230,6 +244,17 @@ class HybridExecutionEngine:
             self._transformer._ffn_activation(gate, up),
             layer.down_proj, (weight_index, "down_proj"), layer.down_proj_bias,
         )
+
+    def _scan_feed_forward(self, hidden: np.ndarray, ffn: ScanFeedForward) -> np.ndarray:
+        executor = self._transformer
+        x = executor._norm(hidden, ffn.norm)
+        if ffn.experts:
+            return hidden + executor._moe_ffn(x, ffn)
+        if ffn.dense is None:
+            raise ValueError("missing hybrid feed-forward weights")
+        gate = executor._linear(x, ffn.dense.gate_proj)
+        up = executor._linear(x, ffn.dense.up_proj)
+        return hidden + executor._linear(executor._ffn_activation(gate, up), ffn.dense.down_proj)
 
     def forward(self, token_ids: np.ndarray, cache: HybridCache | None = None, *,
                 last_only: bool = False) -> tuple[np.ndarray, HybridCache]:
@@ -260,6 +285,9 @@ class HybridExecutionEngine:
                     hidden = self._mamba._step(
                         hidden, index, cache.ssm, weight_index=self._weight_indices[index]
                     )
+                    scan_ffn = self.weights.layers[index].scan_ffn
+                    if scan_ffn is not None:
+                        hidden = self._scan_feed_forward(hidden, scan_ffn)
                 else:
                     hidden = self._attention_step(hidden, index, cache, past)
             cache.kv.advance(1)

@@ -320,6 +320,84 @@ def test_grouped_query_and_local_attention_batch_correctly() -> None:
 # ── Isolation ───────────────────────────────────────────────────────────────
 
 
+@pytest.mark.parametrize("batch,width", [(2, 5), (4, 19), (8, 128), (16, 2048)])
+def test_decode_mask_reuses_live_storage_and_matches_position_rules(batch, width):
+    torch = pytest.importorskip("torch")
+    from aether.runtime.torch_engine import _RightAlignedDecode
+
+    slots = torch.arange(width)
+    pad = torch.linspace(0, width - 2, batch).long()[:, None]
+    keys = (slots - pad).clamp_min(0)
+    # Use a strided view into an over-reserved cache. Fully masked slots
+    # inside a row must remain masked even within the local window.
+    storage = torch.zeros(batch, width + 13, dtype=torch.bool)
+    live = storage[:, :width]
+    live.copy_(slots >= pad)
+    live[0, 1] = False
+    original = storage.clone()
+    step = _RightAlignedDecode(live)
+    scratch = None
+    for window in (None, 1, 3, 3, None, width - 1, 1):
+        actual = step.allowed(window)
+        expected = (keys <= keys[:, -1:]) & live
+        if window is not None:
+            expected &= keys >= keys[:, -1:] - window + 1
+            if scratch is None:
+                scratch = actual.data_ptr()
+            assert actual.data_ptr() == scratch != live.data_ptr()
+        else:
+            assert actual.data_ptr() == live.data_ptr()
+        assert torch.equal(expected[:, None], actual)
+        assert torch.equal(storage, original)
+
+
+@pytest.mark.parametrize("batch,heads,kv,dim", [
+    (1, 4, 4, 16), (2, 8, 1, 64), (4, 6, 2, 24), (8, 8, 2, 48), (16, 16, 8, 128),
+])
+def test_joint_head_rms_preserves_separate_scales_and_value_storage(batch, heads, kv, dim):
+    torch = pytest.importorskip("torch")
+    engine = _engine()
+    if engine._fused_rms_norm is None:
+        pytest.skip("requires Torch RMSNorm")
+    engine.num_heads, engine.num_kv_heads, engine.head_dim = heads, kv, dim
+    gen = torch.Generator().manual_seed(201)
+    layer = {name: torch.randn(dim, generator=gen) for name in ("q_norm", "k_norm")}
+    qkv = torch.randn(batch, 1, heads + 2 * kv, dim, generator=gen)
+    qkv[0, :, 0] = 0
+    saved = qkv.clone()
+    with torch.inference_mode():
+        q, k, _ = qkv.split_with_sizes((heads, kv, kv), -2)
+        expected = torch.cat((engine._norm(q, layer["q_norm"]), engine._norm(k, layer["k_norm"])), -2)
+        actual = engine._decode_head_norm(qkv[:, :, :heads + kv], layer)
+        assert torch.equal(actual, expected)
+        assert torch.equal(qkv, saved)
+
+
+@pytest.mark.parametrize("layout", ["global", "local", "alternating"])
+def test_decode_mask_preserves_full_logits_across_growth_and_clones(layout):
+    torch = pytest.importorskip("torch")
+    reference = _reference_engine()
+    reference.weights.attention_layers = (
+        ["global", "local"] if layout == "alternating" else [layout] * LAYERS
+    )
+    reference.weights.attention_window = 3
+    engine = _engine(reference)
+    _, cache = engine.forward_batch([[1], [1, 2, 3, 4, 5], [4, 5]])
+    # Without layout metadata the executor reconstructs the original
+    # absolute position grids, providing a matched dense reference.
+    dense = cache.clone()
+    dense.layout = None
+    for i in range(12):
+        ids = torch.tensor([[i + 1], [i + 2], [i + 3]], device=engine.device)
+        for state in (cache, dense):
+            engine._extend_live(state, state.length + 1)
+        actual, cache = engine._forward_device(ids, cache, batched=True)
+        expected, dense = engine._forward_device(ids, dense, batched=True)
+        torch.testing.assert_close(actual, expected, rtol=0, atol=0)
+        if i == 4:
+            cache = cache.clone()
+
+
 def test_row_is_unaffected_by_its_neighbours() -> None:
     """Changing every other row must not move row 0 by one bit."""
     engine = _engine()

@@ -553,7 +553,10 @@ def _verify_toolchain(toolchain: CompilerToolchain) -> bool:
     """
     uses_openmp = any("openmp" in flag or flag == "/openmp" for flag in toolchain.base_flags)
     loop = "    for (int i = 0; i < 4; ++i) total += i;\n"
-    body = ("    #pragma omp parallel for reduction(+:total)\n" + loop) if uses_openmp else loop
+    # Keep the OpenMP runtime dependency, but never create a worker pool
+    # for a DLL that is immediately unmapped. Workers may still be spinning
+    # in the runtime after the implicit barrier when Windows unloads it.
+    body = ("    #pragma omp parallel for num_threads(1) reduction(+:total)\n" + loop) if uses_openmp else loop
     probe = (
         "#include <cmath>\n#include <algorithm>\n"
         'extern "C" {export} int aether_probe(void) {{\n'
@@ -709,8 +712,8 @@ def _release_library(library: Any) -> None:
 #:
 #: Research basis:
 #:   - OpenMP parallel SGEMM (Amdahl — embarassingly parallel in M)
-#:   - GEMV decode fast-path: 3-5x over GEMM for M=1 (Llama.cpp, GGML)
-#:   - FlashAttention-2 online softmax: O(seq*d) memory (Dao, NeurIPS 2023)
+#:   - GEMV decode path for single rows, compared separately with host BLAS
+#:   - Single-query streaming softmax (Milakov and Gimelshein, 2018)
 #:   - Fused RMSNorm+Linear: eliminates one buffer per layer (ClusterFusion 2025)
 #:   - BLIS micro-kernel tile sizes (Van Zee & van de Geijn, TOMS 2015)
 #:   - INT8 GEMV parallel rows for quantized decode (Frantar et al. GPTQ 2022)
@@ -720,8 +723,8 @@ CPU_KERNEL_SOURCE = r"""
 //
 // Research basis:
 //   - OpenMP parallel SGEMM: embarrassingly parallel in M (Amdahl's law)
-//   - GEMV decode path: single-row weight*vec, 3-5x faster than GEMM for M=1
-//   - FlashAttention-2 online softmax: O(seq*d) memory, no seq*seq matrix (Dao 2023)
+//   - GEMV decode path: single-row weight*vec
+//   - Single-query streaming attention with bounded accumulator space
 //   - Fused RMSNorm+Linear: eliminates one intermediate buffer per layer
 //   - BLIS cache-blocked tile layout (Van Zee & van de Geijn, TOMS 2015)
 //   - INT8 GEMV parallelised over rows (Frantar et al. GPTQ 2022)
@@ -730,6 +733,10 @@ CPU_KERNEL_SOURCE = r"""
 #include <cstdint>
 #include <cstring>
 #include <algorithm>
+
+#if defined(__AVX2__) && defined(__FMA__)
+#include <immintrin.h>
+#endif
 
 #if defined(_OPENMP)
 #include <omp.h>
@@ -746,6 +753,17 @@ static inline float silu_f(float x) {
     return x / (1.0f + std::exp(-x));
 }
 
+#if defined(_OPENMP)
+// Do not form a team for one independent row or a handful of elements.
+// These are grains of work per available worker, not model-specific sizes.
+// Leave nested parallelism to the outer caller. Never change process settings.
+static inline bool use_team(int64_t jobs, int64_t work, int grain) {
+    if (jobs < 2 || work < 2 * grain) return false;
+    const int workers = omp_get_max_threads();
+    return workers > 1 && work / workers >= grain && !omp_in_parallel();
+}
+#endif
+
 // ── RMSNorm ───────────────────────────────────────────────────────────────────
 // out[i] = x[i] / sqrt(mean(x^2) + eps) * weight[i], per row.
 // OpenMP parallel across rows; inner loop autovectorises to AVX2 FMA.
@@ -757,7 +775,7 @@ AETHER_EXPORT void aether_rmsnorm(
     int rows, int cols, float eps)
 {
 #if defined(_OPENMP)
-    #pragma omp parallel for schedule(static)
+    #pragma omp parallel for schedule(static) if(use_team(rows, (int64_t)rows * cols, 4096))
 #endif
     for (int r = 0; r < rows; ++r) {
         const float* row = x + (size_t)r * cols;
@@ -813,7 +831,7 @@ AETHER_EXPORT void aether_silu(
     const float* __restrict x, float* __restrict out, int64_t n)
 {
 #if defined(_OPENMP)
-    #pragma omp parallel for schedule(static)
+    #pragma omp parallel for schedule(static) if(use_team(n, n, 2048))
 #endif
     for (int64_t i = 0; i < n; ++i)
         out[i] = silu_f(x[i]);
@@ -829,7 +847,7 @@ AETHER_EXPORT void aether_swiglu(
     int64_t n)
 {
 #if defined(_OPENMP)
-    #pragma omp parallel for schedule(static)
+    #pragma omp parallel for schedule(static) if(use_team(n, n, 2048))
 #endif
     for (int64_t i = 0; i < n; ++i)
         out[i] = silu_f(gate[i]) * up[i];
@@ -840,7 +858,7 @@ AETHER_EXPORT void aether_swiglu(
 AETHER_EXPORT void aether_swiglu_owned(float* gate, const float* up, int64_t n)
 {
 #if defined(_OPENMP)
-    #pragma omp parallel for schedule(static)
+    #pragma omp parallel for schedule(static) if(use_team(n, n, 2048))
 #endif
     for (int64_t i = 0; i < n; ++i)
         gate[i] = silu_f(gate[i]) * up[i];
@@ -852,7 +870,7 @@ static inline void softmax_rows(
     const float* x, float* out, int rows, int cols)
 {
 #if defined(_OPENMP)
-    #pragma omp parallel for schedule(static)
+    #pragma omp parallel for schedule(static) if(use_team(rows, (int64_t)rows * cols, 2048))
 #endif
     for (int r = 0; r < rows; ++r) {
         const float* row = x + (size_t)r * cols;
@@ -891,7 +909,7 @@ AETHER_EXPORT void aether_softmax_owned(float* x, int rows, int cols)
 //   Block sizes for 32KB L1d: BLOCK_K=64, BLOCK_N=256.
 //   OpenMP outer M-loop: embarrassingly parallel (distinct output row tiles).
 //
-// NOTE: for M=1 (autoregressive decode step) use aether_sgemv — 3x faster.
+// Benchmark single-row dispatch separately from multi-row prefill.
 AETHER_EXPORT void aether_sgemm(
     const float* __restrict a,
     const float* __restrict b,
@@ -930,8 +948,6 @@ AETHER_EXPORT void aether_sgemm(
 // ── SGEMV — Fast single-row matrix-vector product (M=1 decode) ────────────────
 // y = W * x, W (rows x cols) float32, x (cols,) -> y (rows,).
 //
-// Decode step always uses M=1; SGEMV avoids the tile setup cost of full SGEMM
-// and achieves ~3x higher throughput for the weight*activation projection.
 // OpenMP parallel over output rows (each row is independent).
 AETHER_EXPORT void aether_sgemv(
     const float* __restrict w,
@@ -951,10 +967,75 @@ AETHER_EXPORT void aether_sgemv(
     }
 }
 
-// ── FlashAttention-2 style online-softmax attention ───────────────────────────
-// Computes GQA attention output without materialising the full seq x seq matrix.
+#if defined(__AVX2__) && defined(__FMA__)
+// Read each FP32 bit pattern once. A discarded bit or a nonfinite exponent
+// invalidates the entire result. Do not round, even for subnormal values.
+AETHER_EXPORT int aether_pack_exact_f32(
+    const float* __restrict src, uint16_t* __restrict dest, size_t count)
+{
+    if (!src || !dest || !count || count % 16 != 0) return 0;
+    const __m256i exp = _mm256_set1_epi32(0x7f800000);
+    const __m256i low = _mm256_set1_epi32(0xffff);
+    for (size_t i = 0; i < count; i += 16) {
+        const __m256i a = _mm256_castps_si256(_mm256_loadu_ps(src + i));
+        const __m256i b = _mm256_castps_si256(_mm256_loadu_ps(src + i + 8));
+        const __m256i bad_a = _mm256_cmpeq_epi32(_mm256_and_si256(a, exp), exp);
+        const __m256i bad_b = _mm256_cmpeq_epi32(_mm256_and_si256(b, exp), exp);
+        const __m256i invalid = _mm256_or_si256(_mm256_or_si256(bad_a, bad_b),
+                                               _mm256_or_si256(a, b));
+        if (!_mm256_testz_si256(invalid, low)) return 0;
+        // Arithmetic shift sign-extends each high word so signed saturation
+        // is exact. Undo the lane-local ordering of packs_epi32.
+        const __m256i words = _mm256_packs_epi32(
+            _mm256_srai_epi32(a, 16), _mm256_srai_epi32(b, 16));
+        _mm256_storeu_si256(reinterpret_cast<__m256i*>(dest + i),
+                            _mm256_permute4x64_epi64(words, 0xd8));
+    }
+    return 1;
+}
+
+// Eight independent output rows. Each coefficient has zero low 16 bits in
+// FP32. Reconstruct those bits in registers, then do *FP32* fused multiply-add.
+// The eight lanes accumulate in column order. Pair adjacent lanes, add the
+// high half to the low half, then combine the two remaining partial sums.
+// This order is observable. The caller must qualify it against its own BLAS.
+// Keep the inner kernel serial. Starting a second OpenMP team for each
+// projection competes with the Torch workers running the surrounding graph.
+AETHER_EXPORT int aether_packed_gemv_f32(
+    const uint16_t* __restrict packed, const float* __restrict input,
+    float* __restrict output, int rows, int cols)
+{
+    if (!packed || !input || !output || rows <= 0 || cols <= 0 ||
+        rows % 8 != 0 || cols % 8 != 0) return 0;
+    for (int row = 0; row < rows; row += 8) {
+        __m256 sums[8];
+        for (auto& sum : sums) sum = _mm256_setzero_ps();
+        for (int col = 0; col < cols; col += 8) {
+            const __m256 x = _mm256_loadu_ps(input + col);
+            for (int lane = 0; lane < 8; ++lane) {
+                const size_t off = static_cast<size_t>(row + lane) * cols + col;
+                const __m128i bits = _mm_loadu_si128(
+                    reinterpret_cast<const __m128i*>(packed + off));
+                const __m256 w = _mm256_castsi256_ps(
+                    _mm256_slli_epi32(_mm256_cvtepu16_epi32(bits), 16));
+                sums[lane] = _mm256_fmadd_ps(w, x, sums[lane]);
+            }
+        }
+        for (int lane = 0; lane < 8; ++lane) {
+            const __m256 pairs = _mm256_hadd_ps(sums[lane], sums[lane]);
+            const __m128 halves = _mm_add_ps(
+                _mm256_castps256_ps128(pairs), _mm256_extractf128_ps(pairs, 1));
+            const __m128 second = _mm_shuffle_ps(halves, halves, _MM_SHUFFLE(1,1,1,1));
+            output[row + lane] = _mm_cvtss_f32(_mm_add_ss(halves, second));
+        }
+    }
+    return 1;
+}
+#endif
+
+// Single-query attention. Each KV head serves a contiguous group of queries.
 //
-// Algorithm (Dao, NeurIPS 2023 — FlashAttention-2, Algorithm 2):
+// Online normalizer (Milakov & Gimelshein, https://arxiv.org/abs/1805.02867).
 //   Per query head h:
 //     m = -inf, l = 0, O = 0
 //     for j in range(seq_len):
@@ -965,11 +1046,53 @@ AETHER_EXPORT void aether_sgemv(
 //       m = m_new
 //     output_h = O / l
 //
-// Memory: O(seq * head_dim) instead of O(seq^2). Handles GQA (num_q_heads/num_kv_heads).
+// Each worker uses at most 512 double accumulators, independent of history length.
 //
 // q:    (num_q_heads, head_dim)
 // k, v: (seq_len, num_kv_heads, head_dim)
 // out:  (num_q_heads, head_dim)
+static inline void attention_tile(
+    const float* __restrict q_vec,
+    const float* __restrict k,
+    const float* __restrict v,
+    float* __restrict out_vec,
+    int kv_h, int num_kv_heads, int seq_len, int head_dim, int offset, int hd,
+    float scale)
+{
+    float m_run = -INFINITY;
+    float l_run = 0.0f;
+    double acc[512];
+    for (int d = 0; d < hd; ++d) acc[d] = 0.0;
+
+    for (int j = 0; j < seq_len; ++j) {
+        // k layout: (seq, num_kv_heads, head_dim)
+        const float* k_vec = k + ((size_t)j * num_kv_heads + kv_h) * head_dim;
+        float s = 0.0f;
+        for (int d = 0; d < head_dim; ++d)
+            s += q_vec[d] * k_vec[d];
+        s *= scale;
+
+        const float m_new = (s > m_run) ? s : m_run;
+        // One of the two finite exponents is exactly zero. Keep the
+        // original IEEE subtraction for infinities and NaNs.
+        const float exp_old = m_new == m_run && std::isfinite(m_run)
+            ? 1.0f : std::exp(m_run - m_new);
+        const float exp_new = m_new == s && std::isfinite(s)
+            ? 1.0f : std::exp(s - m_new);
+
+        const float* v_vec = v + ((size_t)j * num_kv_heads + kv_h) * head_dim + offset;
+        for (int d = 0; d < hd; ++d)
+            acc[d] = acc[d] * (double)exp_old + (double)exp_new * (double)v_vec[d];
+
+        l_run = l_run * exp_old + exp_new;
+        m_run = m_new;
+    }
+
+    const float inv_l = 1.0f / l_run;
+    for (int d = 0; d < hd; ++d)
+        out_vec[offset + d] = (float)(acc[d] * (double)inv_l);
+}
+
 AETHER_EXPORT void aether_flash_attn(
     const float* __restrict q,
     const float* __restrict k,
@@ -978,50 +1101,21 @@ AETHER_EXPORT void aether_flash_attn(
     int num_q_heads, int num_kv_heads, int seq_len, int head_dim,
     float scale)
 {
-    const int kv_repeat = num_q_heads / num_kv_heads;  // GQA group size
-
+    if (num_kv_heads <= 0 || num_q_heads <= 0 || num_q_heads % num_kv_heads ||
+        head_dim <= 0 || seq_len <= 0) return;
+    const int kv_repeat = num_q_heads / num_kv_heads;
 #if defined(_OPENMP)
-    #pragma omp parallel for schedule(static)
+    #pragma omp parallel for schedule(static) if(use_team(num_q_heads, (int64_t)num_q_heads * seq_len * head_dim, 8192))
 #endif
     for (int h = 0; h < num_q_heads; ++h) {
-        const int kv_h = h / kv_repeat;
-        const float* q_vec = q + (size_t)h * head_dim;
-        float* out_vec = out + (size_t)h * head_dim;
-
-        // Online softmax running state (Milakov & Gimelshein, 2018)
-        float m_run = -1e38f;
-        float l_run = 0.0f;
-
-        // Output accumulator in double for numerical stability.
-        // head_dim is bounded by 256 in Llama/Qwen/Mistral (128 is standard).
-        // The constant 512 provides a safe upper bound for all known LLMs.
-        double acc[512];
-        const int hd = (head_dim <= 512) ? head_dim : 512;
-        for (int d = 0; d < hd; ++d) acc[d] = 0.0;
-
-        for (int j = 0; j < seq_len; ++j) {
-            // k layout: (seq, num_kv_heads, head_dim)
-            const float* k_vec = k + ((size_t)j * num_kv_heads + kv_h) * head_dim;
-            float s = 0.0f;
-            for (int d = 0; d < head_dim; ++d)
-                s += q_vec[d] * k_vec[d];
-            s *= scale;
-
-            const float m_new = (s > m_run) ? s : m_run;
-            const float exp_old = std::exp(m_run - m_new);
-            const float exp_new = std::exp(s   - m_new);
-
-            const float* v_vec = v + ((size_t)j * num_kv_heads + kv_h) * head_dim;
-            for (int d = 0; d < hd; ++d)
-                acc[d] = acc[d] * (double)exp_old + (double)exp_new * (double)v_vec[d];
-
-            l_run = l_run * exp_old + exp_new;
-            m_run = m_new;
+        // Unusual widths need more than one value tile. Each tile still
+        // computes the score over the full query and key in the original order.
+        for (int offset = 0; offset < head_dim; ) {
+            const int width = std::min(512, head_dim - offset);
+            attention_tile(q + (size_t)h * head_dim, k, v, out + (size_t)h * head_dim,
+                           h / kv_repeat, num_kv_heads, seq_len, head_dim, offset, width, scale);
+            offset += width;
         }
-
-        const float inv_l = 1.0f / (l_run > 1e-10f ? l_run : 1e-10f);
-        for (int d = 0; d < hd; ++d)
-            out_vec[d] = (float)(acc[d] * (double)inv_l);
     }
 }
 
@@ -1038,7 +1132,7 @@ AETHER_EXPORT void aether_rope(
     const int half = head_dim / 2;
     const int total = seq_len * num_heads;
 #if defined(_OPENMP)
-    #pragma omp parallel for schedule(static)
+    #pragma omp parallel for schedule(static) if(use_team(total, (int64_t)total * head_dim, 16384))
 #endif
     for (int sh = 0; sh < total; ++sh) {
         const int s = sh / num_heads;
@@ -1245,31 +1339,16 @@ AETHER_EXPORT void aether_rmsnorm_swiglu_linear(
 
 // ── Argmax ────────────────────────────────────────────────────────────────────
 // Greedy token selection over a logit vector.
-// OpenMP reduction for large vocabulary (128k+ tokens in Qwen3/Llama-3).
+// Preserve the first maximal index, including ties across thread partitions.
+// The emitted C ABI must obey the same contract as ndarray.argmax.
 AETHER_EXPORT int64_t aether_argmax(const float* __restrict x, int64_t n)
 {
     if (n <= 0) return -1;
     int64_t best = 0;
-    float best_val = x[0];
-#if defined(_OPENMP)
-    #pragma omp parallel
-    {
-        int64_t local_best = 0;
-        float local_val = x[0];
-        #pragma omp for nowait schedule(static)
-        for (int64_t i = 1; i < n; ++i) {
-            if (x[i] > local_val) { local_val = x[i]; local_best = i; }
-        }
-        #pragma omp critical
-        {
-            if (local_val > best_val) { best_val = local_val; best = local_best; }
-        }
+    for (int64_t i = 0; i < n; ++i) {
+        if (std::isnan(x[i])) return i;
+        if (x[i] > x[best]) best = i;
     }
-#else
-    for (int64_t i = 1; i < n; ++i) {
-        if (x[i] > best_val) { best_val = x[i]; best = i; }
-    }
-#endif
     return best;
 }
 """
@@ -1323,7 +1402,7 @@ _SIGNATURES: dict[str, tuple[type | object, list[type | object]]] = {
     "aether_sgemm": (None, [_F32, _F32, _F32, ctypes.c_int, ctypes.c_int, ctypes.c_int]),
     # Fast M=1 decode path: avoids tile setup overhead of full SGEMM.
     "aether_sgemv": (None, [_F32, _F32, _F32, ctypes.c_int, ctypes.c_int]),
-    # FlashAttention-2 online softmax (Dao 2023): no O(seq^2) buffer.
+    # Historical symbol for the single-query online softmax kernel.
     "aether_flash_attn": (
         None,
         [
@@ -1746,7 +1825,7 @@ class NativeCPUKernels:
             variance = np.mean(arr.astype(np.float64) ** 2, axis=-1, keepdims=True)
             return (arr / np.sqrt(variance + eps) * w).astype(np.float32)
         out = np.empty_like(arr)
-        self._lib.aether_rmsnorm(arr.reshape(-1), w, out.reshape(-1), rows, cols, eps)  # type: ignore[union-attr]
+        self._lib.aether_rmsnorm(arr, w, out, rows, cols, eps)  # type: ignore[union-attr]
         return out
 
     def silu(self, x: np.ndarray) -> np.ndarray:
@@ -1755,7 +1834,7 @@ class NativeCPUKernels:
         if not self.ensure_compiled():
             return (arr / (1.0 + np.exp(-arr.astype(np.float64)))).astype(np.float32)
         out = np.empty_like(arr)
-        self._lib.aether_silu(arr.reshape(-1), out.reshape(-1), arr.size)  # type: ignore[union-attr]
+        self._lib.aether_silu(arr, out, arr.size)  # type: ignore[union-attr]
         return out
 
     def swiglu(self, gate: np.ndarray, up: np.ndarray) -> np.ndarray:
@@ -1775,7 +1854,7 @@ class NativeCPUKernels:
             np.multiply(scratch, u, out=scratch)
             return scratch.astype(np.float32)
         out = np.empty_like(g)
-        self._lib.aether_swiglu(g.reshape(-1), u.reshape(-1), out.reshape(-1), g.size)  # type: ignore[union-attr]
+        self._lib.aether_swiglu(g, u, out, g.size)  # type: ignore[union-attr]
         return out
 
     def swiglu_owned(self, gate: np.ndarray, up: np.ndarray) -> np.ndarray:
@@ -1787,7 +1866,7 @@ class NativeCPUKernels:
             and not np.may_share_memory(gate, up) and self.ensure_compiled()
         ):
             return self.swiglu(gate, up)
-        self._lib.aether_swiglu_owned(gate.reshape(-1), up.reshape(-1), gate.size)
+        self._lib.aether_swiglu_owned(gate, up, gate.size)
         return gate
 
     def softmax_owned(self, scores: np.ndarray) -> np.ndarray:
@@ -1959,11 +2038,10 @@ class NativeCPUKernels:
         num_kv_heads: int,
         scale: float | None = None,
     ) -> np.ndarray:
-        """FlashAttention-2 style online-softmax attention (Dao 2023).
+        """Single-query online attention with shared KV heads.
 
-        Computes grouped-query attention output without materialising the full
-        seq x seq score matrix.  Memory complexity is O(seq * head_dim) instead
-        of O(seq^2), making long-context decode significantly cheaper.
+        The native accumulator streams over history. The NumPy path needs
+        one score per query head and position, without replication of K or V.
 
         Args:
             q:           Query tensor, shape ``(num_q_heads, head_dim)``.
@@ -1984,6 +2062,8 @@ class NativeCPUKernels:
             raise ValueError("flash_attn: q must be 2-D, k/v must be 3-D")
         num_q_heads, head_dim = q_c.shape
         seq_len = k_c.shape[0]
+        if min(num_q_heads, num_kv_heads, head_dim, seq_len) <= 0:
+            raise ValueError("flash_attn: head counts, width and sequence length must be positive")
         if k_c.shape != v_c.shape:
             raise ValueError("flash_attn: k and v shapes must match")
         if k_c.shape[1] != num_kv_heads or k_c.shape[2] != head_dim:
@@ -1994,23 +2074,29 @@ class NativeCPUKernels:
         if num_q_heads % num_kv_heads != 0:
             raise ValueError("flash_attn: num_q_heads must be divisible by num_kv_heads")
         _scale = float(scale) if scale is not None else 1.0 / math.sqrt(head_dim)
-        if not self.ensure_compiled():
-            # Reference: standard attention (may OOM for long sequences)
-            kv_repeat = num_q_heads // num_kv_heads
-            k_exp = np.repeat(k_c, kv_repeat, axis=1).reshape(seq_len, num_q_heads, head_dim)
-            k_exp = k_exp.transpose(1, 0, 2)  # (q_heads, seq, head_dim)
-            v_exp = np.repeat(v_c, kv_repeat, axis=1).reshape(seq_len, num_q_heads, head_dim)
-            v_exp = v_exp.transpose(1, 0, 2)
-            scores = np.einsum("hd,hsd->hs", q_c, k_exp).astype(np.float32) * _scale
-            weights = np.exp(scores - scores.max(axis=-1, keepdims=True))
-            weights /= weights.sum(axis=-1, keepdims=True)
-            return np.einsum("hs,hsd->hd", weights, v_exp).astype(np.float32)
+        # An older AEG can contain a platform-compatible library that writes
+        # only the first 512 channels. Never feed it a wider head.
+        native = self.ensure_compiled()
+        if native and head_dim > 512:
+            native = (self._library_build_identity or {}).get("source_sha256") == hashlib.sha256(
+                CPU_KERNEL_SOURCE.encode()
+            ).hexdigest()
+        if not native:
+            groups = q_c.reshape(num_kv_heads, num_q_heads // num_kv_heads, head_dim)
+            # Keep the old time-major score layout. Making time contiguous
+            # can switch NumPy's sum to a different reduction order.
+            scores = np.einsum("grd,sgd->sgr", groups, k_c, order="C").transpose(1, 2, 0)
+            scores *= _scale
+            scores -= scores.max(axis=-1, keepdims=True)
+            np.exp(scores, out=scores)
+            scores /= scores.sum(axis=-1, keepdims=True)
+            return np.einsum("grs,sgd->grd", scores, v_c).reshape(q_c.shape)
         out = np.empty_like(q_c)
         self._lib.aether_flash_attn(  # type: ignore[union-attr]
-            q_c.reshape(-1),
-            k_c.reshape(-1),
-            v_c.reshape(-1),
-            out.reshape(-1),
+            q_c,
+            k_c,
+            v_c,
+            out,
             num_q_heads,
             num_kv_heads,
             seq_len,
@@ -2038,7 +2124,13 @@ class NativeCPUKernels:
         cos = np.ascontiguousarray(cos_table, dtype=np.float32)
         sin = np.ascontiguousarray(sin_table, dtype=np.float32)
         half = head_dim // 2
-        if not self.ensure_compiled():
+        if (position_offset < 0 or cos.ndim != 2 or sin.ndim != 2
+                or cos.shape[1] < half or sin.shape[1] < half
+                or position_offset + seq_len > min(cos.shape[0], sin.shape[0])):
+            raise ValueError("RoPE tables must cover the requested positions with half the head width")
+        # Native row offsets assume a tightly packed half-width table. Wider
+        # factor rows also work through the existing strided NumPy slices.
+        if cos.shape[1] != half or sin.shape[1] != half or not self.ensure_compiled():
             out = arr.copy()
             c = cos[position_offset : position_offset + seq_len, :half][:, None, :]
             s = sin[position_offset : position_offset + seq_len, :half][:, None, :]
@@ -2048,9 +2140,9 @@ class NativeCPUKernels:
             return out
         out = arr.copy()
         self._lib.aether_rope(  # type: ignore[union-attr]
-            out.reshape(-1),
-            cos.reshape(-1),
-            sin.reshape(-1),
+            out,
+            cos,
+            sin,
             seq_len,
             num_heads,
             head_dim,
@@ -2064,9 +2156,9 @@ class NativeCPUKernels:
         if arr.size == 0:
             msg = "argmax on an empty array"
             raise ValueError(msg)
-        if not self.ensure_compiled():
-            return int(np.argmax(arr))
-        return int(self._lib.aether_argmax(arr, arr.size))  # type: ignore[union-attr]
+        # NumPy dispatches to the host's vectorized reduction. This also
+        # bypasses the nondeterministic tie break in older packaged libraries.
+        return int(arr.argmax())
 
     def dequantize(self, tensor: object) -> np.ndarray:
         """Dequantize a :class:`~aether.quantization.formats.QuantizedTensor`.
@@ -2248,6 +2340,32 @@ class NativeCPUKernels:
             eps,
         )
         return out
+
+    def _packed_decode_f32(self) -> tuple[Any, Any] | None:
+        """Bind the optional symbols only from a current, ISA-checked build.
+
+        Older and non-AVX2 packages must keep their existing required ABI.
+        """
+        from aether.backends.capabilities import cpu_runtime_features
+
+        features = cpu_runtime_features()
+        if not all(features.get(flag) for flag in ("avx", "avx2", "fma3")):
+            return None
+        if not self.ensure_compiled():
+            return None
+        if self.build_identity().get("source_sha256") != hashlib.sha256(
+            CPU_KERNEL_SOURCE.encode()
+        ).hexdigest():
+            return None
+        func = getattr(self._lib, "aether_packed_gemv_f32", None)
+        pack = getattr(self._lib, "aether_pack_exact_f32", None)
+        if func is None or pack is None:
+            return None
+        func.restype = ctypes.c_int
+        func.argtypes = [ctypes.c_void_p] * 3 + [ctypes.c_int, ctypes.c_int]
+        pack.restype = ctypes.c_int
+        pack.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_size_t]
+        return func, pack
 
     def available_kernels(self) -> list[str]:
         """Names of the exported native kernels."""

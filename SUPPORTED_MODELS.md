@@ -121,19 +121,20 @@ parity-gated.
 
 ## Encoder & encoder-decoder — runs, not parity-gated 🟡 (6)
 
-The FP32 CPU fixture run checked BERT, RoBERTa and ELECTRA hidden states
-and the first T5 decoder logits against Transformers. The DeBERTa and ALBERT
-fixtures failed weight binding. A registry grade alone cannot confirm the
-compatibility of a particular checkpoint.
+The [FP32 artifact replay](docs/gpu-research/Aether-Portable-Execution.md)
+checks the five encoder hidden states and the first T5 decoder logits against
+Transformers. Additional tests cover projected ELECTRA embeddings, repeated
+ALBERT groups and the absolute-position subsets of DeBERTa V1 and V2. A registry
+grade alone cannot confirm compatibility with a particular checkpoint.
 
 | Family | Representative models | Engine |
 |--------|-----------------------|--------|
 | **BERT** | BERT-base/large (uncased/cased) | bidirectional encoder |
 | **RoBERTa** | RoBERTa-base/large | bidirectional encoder |
-| **DeBERTa** | DeBERTa-v3-base/large | bidirectional encoder |
+| **DeBERTa** | V1/V2 with plain absolute attention | relative attention, talking heads, convolution and factorized embeddings remain unsupported |
 | **ELECTRA** | ELECTRA-base/large | bidirectional encoder |
 | **ALBERT** | ALBERT-v2 | shared-layer encoder |
-| **T5 / mT5 / FLAN-T5** | T5-small → T5-11B, BART, Pegasus | encoder-decoder + relative attention |
+| **T5 / mT5 / FLAN-T5** | T5-style relative attention | first decoder step tested on a small T5. BART and Pegasus require separate validation |
 
 ---
 
@@ -147,8 +148,8 @@ scoped corrections and incomplete bindings are recorded individually below:
 |--------|---------------|
 | **Mamba** | Historical trained-family check diverged (cosine ≈ 0.97). Checkpoint normalization, expansion, biases and finite-value handling are now corrected; nine untrained FP32 contracts pass original-HF/CPU/Torch CPU, public API and CLI checks. Trained checkpoints remain unverified and the family grade is unchanged; see [measurements and limits](docs/mission-mamba1-fidelity.md). |
 | **Mamba-2 / SSD** | Historical parity check diverged (cosine ≈ 0.21). Learned normalization, HF expansion and output bias are now corrected; two untrained FP32 HF fixtures pass CPU/Torch CPU, API and CLI checks. Trained checkpoints and other config/normalization variants remain unverified; see [executed evidence](docs/mission-mamba2-normalization.md). |
-| **RWKV-7** | Does not currently bind its time-mix/channel-mix weights during compile. |
-| **Jamba** | Hybrid attention+SSM+MoE (also Zamba2, Hymba, Falcon-H1, Bamba, PLaMo); the reference path requires CUDA Mamba kernels, so it is unverified on CPU. |
+| **RWKV** | CPU fixtures exercise the scalar RWKV-4 recurrence. Matrix-state RWKV-7 is unsupported. Start a new prefill for older caches without separate channel history. |
+| **Jamba** | Small Jamba fixtures cover interleaved attention and scan blocks with independent expert schedules using the Transformers CPU reference. Zamba2, Hymba, Falcon-H1, Bamba and PLaMo remain unverified. |
 
 ---
 
@@ -173,11 +174,10 @@ per-target execution and validation evidence:
   comparisons. The nine untrained Mamba-1 contracts above execute through both
   public CPU backends from the same admitted artifact. Accelerator and ONNX
   parity require their own supported operators and execution evidence.
-* The `.aeg` is **fully self-contained**: it embeds the quantized weights, the
-  complete supported tokenizer assets, the computation graph, and integrity hashes. After
-  compilation the original checkpoint can be **deleted**, and
-  `aether run model.aeg --prompt "…"` still loads and generates correctly with
-  no network access and no reference to the source model.
+* Self-contained AEGs carry weights, supported tokenizer assets, graph and
+  integrity hashes. Keep the original checkpoint available for numerical
+  comparison and for recompiling after a change to the execution contract.
+  Test offline execution on each intended deployment backend.
 
 Verify both properties yourself:
 

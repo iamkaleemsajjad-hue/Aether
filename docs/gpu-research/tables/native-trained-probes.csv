@@ -1,0 +1,11 @@
+run,case,omp,blas,pairs,before_ms,after_ms,median_paired_ratio,faster_pairs,ratio_q1,ratio_q3,cached_and_prefill_equal,output_equal,before_traced_peak_bytes,after_traced_peak_bytes
+trained-smol-b,smol,4,2,6,2147.5234,2112.95255,1.1334,5,1.06088,1.15349,True,True,2710259,2709275
+trained-smol-b,smol-ttft,4,2,6,2393.0423,2596.35955,0.94874,2,0.77304,1.10416,,True,,
+trained-smol-c,smol,4,2,6,4183.07325,4247.26515,0.98473,2,0.8168,1.24684,True,True,2710259,2709275
+trained-smol-c,smol-ttft,4,2,6,598.7536,690.45185,0.93727,1,0.76764,0.96797,,True,,
+single-smol,smol,1,1,6,4199.8274,4288.7806,1.06777,4,0.93444,1.13754,True,True,,
+single-smol,smol-ttft,1,1,6,1822.52245,1763.0833,0.9886,3,0.92685,1.04809,,True,,
+trained-neo-c,neo,4,2,6,9977.7148,10358.26745,0.95486,2,0.90633,1.12864,True,True,9786911,9785831
+trained-neo-c,neo-ttft,4,2,6,2957.027,2899.2108,0.97584,2,0.93522,1.03441,,True,,
+final-smol,smol,2,2,6,2891.8441,2730.92285,1.0511,6,1.03781,1.07056,True,True,,
+final-smol,smol-ttft,2,2,6,863.4259,886.1307,1.01045,4,0.97094,1.03244,,True,,
