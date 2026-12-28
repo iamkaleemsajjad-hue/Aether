@@ -1170,6 +1170,8 @@ class ModelArchitecture:
     """T5 saturation distance, omitted when equal to the original default."""
     clip_qkv: float | None = None
     """Symmetric bound on freshly projected Q, K and V, before head transforms."""
+    encoder_without_pooler: bool = False
+    """A masked-language-model backbone with token outputs only."""
 
     def __post_init__(self) -> None:
         """Auto-compute derived fields."""
@@ -1302,6 +1304,8 @@ class ModelArchitecture:
             payload["encoder_inner_group_num"] = self.encoder_inner_group_num
         if self.encoder_type_vocab_size is not None:
             payload["encoder_type_vocab_size"] = self.encoder_type_vocab_size
+        if self.encoder_without_pooler:
+            payload["encoder_without_pooler"] = True
         if self.relative_attention_max_distance != 128:
             payload["relative_attention_max_distance"] = self.relative_attention_max_distance
         return payload
@@ -1326,6 +1330,7 @@ class ModelArchitecture:
             encoder_group_count=data.get("encoder_group_count"),
             encoder_inner_group_num=data.get("encoder_inner_group_num", 1),
             encoder_type_vocab_size=data.get("encoder_type_vocab_size"),
+            encoder_without_pooler=data.get("encoder_without_pooler") is True,
             hidden_size=data["hidden_size"],
             num_attention_heads=data["num_attention_heads"],
             num_kv_heads=data.get("num_kv_heads"),

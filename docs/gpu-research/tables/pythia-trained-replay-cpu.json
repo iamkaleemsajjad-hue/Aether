@@ -1,0 +1,2235 @@
+[
+  {
+    "job": {
+      "git": "e603f50c6379f77fa5e92605a9031f0ca104824b",
+      "runtime_sha256": "134c1a045ac16ea4bc1712dc12c35e7f20c601c255dd8358d483a36b2768a4f4",
+      "runner_sha256": "3e9759180d2dbe1672a2aed379a2128c79edc6a94bb3bdb1eac31faf69f36e65",
+      "host": "Windows-10-10.0.26300-SP0",
+      "python": "3.10.11",
+      "binding": {
+        "source": "sha256:8608c872b145a8099fac604530b53bac0b37eb8fab9a80d553a4d16d03fb964a",
+        "manifest": "7e9c2613fd42405cf15b2097d12a5ef573d046378b9b7884c7ce03df4a239add"
+      },
+      "versions": {
+        "torch": "2.9.1+cpu",
+        "transformers": "4.57.3",
+        "numpy": "1.26.4"
+      },
+      "prompt": [
+        2374,
+        247,
+        2590,
+        1388,
+        13,
+        253,
+        8467,
+        4620,
+        4797,
+        281,
+        271,
+        19969,
+        6306,
+        327,
+        253,
+        3216,
+        15,
+        329,
+        1429,
+        2819,
+        598,
+        387,
+        253,
+        16173,
+        1537,
+        1642,
+        2139,
+        253,
+        23993,
+        2544,
+        3295,
+        347
+      ],
+      "labels": [
+        352,
+        11999,
+        949,
+        253,
+        10825,
+        15,
+        380,
+        8813
+      ],
+      "order": [
+        "native",
+        "torch_cpu",
+        "manual",
+        "inductor"
+      ],
+      "threads": 2,
+      "rounds": 5,
+      "seed": 1234,
+      "batch": 1,
+      "dtype": "float32"
+    },
+    "job_sha256": "f1afd700b26e9370aa1a371c7f0a1a943931142b912a6127fbdbf4956a7a51d9",
+    "summary_sha256": "faca3591021b60f708d66323e778a47e999c1e62b34a9c398bd47beefa92b4bf",
+    "records": {
+      "native": {
+        "engine": "native",
+        "status": "passed",
+        "initial": {
+          "rss": 37269504,
+          "peak_rss": 37269504,
+          "available": 886915072
+        },
+        "backend": {
+          "native_kernels": true,
+          "executor": "CPUExecutionEngine"
+        },
+        "load_seconds": 9.000276599996141,
+        "loaded": {
+          "rss": 503476224,
+          "peak_rss": 503476224,
+          "available": 539758592
+        },
+        "calls": [
+          {
+            "tag": "first",
+            "ms": 524.1986000037286,
+            "ids": [
+              253,
+              8467,
+              310,
+              4797,
+              15,
+              187,
+              187,
+              3
+            ]
+          },
+          {
+            "tag": "warmup",
+            "ms": 510.7945000054315,
+            "ids": [
+              253,
+              8467,
+              310,
+              4797,
+              15,
+              187,
+              187,
+              3
+            ]
+          },
+          {
+            "tag": "timed",
+            "ms": 459.33599999989383,
+            "ids": [
+              253,
+              8467,
+              310,
+              4797,
+              15,
+              187,
+              187,
+              3
+            ]
+          },
+          {
+            "tag": "timed",
+            "ms": 467.791799994302,
+            "ids": [
+              253,
+              8467,
+              310,
+              4797,
+              15,
+              187,
+              187,
+              3
+            ]
+          },
+          {
+            "tag": "timed",
+            "ms": 468.9434999891091,
+            "ids": [
+              253,
+              8467,
+              310,
+              4797,
+              15,
+              187,
+              187,
+              3
+            ]
+          },
+          {
+            "tag": "timed",
+            "ms": 398.8563000020804,
+            "ids": [
+              253,
+              8467,
+              310,
+              4797,
+              15,
+              187,
+              187,
+              3
+            ]
+          },
+          {
+            "tag": "timed",
+            "ms": 489.4741000025533,
+            "ids": [
+              253,
+              8467,
+              310,
+              4797,
+              15,
+              187,
+              187,
+              3
+            ]
+          },
+          {
+            "tag": "one",
+            "ms": 179.90809999173507,
+            "ids": [
+              253
+            ]
+          },
+          {
+            "tag": "one",
+            "ms": 186.63570001081098,
+            "ids": [
+              253
+            ]
+          },
+          {
+            "tag": "one",
+            "ms": 167.02919999079313,
+            "ids": [
+              253
+            ]
+          },
+          {
+            "tag": "one",
+            "ms": 167.2513999947114,
+            "ids": [
+              253
+            ]
+          },
+          {
+            "tag": "one",
+            "ms": 165.87060000165366,
+            "ids": [
+              253
+            ]
+          }
+        ],
+        "after_timing": {
+          "rss": 500617216,
+          "peak_rss": 504475648,
+          "available": 800161792
+        },
+        "median_tps": 17.101625124889846,
+        "one_ms": 167.2513999947114,
+        "returncode": 0,
+        "quality_sha256": "1edec3af6bc8a33ef84f5e03ea1da0d3dcdd6b3f87dfbfc16c34d1e9b9bcc51d",
+        "quality": {
+          "reference_ids": [
+            253,
+            8467,
+            310,
+            4797,
+            15,
+            187,
+            187,
+            3
+          ],
+          "candidate_ids": [
+            253,
+            8467,
+            310,
+            4797,
+            15,
+            187,
+            187,
+            3
+          ],
+          "ids_equal": true,
+          "greedy_agreement": 1.0,
+          "first_divergence": null,
+          "full_logits_available": true,
+          "cache_history": "teacher",
+          "capture_issue": null,
+          "passed": true,
+          "reports": {
+            "teacher": {
+              "max_kl": 2.2601025857923944e-07,
+              "reference_ppl": 15.277600357554942,
+              "candidate_ppl": 15.279231338709472,
+              "ppl_delta": 0.0016309811545305308,
+              "relative_ppl_change": 0.00010675636987222958,
+              "top1_agreement": 1.0,
+              "min_cosine": 0.9999999999998276,
+              "mae": 0.00035410649297194926,
+              "max_abs": 0.002685546875,
+              "max_relative": 6.327389312595712e-06,
+              "exact": false,
+              "passed": true
+            },
+            "free": {
+              "max_kl": 6.333451576465979e-07,
+              "reference_ppl": 3.5955360614755043,
+              "candidate_ppl": 3.5960168266145454,
+              "ppl_delta": 0.00048076513904105056,
+              "relative_ppl_change": 0.00013371167214604185,
+              "top1_agreement": 1.0,
+              "min_cosine": 0.9999999999996914,
+              "mae": 0.0003563916789363055,
+              "max_abs": 0.004638671875,
+              "max_relative": 4.929855430777233e-06,
+              "exact": false,
+              "passed": true
+            },
+            "source_cache": {
+              "max_kl": 6.946663358810844e-08,
+              "reference_ppl": 15.277958488932809,
+              "candidate_ppl": 15.277600357554942,
+              "ppl_delta": -0.00035813137786711025,
+              "relative_ppl_change": -2.344104928198032e-05,
+              "top1_agreement": 1.0,
+              "min_cosine": 0.9999999999999014,
+              "mae": 0.00021938869668023883,
+              "max_abs": 0.0025634765625,
+              "max_relative": 3.7505487215847013e-06,
+              "exact": false,
+              "passed": true
+            },
+            "candidate_cache": {
+              "max_kl": 4.0258520067440325e-07,
+              "reference_ppl": 15.27660014600208,
+              "candidate_ppl": 15.279231338709472,
+              "ppl_delta": 0.002631192707392316,
+              "relative_ppl_change": 0.00017223679891120725,
+              "top1_agreement": 1.0,
+              "min_cosine": 0.9999999999998134,
+              "mae": 0.0003691727423485908,
+              "max_abs": 0.003173828125,
+              "max_relative": 6.573912594737271e-06,
+              "exact": false,
+              "passed": true
+            }
+          }
+        }
+      },
+      "torch_cpu": {
+        "engine": "torch_cpu",
+        "status": "passed",
+        "initial": {
+          "rss": 37335040,
+          "peak_rss": 37335040,
+          "available": 1153970176
+        },
+        "backend": {
+          "native_kernels": false,
+          "executor": "TorchAEGEngine"
+        },
+        "load_seconds": 8.205731399997603,
+        "loaded": {
+          "rss": 504995840,
+          "peak_rss": 504995840,
+          "available": 870309888
+        },
+        "calls": [
+          {
+            "tag": "first",
+            "ms": 333.74770000227727,
+            "ids": [
+              253,
+              8467,
+              310,
+              4797,
+              15,
+              187,
+              187,
+              3
+            ]
+          },
+          {
+            "tag": "warmup",
+            "ms": 181.23820000619162,
+            "ids": [
+              253,
+              8467,
+              310,
+              4797,
+              15,
+              187,
+              187,
+              3
+            ]
+          },
+          {
+            "tag": "timed",
+            "ms": 183.29139999696054,
+            "ids": [
+              253,
+              8467,
+              310,
+              4797,
+              15,
+              187,
+              187,
+              3
+            ]
+          },
+          {
+            "tag": "timed",
+            "ms": 182.2892999916803,
+            "ids": [
+              253,
+              8467,
+              310,
+              4797,
+              15,
+              187,
+              187,
+              3
+            ]
+          },
+          {
+            "tag": "timed",
+            "ms": 195.07650000741705,
+            "ids": [
+              253,
+              8467,
+              310,
+              4797,
+              15,
+              187,
+              187,
+              3
+            ]
+          },
+          {
+            "tag": "timed",
+            "ms": 223.63619999669027,
+            "ids": [
+              253,
+              8467,
+              310,
+              4797,
+              15,
+              187,
+              187,
+              3
+            ]
+          },
+          {
+            "tag": "timed",
+            "ms": 188.06270000641234,
+            "ids": [
+              253,
+              8467,
+              310,
+              4797,
+              15,
+              187,
+              187,
+              3
+            ]
+          },
+          {
+            "tag": "one",
+            "ms": 56.20039999485016,
+            "ids": [
+              253
+            ]
+          },
+          {
+            "tag": "one",
+            "ms": 40.152400004444644,
+            "ids": [
+              253
+            ]
+          },
+          {
+            "tag": "one",
+            "ms": 43.910199994570576,
+            "ids": [
+              253
+            ]
+          },
+          {
+            "tag": "one",
+            "ms": 39.148399999248795,
+            "ids": [
+              253
+            ]
+          },
+          {
+            "tag": "one",
+            "ms": 44.44930001045577,
+            "ids": [
+              253
+            ]
+          }
+        ],
+        "after_timing": {
+          "rss": 512057344,
+          "peak_rss": 512581632,
+          "available": 911863808
+        },
+        "median_tps": 42.53900427744165,
+        "one_ms": 43.910199994570576,
+        "returncode": 0,
+        "quality_sha256": "42a45ed1ef47516a2a41838bcfa0a78f9d1b99a06b0a75bf82d76b5da3aee449",
+        "quality": {
+          "reference_ids": [
+            253,
+            8467,
+            310,
+            4797,
+            15,
+            187,
+            187,
+            3
+          ],
+          "candidate_ids": [
+            253,
+            8467,
+            310,
+            4797,
+            15,
+            187,
+            187,
+            3
+          ],
+          "ids_equal": true,
+          "greedy_agreement": 1.0,
+          "first_divergence": null,
+          "full_logits_available": true,
+          "cache_history": "teacher",
+          "capture_issue": null,
+          "passed": true,
+          "reports": {
+            "teacher": {
+              "max_kl": 5.70737153306457e-08,
+              "reference_ppl": 15.277600357554942,
+              "candidate_ppl": 15.277711493379769,
+              "ppl_delta": 0.00011113582482735751,
+              "relative_ppl_change": 7.274429375536684e-06,
+              "top1_agreement": 1.0,
+              "min_cosine": 0.9999999999999519,
+              "mae": 0.00017742031554836046,
+              "max_abs": 0.001708984375,
+              "max_relative": 2.950207866729277e-06,
+              "exact": false,
+              "passed": true
+            },
+            "free": {
+              "max_kl": 6.123575781915767e-08,
+              "reference_ppl": 3.5955360614755043,
+              "candidate_ppl": 3.595816096059718,
+              "ppl_delta": 0.00028003458421377303,
+              "relative_ppl_change": 7.788395928343128e-05,
+              "top1_agreement": 1.0,
+              "min_cosine": 0.9999999999999509,
+              "mae": 0.00024737004408702896,
+              "max_abs": 0.0018310546875,
+              "max_relative": 2.7830996358946647e-06,
+              "exact": false,
+              "passed": true
+            },
+            "source_cache": {
+              "max_kl": 6.946663358810844e-08,
+              "reference_ppl": 15.277958488932809,
+              "candidate_ppl": 15.277600357554942,
+              "ppl_delta": -0.00035813137786711025,
+              "relative_ppl_change": -2.344104928198032e-05,
+              "top1_agreement": 1.0,
+              "min_cosine": 0.9999999999999014,
+              "mae": 0.00021938869668023883,
+              "max_abs": 0.0025634765625,
+              "max_relative": 3.7505487215847013e-06,
+              "exact": false,
+              "passed": true
+            },
+            "candidate_cache": {
+              "max_kl": 1.5367621421010982e-07,
+              "reference_ppl": 15.277179326380649,
+              "candidate_ppl": 15.277711493379769,
+              "ppl_delta": 0.000532166999120065,
+              "relative_ppl_change": 3.483411353299992e-05,
+              "top1_agreement": 1.0,
+              "min_cosine": 0.9999999999999357,
+              "mae": 0.0002708084710681711,
+              "max_abs": 0.0020751953125,
+              "max_relative": 3.659097095480123e-06,
+              "exact": false,
+              "passed": true
+            }
+          }
+        }
+      },
+      "manual": {
+        "engine": "manual",
+        "status": "passed",
+        "initial": {
+          "rss": 37212160,
+          "peak_rss": 37212160,
+          "available": 1352089600
+        },
+        "backend": {
+          "generation": "manual",
+          "cache": "model default, fresh per request",
+          "precision": "float32",
+          "device": "cpu",
+          "model": "GPTNeoXForCausalLM",
+          "resolved_attention": "sdpa",
+          "last_only": true,
+          "explicit_positions": true,
+          "weight_bytes": 281706496
+        },
+        "load_seconds": 15.369972999993479,
+        "loaded": {
+          "rss": 639844352,
+          "peak_rss": 780640256,
+          "available": 636727296
+        },
+        "calls": [
+          {
+            "tag": "first",
+            "ms": 292.13220000383444,
+            "ids": [
+              253,
+              8467,
+              310,
+              4797,
+              15,
+              187,
+              187,
+              3
+            ]
+          },
+          {
+            "tag": "warmup",
+            "ms": 183.07509999431204,
+            "ids": [
+              253,
+              8467,
+              310,
+              4797,
+              15,
+              187,
+              187,
+              3
+            ]
+          },
+          {
+            "tag": "timed",
+            "ms": 186.6840000002412,
+            "ids": [
+              253,
+              8467,
+              310,
+              4797,
+              15,
+              187,
+              187,
+              3
+            ]
+          },
+          {
+            "tag": "timed",
+            "ms": 279.5157000073232,
+            "ids": [
+              253,
+              8467,
+              310,
+              4797,
+              15,
+              187,
+              187,
+              3
+            ]
+          },
+          {
+            "tag": "timed",
+            "ms": 244.58229998708703,
+            "ids": [
+              253,
+              8467,
+              310,
+              4797,
+              15,
+              187,
+              187,
+              3
+            ]
+          },
+          {
+            "tag": "timed",
+            "ms": 244.0550000028452,
+            "ids": [
+              253,
+              8467,
+              310,
+              4797,
+              15,
+              187,
+              187,
+              3
+            ]
+          },
+          {
+            "tag": "timed",
+            "ms": 230.78110000642482,
+            "ids": [
+              253,
+              8467,
+              310,
+              4797,
+              15,
+              187,
+              187,
+              3
+            ]
+          },
+          {
+            "tag": "one",
+            "ms": 44.577900000149384,
+            "ids": [
+              253
+            ]
+          },
+          {
+            "tag": "one",
+            "ms": 73.96959999459796,
+            "ids": [
+              253
+            ]
+          },
+          {
+            "tag": "one",
+            "ms": 84.13479999580886,
+            "ids": [
+              253
+            ]
+          },
+          {
+            "tag": "one",
+            "ms": 45.13680000673048,
+            "ids": [
+              253
+            ]
+          },
+          {
+            "tag": "one",
+            "ms": 43.145899995579384,
+            "ids": [
+              253
+            ]
+          }
+        ],
+        "after_timing": {
+          "rss": 645230592,
+          "peak_rss": 780640256,
+          "available": 680849408
+        },
+        "median_tps": 32.77949642460403,
+        "one_ms": 45.13680000673048,
+        "returncode": 0,
+        "quality_sha256": "840c040d93b87911d186b201f4f0b1e0f5e68b21df3d3f14fd44ffcefe53bf7a",
+        "quality": {
+          "reference_ids": [
+            253,
+            8467,
+            310,
+            4797,
+            15,
+            187,
+            187,
+            3
+          ],
+          "candidate_ids": [
+            253,
+            8467,
+            310,
+            4797,
+            15,
+            187,
+            187,
+            3
+          ],
+          "ids_equal": true,
+          "greedy_agreement": 1.0,
+          "first_divergence": null,
+          "full_logits_available": true,
+          "cache_history": "teacher",
+          "capture_issue": null,
+          "passed": true,
+          "reports": {
+            "teacher": {
+              "max_kl": 0.0,
+              "reference_ppl": 15.277600357554942,
+              "candidate_ppl": 15.277600357554942,
+              "ppl_delta": 0.0,
+              "relative_ppl_change": 0.0,
+              "top1_agreement": 1.0,
+              "min_cosine": 1.0,
+              "mae": 0.0,
+              "max_abs": 0.0,
+              "max_relative": 0.0,
+              "exact": true,
+              "passed": true
+            },
+            "free": {
+              "max_kl": 0.0,
+              "reference_ppl": 3.5955360614755043,
+              "candidate_ppl": 3.5955360614755043,
+              "ppl_delta": 0.0,
+              "relative_ppl_change": 0.0,
+              "top1_agreement": 1.0,
+              "min_cosine": 0.9999999999999999,
+              "mae": 0.0,
+              "max_abs": 0.0,
+              "max_relative": 0.0,
+              "exact": true,
+              "passed": true
+            },
+            "source_cache": {
+              "max_kl": 6.946663358810844e-08,
+              "reference_ppl": 15.277958488932809,
+              "candidate_ppl": 15.277600357554942,
+              "ppl_delta": -0.00035813137786711025,
+              "relative_ppl_change": -2.344104928198032e-05,
+              "top1_agreement": 1.0,
+              "min_cosine": 0.9999999999999014,
+              "mae": 0.00021938869668023883,
+              "max_abs": 0.0025634765625,
+              "max_relative": 3.7505487215847013e-06,
+              "exact": false,
+              "passed": true
+            },
+            "candidate_cache": {
+              "max_kl": 6.946663358810844e-08,
+              "reference_ppl": 15.277958488932809,
+              "candidate_ppl": 15.277600357554942,
+              "ppl_delta": -0.00035813137786711025,
+              "relative_ppl_change": -2.344104928198032e-05,
+              "top1_agreement": 1.0,
+              "min_cosine": 0.9999999999999014,
+              "mae": 0.00021938869668023883,
+              "max_abs": 0.0025634765625,
+              "max_relative": 3.7505487215847013e-06,
+              "exact": false,
+              "passed": true
+            }
+          }
+        }
+      },
+      "inductor": {
+        "engine": "inductor",
+        "status": "passed",
+        "initial": {
+          "rss": 37355520,
+          "peak_rss": 37355520,
+          "available": 1180229632
+        },
+        "backend": {
+          "generation": "inductor",
+          "cache": "static 40, reset to empty per request",
+          "precision": "float32",
+          "device": "cpu",
+          "model": "GPTNeoXForCausalLM",
+          "resolved_attention": "sdpa",
+          "last_only": true,
+          "explicit_positions": true,
+          "weight_bytes": 281706496
+        },
+        "load_seconds": 17.46806650000508,
+        "loaded": {
+          "rss": 656281600,
+          "peak_rss": 778608640,
+          "available": 625352704
+        },
+        "calls": [
+          {
+            "tag": "first",
+            "ms": 15409.981600008905,
+            "ids": [
+              253,
+              8467,
+              310,
+              4797,
+              15,
+              187,
+              187,
+              3
+            ]
+          },
+          {
+            "tag": "warmup",
+            "ms": 224.81729999708477,
+            "ids": [
+              253,
+              8467,
+              310,
+              4797,
+              15,
+              187,
+              187,
+              3
+            ]
+          },
+          {
+            "tag": "timed",
+            "ms": 230.4112999991048,
+            "ids": [
+              253,
+              8467,
+              310,
+              4797,
+              15,
+              187,
+              187,
+              3
+            ]
+          },
+          {
+            "tag": "timed",
+            "ms": 286.1657999892486,
+            "ids": [
+              253,
+              8467,
+              310,
+              4797,
+              15,
+              187,
+              187,
+              3
+            ]
+          },
+          {
+            "tag": "timed",
+            "ms": 234.9063000001479,
+            "ids": [
+              253,
+              8467,
+              310,
+              4797,
+              15,
+              187,
+              187,
+              3
+            ]
+          },
+          {
+            "tag": "timed",
+            "ms": 269.7195999935502,
+            "ids": [
+              253,
+              8467,
+              310,
+              4797,
+              15,
+              187,
+              187,
+              3
+            ]
+          },
+          {
+            "tag": "timed",
+            "ms": 275.8929999981774,
+            "ids": [
+              253,
+              8467,
+              310,
+              4797,
+              15,
+              187,
+              187,
+              3
+            ]
+          },
+          {
+            "tag": "one",
+            "ms": 81.61419999669306,
+            "ids": [
+              253
+            ]
+          },
+          {
+            "tag": "one",
+            "ms": 61.80989999847952,
+            "ids": [
+              253
+            ]
+          },
+          {
+            "tag": "one",
+            "ms": 63.33529998664744,
+            "ids": [
+              253
+            ]
+          },
+          {
+            "tag": "one",
+            "ms": 52.34409999684431,
+            "ids": [
+              253
+            ]
+          },
+          {
+            "tag": "one",
+            "ms": 63.47380000806879,
+            "ids": [
+              253
+            ]
+          }
+        ],
+        "warm_graphs": {
+          "backend": "inductor",
+          "dynamic": false,
+          "fullgraph": true,
+          "mode": "default",
+          "scope": "decode",
+          "static_capacity": 40,
+          "recompile_limit": 32,
+          "graphs": 1,
+          "breaks": 0,
+          "calls": 338
+        },
+        "timed_graphs": {
+          "backend": "inductor",
+          "dynamic": false,
+          "fullgraph": true,
+          "mode": "default",
+          "scope": "decode",
+          "static_capacity": 40,
+          "recompile_limit": 32,
+          "graphs": 1,
+          "breaks": 0,
+          "calls": 338
+        },
+        "after_timing": {
+          "rss": 740589568,
+          "peak_rss": 778608640,
+          "available": 873598976
+        },
+        "median_tps": 29.66043253879697,
+        "one_ms": 63.33529998664744,
+        "returncode": 0,
+        "quality_sha256": "0be24757f319b72df19e5c143852f1ca0e93688e394153b27c36aba6b2c716a4",
+        "quality": {
+          "reference_ids": [
+            253,
+            8467,
+            310,
+            4797,
+            15,
+            187,
+            187,
+            3
+          ],
+          "candidate_ids": [
+            253,
+            8467,
+            310,
+            4797,
+            15,
+            187,
+            187,
+            3
+          ],
+          "ids_equal": true,
+          "greedy_agreement": 1.0,
+          "first_divergence": null,
+          "full_logits_available": true,
+          "cache_history": "teacher",
+          "capture_issue": null,
+          "passed": true,
+          "reports": {
+            "teacher": {
+              "max_kl": 4.842217076775359e-08,
+              "reference_ppl": 15.277600357554942,
+              "candidate_ppl": 15.278005115371242,
+              "ppl_delta": 0.0004047578163000054,
+              "relative_ppl_change": 2.649354655348546e-05,
+              "top1_agreement": 1.0,
+              "min_cosine": 0.9999999999999677,
+              "mae": 0.00013749145976156376,
+              "max_abs": 0.0010986328125,
+              "max_relative": 2.958259938356437e-06,
+              "exact": false,
+              "passed": true
+            },
+            "free": {
+              "max_kl": 9.238189364227255e-09,
+              "reference_ppl": 3.5955360614755043,
+              "candidate_ppl": 3.595430621530693,
+              "ppl_delta": -0.00010543994481126973,
+              "relative_ppl_change": -2.9325236351018802e-05,
+              "top1_agreement": 1.0,
+              "min_cosine": 0.9999999999999523,
+              "mae": 0.00020959173298367413,
+              "max_abs": 0.0025634765625,
+              "max_relative": 2.409357559262968e-06,
+              "exact": false,
+              "passed": true
+            },
+            "source_cache": {
+              "max_kl": 6.946663358810844e-08,
+              "reference_ppl": 15.277958488932809,
+              "candidate_ppl": 15.277600357554942,
+              "ppl_delta": -0.00035813137786711025,
+              "relative_ppl_change": -2.344104928198032e-05,
+              "top1_agreement": 1.0,
+              "min_cosine": 0.9999999999999014,
+              "mae": 0.00021938869668023883,
+              "max_abs": 0.0025634765625,
+              "max_relative": 3.7505487215847013e-06,
+              "exact": false,
+              "passed": true
+            },
+            "candidate_cache": {
+              "max_kl": 2.600775834202757e-07,
+              "reference_ppl": 15.27863364858093,
+              "candidate_ppl": 15.278005115371242,
+              "ppl_delta": -0.0006285332096886975,
+              "relative_ppl_change": -4.113805096350731e-05,
+              "top1_agreement": 1.0,
+              "min_cosine": 0.9999999999999114,
+              "mae": 0.0002271246743262876,
+              "max_abs": 0.00244140625,
+              "max_relative": 3.995141907440553e-06,
+              "exact": false,
+              "passed": true
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "job": {
+      "git": "e603f50c6379f77fa5e92605a9031f0ca104824b",
+      "runtime_sha256": "134c1a045ac16ea4bc1712dc12c35e7f20c601c255dd8358d483a36b2768a4f4",
+      "runner_sha256": "303fc34eb34049e65379ac31f3bb952bd0b9d5624211ae4bac3a297907167a04",
+      "host": "Windows-10-10.0.26300-SP0",
+      "python": "3.10.11",
+      "binding": {
+        "source": "sha256:8608c872b145a8099fac604530b53bac0b37eb8fab9a80d553a4d16d03fb964a",
+        "manifest": "7e9c2613fd42405cf15b2097d12a5ef573d046378b9b7884c7ce03df4a239add"
+      },
+      "versions": {
+        "torch": "2.9.1+cpu",
+        "transformers": "4.57.3",
+        "numpy": "1.26.4"
+      },
+      "prompt": [
+        2374,
+        247,
+        2590,
+        1388,
+        13,
+        253,
+        8467,
+        4620,
+        4797,
+        281,
+        271,
+        19969,
+        6306,
+        327,
+        253,
+        3216,
+        15,
+        329,
+        1429,
+        2819,
+        598,
+        387,
+        253,
+        16173,
+        1537,
+        1642,
+        2139,
+        253,
+        23993,
+        2544,
+        3295,
+        347
+      ],
+      "labels": [
+        352,
+        11999,
+        949,
+        253,
+        10825,
+        15,
+        380,
+        8813
+      ],
+      "order": [
+        "inductor",
+        "manual",
+        "torch_cpu",
+        "native"
+      ],
+      "threads": 2,
+      "rounds": 5,
+      "seed": 1234,
+      "reverse": true,
+      "inductor_cache_specified": true,
+      "decode_calibration_env": "1",
+      "batch": 1,
+      "dtype": "float32"
+    },
+    "job_sha256": "a42d6fb2c283ab3f056ce628054071d545c159c2b064c02afa92b23fc0bfefee",
+    "summary_sha256": "62c6683943463cdb844b6e69e8fb38e31862bf14dd54337cdaeac6573024d965",
+    "records": {
+      "inductor": {
+        "engine": "inductor",
+        "status": "passed",
+        "initial": {
+          "rss": 37330944,
+          "peak_rss": 37330944,
+          "available": 1197985792
+        },
+        "backend": {
+          "generation": "inductor",
+          "cache": "static 40, reset to empty per request",
+          "precision": "float32",
+          "device": "cpu",
+          "model": "GPTNeoXForCausalLM",
+          "resolved_attention": "sdpa",
+          "last_only": true,
+          "explicit_positions": true,
+          "weight_bytes": 281706496
+        },
+        "load_seconds": 19.02844080000068,
+        "loaded": {
+          "rss": 658128896,
+          "peak_rss": 780800000,
+          "available": 666566656
+        },
+        "calls": [
+          {
+            "tag": "first",
+            "ms": 15801.89089999476,
+            "ids": [
+              253,
+              8467,
+              310,
+              4797,
+              15,
+              187,
+              187,
+              3
+            ]
+          },
+          {
+            "tag": "warmup",
+            "ms": 243.21400000189897,
+            "ids": [
+              253,
+              8467,
+              310,
+              4797,
+              15,
+              187,
+              187,
+              3
+            ]
+          },
+          {
+            "tag": "timed",
+            "ms": 256.03530000080355,
+            "ids": [
+              253,
+              8467,
+              310,
+              4797,
+              15,
+              187,
+              187,
+              3
+            ]
+          },
+          {
+            "tag": "timed",
+            "ms": 318.6807000020053,
+            "ids": [
+              253,
+              8467,
+              310,
+              4797,
+              15,
+              187,
+              187,
+              3
+            ]
+          },
+          {
+            "tag": "timed",
+            "ms": 297.2959000035189,
+            "ids": [
+              253,
+              8467,
+              310,
+              4797,
+              15,
+              187,
+              187,
+              3
+            ]
+          },
+          {
+            "tag": "timed",
+            "ms": 281.3277000095695,
+            "ids": [
+              253,
+              8467,
+              310,
+              4797,
+              15,
+              187,
+              187,
+              3
+            ]
+          },
+          {
+            "tag": "timed",
+            "ms": 278.54679999290965,
+            "ids": [
+              253,
+              8467,
+              310,
+              4797,
+              15,
+              187,
+              187,
+              3
+            ]
+          },
+          {
+            "tag": "one",
+            "ms": 85.97279999230523,
+            "ids": [
+              253
+            ]
+          },
+          {
+            "tag": "one",
+            "ms": 52.828100000624545,
+            "ids": [
+              253
+            ]
+          },
+          {
+            "tag": "one",
+            "ms": 57.46799999906216,
+            "ids": [
+              253
+            ]
+          },
+          {
+            "tag": "one",
+            "ms": 51.28690000856295,
+            "ids": [
+              253
+            ]
+          },
+          {
+            "tag": "one",
+            "ms": 64.70350000017788,
+            "ids": [
+              253
+            ]
+          }
+        ],
+        "warm_graphs": {
+          "backend": "inductor",
+          "dynamic": false,
+          "fullgraph": true,
+          "mode": "default",
+          "scope": "decode",
+          "static_capacity": 40,
+          "recompile_limit": 32,
+          "graphs": 1,
+          "breaks": 0,
+          "calls": 338
+        },
+        "timed_graphs": {
+          "backend": "inductor",
+          "dynamic": false,
+          "fullgraph": true,
+          "mode": "default",
+          "scope": "decode",
+          "static_capacity": 40,
+          "recompile_limit": 32,
+          "graphs": 1,
+          "breaks": 0,
+          "calls": 338
+        },
+        "after_timing": {
+          "rss": 691658752,
+          "peak_rss": 780800000,
+          "available": 688267264
+        },
+        "median_tps": 28.436588361998748,
+        "one_ms": 57.46799999906216,
+        "returncode": 0,
+        "quality_sha256": "0be24757f319b72df19e5c143852f1ca0e93688e394153b27c36aba6b2c716a4",
+        "quality": {
+          "reference_ids": [
+            253,
+            8467,
+            310,
+            4797,
+            15,
+            187,
+            187,
+            3
+          ],
+          "candidate_ids": [
+            253,
+            8467,
+            310,
+            4797,
+            15,
+            187,
+            187,
+            3
+          ],
+          "ids_equal": true,
+          "greedy_agreement": 1.0,
+          "first_divergence": null,
+          "full_logits_available": true,
+          "cache_history": "teacher",
+          "capture_issue": null,
+          "passed": true,
+          "reports": {
+            "teacher": {
+              "max_kl": 4.842217076775359e-08,
+              "reference_ppl": 15.277600357554942,
+              "candidate_ppl": 15.278005115371242,
+              "ppl_delta": 0.0004047578163000054,
+              "relative_ppl_change": 2.649354655348546e-05,
+              "top1_agreement": 1.0,
+              "min_cosine": 0.9999999999999677,
+              "mae": 0.00013749145976156376,
+              "max_abs": 0.0010986328125,
+              "max_relative": 2.958259938356437e-06,
+              "exact": false,
+              "passed": true
+            },
+            "free": {
+              "max_kl": 9.238189364227255e-09,
+              "reference_ppl": 3.5955360614755043,
+              "candidate_ppl": 3.595430621530693,
+              "ppl_delta": -0.00010543994481126973,
+              "relative_ppl_change": -2.9325236351018802e-05,
+              "top1_agreement": 1.0,
+              "min_cosine": 0.9999999999999523,
+              "mae": 0.00020959173298367413,
+              "max_abs": 0.0025634765625,
+              "max_relative": 2.409357559262968e-06,
+              "exact": false,
+              "passed": true
+            },
+            "source_cache": {
+              "max_kl": 6.946663358810844e-08,
+              "reference_ppl": 15.277958488932809,
+              "candidate_ppl": 15.277600357554942,
+              "ppl_delta": -0.00035813137786711025,
+              "relative_ppl_change": -2.344104928198032e-05,
+              "top1_agreement": 1.0,
+              "min_cosine": 0.9999999999999014,
+              "mae": 0.00021938869668023883,
+              "max_abs": 0.0025634765625,
+              "max_relative": 3.7505487215847013e-06,
+              "exact": false,
+              "passed": true
+            },
+            "candidate_cache": {
+              "max_kl": 2.600775834202757e-07,
+              "reference_ppl": 15.27863364858093,
+              "candidate_ppl": 15.278005115371242,
+              "ppl_delta": -0.0006285332096886975,
+              "relative_ppl_change": -4.113805096350731e-05,
+              "top1_agreement": 1.0,
+              "min_cosine": 0.9999999999999114,
+              "mae": 0.0002271246743262876,
+              "max_abs": 0.00244140625,
+              "max_relative": 3.995141907440553e-06,
+              "exact": false,
+              "passed": true
+            }
+          }
+        }
+      },
+      "manual": {
+        "engine": "manual",
+        "status": "passed",
+        "initial": {
+          "rss": 37265408,
+          "peak_rss": 37265408,
+          "available": 1294458880
+        },
+        "backend": {
+          "generation": "manual",
+          "cache": "model default, fresh per request",
+          "precision": "float32",
+          "device": "cpu",
+          "model": "GPTNeoXForCausalLM",
+          "resolved_attention": "sdpa",
+          "last_only": true,
+          "explicit_positions": true,
+          "weight_bytes": 281706496
+        },
+        "load_seconds": 16.494875000003958,
+        "loaded": {
+          "rss": 640360448,
+          "peak_rss": 781156352,
+          "available": 719441920
+        },
+        "calls": [
+          {
+            "tag": "first",
+            "ms": 378.01800000306685,
+            "ids": [
+              253,
+              8467,
+              310,
+              4797,
+              15,
+              187,
+              187,
+              3
+            ]
+          },
+          {
+            "tag": "warmup",
+            "ms": 227.72930000792257,
+            "ids": [
+              253,
+              8467,
+              310,
+              4797,
+              15,
+              187,
+              187,
+              3
+            ]
+          },
+          {
+            "tag": "timed",
+            "ms": 250.10140000085812,
+            "ids": [
+              253,
+              8467,
+              310,
+              4797,
+              15,
+              187,
+              187,
+              3
+            ]
+          },
+          {
+            "tag": "timed",
+            "ms": 232.28710000694264,
+            "ids": [
+              253,
+              8467,
+              310,
+              4797,
+              15,
+              187,
+              187,
+              3
+            ]
+          },
+          {
+            "tag": "timed",
+            "ms": 229.19119999278337,
+            "ids": [
+              253,
+              8467,
+              310,
+              4797,
+              15,
+              187,
+              187,
+              3
+            ]
+          },
+          {
+            "tag": "timed",
+            "ms": 229.49729999527335,
+            "ids": [
+              253,
+              8467,
+              310,
+              4797,
+              15,
+              187,
+              187,
+              3
+            ]
+          },
+          {
+            "tag": "timed",
+            "ms": 259.1033999924548,
+            "ids": [
+              253,
+              8467,
+              310,
+              4797,
+              15,
+              187,
+              187,
+              3
+            ]
+          },
+          {
+            "tag": "one",
+            "ms": 63.93740000203252,
+            "ids": [
+              253
+            ]
+          },
+          {
+            "tag": "one",
+            "ms": 60.659300012048334,
+            "ids": [
+              253
+            ]
+          },
+          {
+            "tag": "one",
+            "ms": 72.76529999217018,
+            "ids": [
+              253
+            ]
+          },
+          {
+            "tag": "one",
+            "ms": 66.72809999145102,
+            "ids": [
+              253
+            ]
+          },
+          {
+            "tag": "one",
+            "ms": 74.40920000954065,
+            "ids": [
+              253
+            ]
+          }
+        ],
+        "after_timing": {
+          "rss": 645480448,
+          "peak_rss": 781156352,
+          "available": 725909504
+        },
+        "median_tps": 34.44013894771123,
+        "one_ms": 66.72809999145102,
+        "returncode": 0,
+        "quality_sha256": "840c040d93b87911d186b201f4f0b1e0f5e68b21df3d3f14fd44ffcefe53bf7a",
+        "quality": {
+          "reference_ids": [
+            253,
+            8467,
+            310,
+            4797,
+            15,
+            187,
+            187,
+            3
+          ],
+          "candidate_ids": [
+            253,
+            8467,
+            310,
+            4797,
+            15,
+            187,
+            187,
+            3
+          ],
+          "ids_equal": true,
+          "greedy_agreement": 1.0,
+          "first_divergence": null,
+          "full_logits_available": true,
+          "cache_history": "teacher",
+          "capture_issue": null,
+          "passed": true,
+          "reports": {
+            "teacher": {
+              "max_kl": 0.0,
+              "reference_ppl": 15.277600357554942,
+              "candidate_ppl": 15.277600357554942,
+              "ppl_delta": 0.0,
+              "relative_ppl_change": 0.0,
+              "top1_agreement": 1.0,
+              "min_cosine": 1.0,
+              "mae": 0.0,
+              "max_abs": 0.0,
+              "max_relative": 0.0,
+              "exact": true,
+              "passed": true
+            },
+            "free": {
+              "max_kl": 0.0,
+              "reference_ppl": 3.5955360614755043,
+              "candidate_ppl": 3.5955360614755043,
+              "ppl_delta": 0.0,
+              "relative_ppl_change": 0.0,
+              "top1_agreement": 1.0,
+              "min_cosine": 0.9999999999999999,
+              "mae": 0.0,
+              "max_abs": 0.0,
+              "max_relative": 0.0,
+              "exact": true,
+              "passed": true
+            },
+            "source_cache": {
+              "max_kl": 6.946663358810844e-08,
+              "reference_ppl": 15.277958488932809,
+              "candidate_ppl": 15.277600357554942,
+              "ppl_delta": -0.00035813137786711025,
+              "relative_ppl_change": -2.344104928198032e-05,
+              "top1_agreement": 1.0,
+              "min_cosine": 0.9999999999999014,
+              "mae": 0.00021938869668023883,
+              "max_abs": 0.0025634765625,
+              "max_relative": 3.7505487215847013e-06,
+              "exact": false,
+              "passed": true
+            },
+            "candidate_cache": {
+              "max_kl": 6.946663358810844e-08,
+              "reference_ppl": 15.277958488932809,
+              "candidate_ppl": 15.277600357554942,
+              "ppl_delta": -0.00035813137786711025,
+              "relative_ppl_change": -2.344104928198032e-05,
+              "top1_agreement": 1.0,
+              "min_cosine": 0.9999999999999014,
+              "mae": 0.00021938869668023883,
+              "max_abs": 0.0025634765625,
+              "max_relative": 3.7505487215847013e-06,
+              "exact": false,
+              "passed": true
+            }
+          }
+        }
+      },
+      "torch_cpu": {
+        "engine": "torch_cpu",
+        "status": "passed",
+        "initial": {
+          "rss": 37281792,
+          "peak_rss": 37281792,
+          "available": 1262723072
+        },
+        "backend": {
+          "native_kernels": false,
+          "executor": "TorchAEGEngine"
+        },
+        "load_seconds": 7.637391900003422,
+        "loaded": {
+          "rss": 504037376,
+          "peak_rss": 504037376,
+          "available": 859688960
+        },
+        "calls": [
+          {
+            "tag": "first",
+            "ms": 212.03589999640826,
+            "ids": [
+              253,
+              8467,
+              310,
+              4797,
+              15,
+              187,
+              187,
+              3
+            ]
+          },
+          {
+            "tag": "warmup",
+            "ms": 152.9041000030702,
+            "ids": [
+              253,
+              8467,
+              310,
+              4797,
+              15,
+              187,
+              187,
+              3
+            ]
+          },
+          {
+            "tag": "timed",
+            "ms": 159.31679999630433,
+            "ids": [
+              253,
+              8467,
+              310,
+              4797,
+              15,
+              187,
+              187,
+              3
+            ]
+          },
+          {
+            "tag": "timed",
+            "ms": 170.79170000215527,
+            "ids": [
+              253,
+              8467,
+              310,
+              4797,
+              15,
+              187,
+              187,
+              3
+            ]
+          },
+          {
+            "tag": "timed",
+            "ms": 202.28309999220073,
+            "ids": [
+              253,
+              8467,
+              310,
+              4797,
+              15,
+              187,
+              187,
+              3
+            ]
+          },
+          {
+            "tag": "timed",
+            "ms": 209.37039999989793,
+            "ids": [
+              253,
+              8467,
+              310,
+              4797,
+              15,
+              187,
+              187,
+              3
+            ]
+          },
+          {
+            "tag": "timed",
+            "ms": 172.67960000026505,
+            "ids": [
+              253,
+              8467,
+              310,
+              4797,
+              15,
+              187,
+              187,
+              3
+            ]
+          },
+          {
+            "tag": "one",
+            "ms": 38.61840000899974,
+            "ids": [
+              253
+            ]
+          },
+          {
+            "tag": "one",
+            "ms": 36.14250000100583,
+            "ids": [
+              253
+            ]
+          },
+          {
+            "tag": "one",
+            "ms": 42.09950000222307,
+            "ids": [
+              253
+            ]
+          },
+          {
+            "tag": "one",
+            "ms": 46.18060000939295,
+            "ids": [
+              253
+            ]
+          },
+          {
+            "tag": "one",
+            "ms": 43.34980000567157,
+            "ids": [
+              253
+            ]
+          }
+        ],
+        "after_timing": {
+          "rss": 511750144,
+          "peak_rss": 511750144,
+          "available": 850374656
+        },
+        "median_tps": 46.32857616063345,
+        "one_ms": 42.09950000222307,
+        "returncode": 0,
+        "quality_sha256": "42a45ed1ef47516a2a41838bcfa0a78f9d1b99a06b0a75bf82d76b5da3aee449",
+        "quality": {
+          "reference_ids": [
+            253,
+            8467,
+            310,
+            4797,
+            15,
+            187,
+            187,
+            3
+          ],
+          "candidate_ids": [
+            253,
+            8467,
+            310,
+            4797,
+            15,
+            187,
+            187,
+            3
+          ],
+          "ids_equal": true,
+          "greedy_agreement": 1.0,
+          "first_divergence": null,
+          "full_logits_available": true,
+          "cache_history": "teacher",
+          "capture_issue": null,
+          "passed": true,
+          "reports": {
+            "teacher": {
+              "max_kl": 5.70737153306457e-08,
+              "reference_ppl": 15.277600357554942,
+              "candidate_ppl": 15.277711493379769,
+              "ppl_delta": 0.00011113582482735751,
+              "relative_ppl_change": 7.274429375536684e-06,
+              "top1_agreement": 1.0,
+              "min_cosine": 0.9999999999999519,
+              "mae": 0.00017742031554836046,
+              "max_abs": 0.001708984375,
+              "max_relative": 2.950207866729277e-06,
+              "exact": false,
+              "passed": true
+            },
+            "free": {
+              "max_kl": 6.123575781915767e-08,
+              "reference_ppl": 3.5955360614755043,
+              "candidate_ppl": 3.595816096059718,
+              "ppl_delta": 0.00028003458421377303,
+              "relative_ppl_change": 7.788395928343128e-05,
+              "top1_agreement": 1.0,
+              "min_cosine": 0.9999999999999509,
+              "mae": 0.00024737004408702896,
+              "max_abs": 0.0018310546875,
+              "max_relative": 2.7830996358946647e-06,
+              "exact": false,
+              "passed": true
+            },
+            "source_cache": {
+              "max_kl": 6.946663358810844e-08,
+              "reference_ppl": 15.277958488932809,
+              "candidate_ppl": 15.277600357554942,
+              "ppl_delta": -0.00035813137786711025,
+              "relative_ppl_change": -2.344104928198032e-05,
+              "top1_agreement": 1.0,
+              "min_cosine": 0.9999999999999014,
+              "mae": 0.00021938869668023883,
+              "max_abs": 0.0025634765625,
+              "max_relative": 3.7505487215847013e-06,
+              "exact": false,
+              "passed": true
+            },
+            "candidate_cache": {
+              "max_kl": 1.5367621421010982e-07,
+              "reference_ppl": 15.277179326380649,
+              "candidate_ppl": 15.277711493379769,
+              "ppl_delta": 0.000532166999120065,
+              "relative_ppl_change": 3.483411353299992e-05,
+              "top1_agreement": 1.0,
+              "min_cosine": 0.9999999999999357,
+              "mae": 0.0002708084710681711,
+              "max_abs": 0.0020751953125,
+              "max_relative": 3.659097095480123e-06,
+              "exact": false,
+              "passed": true
+            }
+          }
+        }
+      },
+      "native": {
+        "engine": "native",
+        "status": "passed",
+        "initial": {
+          "rss": 37101568,
+          "peak_rss": 37101568,
+          "available": 1055076352
+        },
+        "backend": {
+          "native_kernels": true,
+          "executor": "CPUExecutionEngine"
+        },
+        "load_seconds": 7.691711999999825,
+        "loaded": {
+          "rss": 503934976,
+          "peak_rss": 503934976,
+          "available": 776802304
+        },
+        "calls": [
+          {
+            "tag": "first",
+            "ms": 351.7905000044266,
+            "ids": [
+              253,
+              8467,
+              310,
+              4797,
+              15,
+              187,
+              187,
+              3
+            ]
+          },
+          {
+            "tag": "warmup",
+            "ms": 302.3017999948934,
+            "ids": [
+              253,
+              8467,
+              310,
+              4797,
+              15,
+              187,
+              187,
+              3
+            ]
+          },
+          {
+            "tag": "timed",
+            "ms": 303.1817000010051,
+            "ids": [
+              253,
+              8467,
+              310,
+              4797,
+              15,
+              187,
+              187,
+              3
+            ]
+          },
+          {
+            "tag": "timed",
+            "ms": 302.37039999337867,
+            "ids": [
+              253,
+              8467,
+              310,
+              4797,
+              15,
+              187,
+              187,
+              3
+            ]
+          },
+          {
+            "tag": "timed",
+            "ms": 350.8836999972118,
+            "ids": [
+              253,
+              8467,
+              310,
+              4797,
+              15,
+              187,
+              187,
+              3
+            ]
+          },
+          {
+            "tag": "timed",
+            "ms": 272.01859999331646,
+            "ids": [
+              253,
+              8467,
+              310,
+              4797,
+              15,
+              187,
+              187,
+              3
+            ]
+          },
+          {
+            "tag": "timed",
+            "ms": 327.4659000016982,
+            "ids": [
+              253,
+              8467,
+              310,
+              4797,
+              15,
+              187,
+              187,
+              3
+            ]
+          },
+          {
+            "tag": "one",
+            "ms": 92.08750000107102,
+            "ids": [
+              253
+            ]
+          },
+          {
+            "tag": "one",
+            "ms": 91.2906000012299,
+            "ids": [
+              253
+            ]
+          },
+          {
+            "tag": "one",
+            "ms": 90.55610001087189,
+            "ids": [
+              253
+            ]
+          },
+          {
+            "tag": "one",
+            "ms": 99.18429999379441,
+            "ids": [
+              253
+            ]
+          },
+          {
+            "tag": "one",
+            "ms": 91.71140000398736,
+            "ids": [
+              253
+            ]
+          }
+        ],
+        "after_timing": {
+          "rss": 504934400,
+          "peak_rss": 504934400,
+          "available": 821981184
+        },
+        "median_tps": 26.3868168823299,
+        "one_ms": 91.71140000398736,
+        "returncode": 0,
+        "quality_sha256": "1edec3af6bc8a33ef84f5e03ea1da0d3dcdd6b3f87dfbfc16c34d1e9b9bcc51d",
+        "quality": {
+          "reference_ids": [
+            253,
+            8467,
+            310,
+            4797,
+            15,
+            187,
+            187,
+            3
+          ],
+          "candidate_ids": [
+            253,
+            8467,
+            310,
+            4797,
+            15,
+            187,
+            187,
+            3
+          ],
+          "ids_equal": true,
+          "greedy_agreement": 1.0,
+          "first_divergence": null,
+          "full_logits_available": true,
+          "cache_history": "teacher",
+          "capture_issue": null,
+          "passed": true,
+          "reports": {
+            "teacher": {
+              "max_kl": 2.2601025857923944e-07,
+              "reference_ppl": 15.277600357554942,
+              "candidate_ppl": 15.279231338709472,
+              "ppl_delta": 0.0016309811545305308,
+              "relative_ppl_change": 0.00010675636987222958,
+              "top1_agreement": 1.0,
+              "min_cosine": 0.9999999999998276,
+              "mae": 0.00035410649297194926,
+              "max_abs": 0.002685546875,
+              "max_relative": 6.327389312595712e-06,
+              "exact": false,
+              "passed": true
+            },
+            "free": {
+              "max_kl": 6.333451576465979e-07,
+              "reference_ppl": 3.5955360614755043,
+              "candidate_ppl": 3.5960168266145454,
+              "ppl_delta": 0.00048076513904105056,
+              "relative_ppl_change": 0.00013371167214604185,
+              "top1_agreement": 1.0,
+              "min_cosine": 0.9999999999996914,
+              "mae": 0.0003563916789363055,
+              "max_abs": 0.004638671875,
+              "max_relative": 4.929855430777233e-06,
+              "exact": false,
+              "passed": true
+            },
+            "source_cache": {
+              "max_kl": 6.946663358810844e-08,
+              "reference_ppl": 15.277958488932809,
+              "candidate_ppl": 15.277600357554942,
+              "ppl_delta": -0.00035813137786711025,
+              "relative_ppl_change": -2.344104928198032e-05,
+              "top1_agreement": 1.0,
+              "min_cosine": 0.9999999999999014,
+              "mae": 0.00021938869668023883,
+              "max_abs": 0.0025634765625,
+              "max_relative": 3.7505487215847013e-06,
+              "exact": false,
+              "passed": true
+            },
+            "candidate_cache": {
+              "max_kl": 4.0258520067440325e-07,
+              "reference_ppl": 15.27660014600208,
+              "candidate_ppl": 15.279231338709472,
+              "ppl_delta": 0.002631192707392316,
+              "relative_ppl_change": 0.00017223679891120725,
+              "top1_agreement": 1.0,
+              "min_cosine": 0.9999999999998134,
+              "mae": 0.0003691727423485908,
+              "max_abs": 0.003173828125,
+              "max_relative": 6.573912594737271e-06,
+              "exact": false,
+              "passed": true
+            }
+          }
+        }
+      }
+    }
+  }
+]

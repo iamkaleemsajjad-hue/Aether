@@ -9,6 +9,63 @@ from aether.kernels.native_cpu import NativeCPUKernels
 from aether.runtime.cpu_engine import CPUExecutionEngine, LayerWeights, ModelWeights
 
 
+def test_last_token_at_exported_limit_and_owned_cache(tmp_path):
+    """A private final token requires no vacant KV row. Returned caches still advance."""
+    pytest.importorskip("onnx")
+    from aether.runtime.onnx_export import export_engine_to_onnx
+
+    bundle = export_engine_to_onnx(make_engine(), tmp_path / "pair", max_context=3)
+    model = sessions(bundle)
+    assert len(model.generate([1, 2, 3], max_tokens=1)) == 1
+    assert len(model.generate([1, 2], max_tokens=2)) == 2
+    ids, cache = model.generate_with_cache([1, 2], max_tokens=1)
+    assert cache.length == 3 and len(ids) == 1
+
+
+def test_onnx_masks_are_request_local_and_share_only_matching_windows(tmp_path):
+    """Use real runtime sessions and inspect the feeds passed to prefill."""
+    pytest.importorskip("onnx")
+    from aether.runtime.onnx_export import export_engine_to_onnx
+
+    engine = make_engine("partial_interleaved")
+    engine.weights.layers *= 2
+    engine.weights.attention_layers = ["local", "global"] * 2
+    model = sessions(export_engine_to_onnx(engine, tmp_path / "pair", max_context=5))
+    original = model.prefill_session.run
+    feeds = []
+
+    def record(names, inputs):
+        feeds.append(inputs)
+        return original(names, inputs)
+
+    model.prefill_session.run = record
+    for _ in range(2):
+        model.forward([1, 2, 3, 4])
+    for call in feeds:
+        assert call["attention_mask_0"] is call["attention_mask_2"]
+        assert call["attention_mask_1"] is call["attention_mask_3"]
+        assert np.isneginf(call["attention_mask_0"][0, 0, 3, 0])
+        assert call["attention_mask_1"][0, 0, 3, 0] == 0
+    assert feeds[0]["attention_mask_1"] is not feeds[1]["attention_mask_1"]
+
+
+def test_external_writer_deduplicates_large_strided_initializers(tmp_path):
+    """A non-square, multi-block transpose must preserve canonical little-endian bytes."""
+    import hashlib
+
+    pytest.importorskip("onnx")
+    from aether.runtime.onnx_export import _ExternalWeights
+
+    table = np.arange(512 * 1031, dtype=np.float32).reshape(512, -1).T
+    path = tmp_path / "weights.data"
+    with path.open("wb") as stream:
+        writer = _ExternalWeights(stream, hashlib.sha256())
+        writer.initializer(table, "a")
+        writer.initializer(table.copy(), "b")
+        assert len(writer.offsets) == 1
+    assert path.read_bytes() == table.astype("<f4").tobytes()
+
+
 def make_engine(variant="rope"):
     """Build generic dense decoder operators covering independent semantic variants."""
     rng = np.random.default_rng(19)

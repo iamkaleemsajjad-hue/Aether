@@ -1,0 +1,12 @@
+{
+  "aeg_manifest": "7e9c2613fd42405cf15b2097d12a5ef573d046378b9b7884c7ce03df4a239add",
+  "files": {
+    "contract.json": "00acfa0b600ca363876c9882da9c04d95ed4ed9e62c55db60cb963f5cd0d2470",
+    "prefill.onnx": "6c264e22741c1f086d6463f2725214a8458799849ebe49a0e1d299113d9a78d4",
+    "decode.onnx": "b5e8d1d8465612beda17db3879b783e237b1f51a13142d21b58646621c23f524",
+    "weights.data": "6db01ece79ab9cfd3364003acd3ae5e3ecebf9300f7f425cf9aa1a464cce027f"
+  },
+  "seconds": 3.0935504999943078,
+  "rss": 74592256,
+  "peak_rss": 356683776
+}

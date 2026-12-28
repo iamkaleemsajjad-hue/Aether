@@ -1,0 +1,11 @@
+{
+  "architecture": "gptneox",
+  "vocab": 50304,
+  "tensor_count": 76,
+  "verified_tensors": 76,
+  "verified_elements": 14067712,
+  "buffers": [],
+  "source": "sha256:d2f47b27afbbd47ce6f77c5f080830e328f75c72c5dc0ecbd718937ec1b28107",
+  "gguf_sha256": "601ae5eda05e6d4d3a00f2c41872255e1a6b8046be6ed758c73f2e41a8d97198",
+  "revision": "96585a55b40f7262bffabb0093e13ed3de24f4e7"
+}

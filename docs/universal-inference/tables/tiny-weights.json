@@ -1,0 +1,62 @@
+{
+  "lm_head.weight": {
+    "name": "output.weight",
+    "sha256_fp32_unpermuted": "e0c80a5005a9662dcdd0d53db7bc795df07daf432cfb1bc34268deb185307145",
+    "elements": 6144000
+  },
+  "model.embed_tokens.weight": {
+    "name": "token_embd.weight",
+    "sha256_fp32_unpermuted": "5690889d3b39dd04c96e9555b22118850d77c0f70b19046e17bd345f456aa245",
+    "elements": 6144000
+  },
+  "model.layers.0.input_layernorm.weight": {
+    "name": "blk.0.attn_norm.weight",
+    "sha256_fp32_unpermuted": "a7b6f43b8f1c78eab733215cdf1d6f96afefd5f74cf92d06e37e9c71b24edf1e",
+    "elements": 192
+  },
+  "model.layers.0.mlp.down_proj.weight": {
+    "name": "blk.0.ffn_down.weight",
+    "sha256_fp32_unpermuted": "dfb723693546a1c85d400080f4a841f32b320e4ff5d385b93e60fac5110162c0",
+    "elements": 196608
+  },
+  "model.layers.0.mlp.gate_proj.weight": {
+    "name": "blk.0.ffn_gate.weight",
+    "sha256_fp32_unpermuted": "7633fd2c78879497dad679b5a5c4c603fe6988cd4b62b771ac587436e56eb371",
+    "elements": 196608
+  },
+  "model.layers.0.mlp.up_proj.weight": {
+    "name": "blk.0.ffn_up.weight",
+    "sha256_fp32_unpermuted": "e8962d3d23da69802d104acfc10145d17c777d1f5659af686b6fd5021e74ece6",
+    "elements": 196608
+  },
+  "model.layers.0.post_attention_layernorm.weight": {
+    "name": "blk.0.ffn_norm.weight",
+    "sha256_fp32_unpermuted": "cc60c9d48159ae7729f8ff1ba6c8846ec8191ebb1a9757014e168836396af516",
+    "elements": 192
+  },
+  "model.layers.0.self_attn.k_proj.weight": {
+    "name": "blk.0.attn_k.weight",
+    "sha256_fp32_unpermuted": "bbba0b15e0203374006688cede3822a137ce806e38f52b7afacdf166799f3eb3",
+    "elements": 18432
+  },
+  "model.layers.0.self_attn.o_proj.weight": {
+    "name": "blk.0.attn_output.weight",
+    "sha256_fp32_unpermuted": "2a2451deae4089234f8356225c4902b76b3ec8fa8839570c126e1e5d6e354b05",
+    "elements": 36864
+  },
+  "model.layers.0.self_attn.q_proj.weight": {
+    "name": "blk.0.attn_q.weight",
+    "sha256_fp32_unpermuted": "f7b851726bef84b61241a206d785a00456ba5b196ac58a8696615108be34e9ab",
+    "elements": 36864
+  },
+  "model.layers.0.self_attn.v_proj.weight": {
+    "name": "blk.0.attn_v.weight",
+    "sha256_fp32_unpermuted": "cbe4d6c034c3c480438c817ca62f1e6e5c3781c6502bb8ab7d24780ebf77f603",
+    "elements": 18432
+  },
+  "model.norm.weight": {
+    "name": "output_norm.weight",
+    "sha256_fp32_unpermuted": "5492615dc7a0fc3b1cb1288e77c1149cd4b3002281edde34df3495059e1b7b0a",
+    "elements": 192
+  }
+}

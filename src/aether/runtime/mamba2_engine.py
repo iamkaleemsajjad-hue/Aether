@@ -166,9 +166,6 @@ class Mamba2ExecutionEngine:
         x = xbc[:, : self.inner_size].reshape(-1, self.num_heads, self.head_dim)
         b = xbc[:, self.inner_size : self.inner_size + groups].reshape(-1, self.num_groups, self.state_size)
         c = xbc[:, self.inner_size + groups :].reshape(-1, self.num_groups, self.state_size)
-        repeat = self.num_heads // self.num_groups
-        b = np.repeat(b, repeat, axis=1)
-        c = np.repeat(c, repeat, axis=1)
         # Mamba2Simple v2.2.4 forward: delta=softplus(raw_dt+dt_bias).
         # logaddexp(0, x)=log(1+exp(x)) evaluates the same function without
         # clipping valid time steps or overflowing exp for large positive x.
@@ -189,8 +186,19 @@ class Mamba2ExecutionEngine:
         decay = np.exp(delta[:, :, None, None] * a[:, :, None, None])
         state = cache.states[index]
         state *= decay
-        state += delta[:, :, None, None] * x[:, :, :, None] * b[:, :, None, :]
-        y = np.sum(state * c[:, :, None, :], axis=-1)
+        # Split heads into (group, head within group) to broadcast B and C
+        # without copying them. The update is dead after the in-place add,
+        # so it can hold the readout product with the same reduction axis.
+        shape = (x.shape[0], self.num_groups, self.num_heads // self.num_groups, self.head_dim, 1)
+        update = (delta[:, :, None] * x).reshape(shape) * b[:, :, None, None, :]
+        state += update.reshape(state.shape)
+        grouped = state.reshape(update.shape)
+        if grouped.dtype == update.dtype == c.dtype:
+            np.multiply(grouped, c[:, :, None, None, :], out=update)
+            product = update
+        else:
+            product = grouped * c[:, :, None, None, :]
+        y = np.sum(product, axis=-1).reshape(x.shape)
         y += x * np.asarray(layer.d, dtype=np.float32).reshape(1, self.num_heads, 1)
         mixed = y.reshape(-1, self.inner_size) * self._silu(z)
         if layer.output_norm is not None:

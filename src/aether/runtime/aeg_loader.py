@@ -1050,7 +1050,8 @@ def _load_encoder_engine_from_package(
             "query" if architecture.get("fused_qkv_layout") == "head_interleaved" else "key"
         ) if architecture.get("family") == "deberta_family" else "scores",
         embedding_norm=required("embedding_norm"),
-        pooler=(optional("pooler") if architecture.get("family") in {"electra_family", "deberta_family"}
+        pooler=(optional("pooler") if architecture.get("encoder_without_pooler") is True
+                or architecture.get("family") in {"electra_family", "deberta_family"}
                 else required("pooler")),
         position_padding_idx=architecture.get("encoder_position_padding_idx"),
         gelu_approximate=bool(architecture.get("gelu_approximate", False)),

@@ -422,7 +422,7 @@ class AEGPackage:
         self.metadata: dict[str, Any] = {}
         #: Quantized weights staged for :meth:`save`, keyed by weight name. A
         #: package without these is graph-only and cannot run inference.
-        self.weights: dict[str, Any] = {}
+        self._weights: dict[str, Any] | None = {}
         self._weight_store: Any = None
         self._is_loaded = False
         # Retained only for packages loaded from an archive.  Keeping the
@@ -434,6 +434,29 @@ class AEGPackage:
     def is_loaded(self) -> bool:
         """Return True if the package has been fully loaded into memory."""
         return self._is_loaded
+
+    @property
+    def weights(self) -> dict[str, Any]:
+        """Keep the mutable staging dictionary available to compiler callers.
+
+        Only a freshly compiled, serialized candidate may defer this dictionary.
+        Opening an existing package retains its original empty staging area.
+        """
+        if self._weights is None:
+            self.verify_integrity()
+            self._weights = self.weight_store().load_all()
+        return self._weights
+
+    @weights.setter
+    def weights(self, value: dict[str, Any]) -> None:
+        self._weights = value
+
+    def _release_serialized_weights(self) -> None:
+        """Release owned compiler buffers before spawning admission workers."""
+        if self._weights:
+            if self.manifest is None or not self.has_weights:
+                raise AEGFormatError("cannot defer weights before serialization")
+            self._weights = None
 
     def weight_store(self) -> Any:
         """Return the package's :class:`~aether.core.weight_store.WeightStore`.
@@ -645,7 +668,7 @@ class AEGPackage:
         # pending graph hash or the placeholder architecture — that is how the
         # 4-layer -> 1-layer bug shipped. Graph-only planning packages are
         # permitted but are rejected by the runtime loader.
-        if self.weights:
+        if self._weights is None or self._weights:
             if self.ir is None or self.manifest.graph_hash == "sha256:pending":
                 msg = (
                     "Refusing to save a runnable AEG without a computed graph hash "
@@ -669,7 +692,7 @@ class AEGPackage:
         )
         (self.root / "weights" / "precision_map.json").write_text(precision_json, encoding="utf-8")
         # Write quantized weights, without which the package cannot run inference
-        if self.weights:
+        if self._weights:
             from aether.core.weight_store import WeightStore
 
             store = WeightStore(self.root / "weights" / "quantized")
@@ -1165,7 +1188,17 @@ class AEGPackage:
             relative_path = target.relative_to(self.root).as_posix()
             if relative_path == AEG_MANIFEST_FILENAME:
                 continue
-            artifacts.setdefault(relative_path, compute_file_hash(target))
+            if relative_path not in artifacts:
+                artifacts[relative_path] = compute_file_hash(target)
+        if self._weights is None:
+            # Metadata-only saves must never sign off on a replaced blob or
+            # index. Reuse the hashes already computed for this manifest.
+            from aether.core.weight_store import WEIGHT_BLOB_FILENAME, WEIGHT_INDEX_FILENAME
+
+            for filename in (WEIGHT_BLOB_FILENAME, WEIGHT_INDEX_FILENAME):
+                path = f"weights/quantized/{filename}"
+                if path not in artifacts or self.manifest.artifacts.get(path) != artifacts[path]:
+                    raise AEGIntegrityError(f"serialized weights changed during admission: {path}")
         self.manifest.artifacts = artifacts
 
     def get_backend_plan(self, target_id: str) -> str | None:

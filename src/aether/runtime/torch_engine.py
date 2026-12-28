@@ -231,9 +231,25 @@ class TorchKVCache:
     last_logits: Any | None = None
 
     def clone(self) -> "TorchKVCache":
+        return self.fork(0)
+
+    def fork(self, append_rows: int) -> "TorchKVCache":
+        """Copy the live prefix and reserve the caller's next append in one pass."""
+        if type(append_rows) is not int or append_rows < 0:
+            raise ValueError("append_rows must be a nonnegative integer")
+
+        def own(value: Any) -> Any:
+            if value is None:
+                return None
+            if not append_rows:
+                return value[: self.length].clone()
+            result = value.new_empty((self.length + append_rows, *value.shape[1:]))
+            result[: self.length].copy_(value[: self.length])
+            return result
+
         return TorchKVCache(
-            keys=[None if value is None else value[: self.length].clone() for value in self.keys],
-            values=[None if value is None else value[: self.length].clone() for value in self.values],
+            keys=[own(value) for value in self.keys],
+            values=[own(value) for value in self.values],
             length=self.length,
             last_logits=None if self.last_logits is None else self.last_logits.clone(),
         )

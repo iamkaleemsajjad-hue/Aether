@@ -1,0 +1,30 @@
+{
+  "architecture": "gptneox",
+  "vocab": 50304,
+  "tensor_count": 76,
+  "verified_tensors": 76,
+  "verified_elements": 70426624,
+  "buffers": [
+    "gpt_neox.layers.0.attention.bias",
+    "gpt_neox.layers.0.attention.masked_bias",
+    "gpt_neox.layers.0.attention.rotary_emb.inv_freq",
+    "gpt_neox.layers.1.attention.bias",
+    "gpt_neox.layers.1.attention.masked_bias",
+    "gpt_neox.layers.1.attention.rotary_emb.inv_freq",
+    "gpt_neox.layers.2.attention.bias",
+    "gpt_neox.layers.2.attention.masked_bias",
+    "gpt_neox.layers.2.attention.rotary_emb.inv_freq",
+    "gpt_neox.layers.3.attention.bias",
+    "gpt_neox.layers.3.attention.masked_bias",
+    "gpt_neox.layers.3.attention.rotary_emb.inv_freq",
+    "gpt_neox.layers.4.attention.bias",
+    "gpt_neox.layers.4.attention.masked_bias",
+    "gpt_neox.layers.4.attention.rotary_emb.inv_freq",
+    "gpt_neox.layers.5.attention.bias",
+    "gpt_neox.layers.5.attention.masked_bias",
+    "gpt_neox.layers.5.attention.rotary_emb.inv_freq"
+  ],
+  "source": "sha256:8608c872b145a8099fac604530b53bac0b37eb8fab9a80d553a4d16d03fb964a",
+  "gguf_sha256": "bceb6ffa1a2361c42e4d8c900b62b4d180dfad5e712474a1fb5b194a2c94dc4a",
+  "revision": "96585a55b40f7262bffabb0093e13ed3de24f4e7"
+}

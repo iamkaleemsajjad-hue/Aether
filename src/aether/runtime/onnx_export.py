@@ -118,8 +118,55 @@ def _supported(engine: Any) -> None:
         raise _error(f"unsupported ONNX positional contract: {weights.position_type}")
 
 
+class _ExternalWeights:
+    """Write FP32 initializers directly, sharing one index across both graphs."""
+
+    def __init__(self, stream: Any, fingerprint: Any) -> None:
+        self.stream = stream
+        self.fingerprint = fingerprint
+        self.offsets: dict[str, int] = {}
+
+    @staticmethod
+    def _blocks(array: np.ndarray) -> Any:
+        # Bound the transpose/conversion workspace even for the output matrix.
+        for block in np.nditer(
+            array, flags=["external_loop", "buffered"], order="C",
+            op_flags=[["readonly", "contig"]], op_dtypes=["<f4"], buffersize=262144,
+        ):
+            yield memoryview(block).cast("B")
+
+    def initializer(self, array: np.ndarray, name: str) -> Any:
+        import onnx
+
+        # Keep axes and other shape-inference constants inline for ORT.
+        if array.dtype != np.float32 or array.nbytes < 1024:
+            tensor = onnx.numpy_helper.from_array(np.ascontiguousarray(array), name)
+            digest = hashlib.sha256(tensor.raw_data).hexdigest()
+            self.fingerprint.update(f"{tensor.data_type}:{list(tensor.dims)}:{digest}".encode())
+            return tensor
+        checksum = hashlib.sha256()
+        for block in self._blocks(array):
+            checksum.update(block)
+        kind = onnx.TensorProto.FLOAT
+        identity = f"{kind}:{list(array.shape)}:{checksum.hexdigest()}"
+        self.fingerprint.update(identity.encode())
+        if identity not in self.offsets:
+            self.offsets[identity] = self.stream.tell()
+            for block in self._blocks(array):
+                self.stream.write(block)
+        tensor = onnx.TensorProto(name=name, data_type=kind, dims=list(array.shape), raw_data=b"")
+        onnx.external_data_helper.set_external_data(
+            tensor, location="weights.data", offset=self.offsets[identity], length=array.nbytes
+        )
+        tensor.ClearField("raw_data")
+        return tensor
+
+
 class _Graph:
-    def __init__(self, engine: CPUExecutionEngine, context: int, decode: bool) -> None:
+    def __init__(
+        self, engine: CPUExecutionEngine, context: int, decode: bool,
+        external: _ExternalWeights | None = None,
+    ) -> None:
         import onnx
 
         self.onnx = onnx
@@ -127,6 +174,7 @@ class _Graph:
         self.w = engine.weights
         self.context = context
         self.decode = decode
+        self.external = external
         self.nodes: list[Any] = []
         self.initializers: list[Any] = []
         self.inputs: list[Any] = []
@@ -135,8 +183,11 @@ class _Graph:
 
     def const(self, value: Any, dtype: Any = np.float32) -> str:
         name = f"constant_{len(self.initializers)}"
-        array = np.ascontiguousarray(np.asarray(value, dtype=dtype))
-        self.initializers.append(self.onnx.numpy_helper.from_array(array, name))
+        array = np.asarray(value, dtype=dtype)
+        self.initializers.append(
+            self.external.initializer(array, name) if self.external is not None
+            else self.onnx.numpy_helper.from_array(np.ascontiguousarray(array), name)
+        )
         return name
 
     def op(self, kind: str, *inputs: str, **attributes: Any) -> str:
@@ -401,7 +452,9 @@ class _Graph:
             model,
             {"aether.contract": CONTRACT, "aether.phase": "decode" if self.decode else "prefill"},
         )
-        self.onnx.checker.check_model(model)
+        # External data must be resolved relative to the staged graph path.
+        if self.external is None:
+            self.onnx.checker.check_model(model)
         return model
 
 
@@ -452,33 +505,15 @@ def export_engine_to_onnx(
     destination.parent.mkdir(parents=True, exist_ok=True)
     staging = Path(tempfile.mkdtemp(prefix=".aether-onnx-", dir=destination.parent))
     fingerprint = hashlib.sha256()
-    seen: dict[str, tuple[int, int]] = {}
     try:
         with (staging / "weights.data").open("wb") as weights_file:
+            writer = _ExternalWeights(weights_file, fingerprint)
             for decode in (False, True):
-                model = _Graph(engine, context, decode).build()
-                for tensor in model.graph.initializer:
-                    data = tensor.raw_data
-                    digest = hashlib.sha256(data).hexdigest()
-                    identity = f"{tensor.data_type}:{list(tensor.dims)}:{digest}"
-                    fingerprint.update(identity.encode())
-                    # Shape inference needs axes/reshape/index constants inline;
-                    # ORT cannot parse external shape tensors at model load.
-                    if tensor.data_type != onnx.TensorProto.FLOAT or len(data) < 1024:
-                        continue
-                    if identity not in seen:
-                        offset = weights_file.tell()
-                        weights_file.write(data)
-                        seen[identity] = (offset, len(data))
-                    offset, size = seen[identity]
-                    onnx.external_data_helper.set_external_data(
-                        tensor, location="weights.data", offset=offset, length=size
-                    )
-                    tensor.ClearField("raw_data")
-                    tensor.data_location = onnx.TensorProto.EXTERNAL
+                model = _Graph(engine, context, decode, writer).build()
                 name = "decode.onnx" if decode else "prefill.onnx"
-                fingerprint.update(model.SerializeToString())
-                (staging / name).write_bytes(model.SerializeToString())
+                serialized = model.SerializeToString()
+                fingerprint.update(serialized)
+                (staging / name).write_bytes(serialized)
         fingerprint.update(
             json.dumps(
                 {
@@ -579,6 +614,9 @@ class ONNXAEGEngine:
         positions = np.arange(past, total, dtype=np.int64)
         key_positions = np.arange(total, dtype=np.int64)
         feeds = {"input_ids": ids[None, :], "position_ids": positions}
+        masks: dict[int, np.ndarray] = {}
+        layers = meta.get("attention_layers")
+        window = int(meta.get("attention_window") or 0)
         for index in range(self.num_layers):
             if past:
                 key, value, cached_positions = cache.layer_view(index)
@@ -588,7 +626,7 @@ class ONNXAEGEngine:
                     or value is None
                     or key.shape != expected
                     or value.shape != expected
-                    or not np.array_equal(cached_positions, np.arange(past))
+                    or not np.array_equal(cached_positions, key_positions[:past])
                 ):
                     raise _error(
                         "ONNX cache requires complete, contiguous uncompressed KV "
@@ -600,19 +638,20 @@ class ONNXAEGEngine:
                 feeds[f"past_value_{index}"] = np.ascontiguousarray(
                     value.transpose(1, 0, 2), dtype=np.float32
                 )
-            allowed = key_positions[None, :] <= positions[:, None]
-            layers = meta.get("attention_layers")
             local = bool(
                 layers
                 and index < len(layers)
                 and str(layers[index]).lower() in {"local", "window", "sliding_window"}
             )
-            window = int(meta.get("attention_window") or 0)
-            if local and window > 0:
-                allowed &= key_positions[None, :] >= positions[:, None] - window + 1
-            feeds[f"attention_mask_{index}"] = np.where(
-                allowed, np.float32(0.0), np.float32(-np.inf)
-            )[None, None]
+            span = window if local and window > 0 else 0
+            if span not in masks:
+                allowed = key_positions[None, :] <= positions[:, None]
+                if span:
+                    allowed &= key_positions[None, :] >= positions[:, None] - span + 1
+                masks[span] = np.where(
+                    allowed, np.float32(0.0), np.float32(-np.inf)
+                )[None, None]
+            feeds[f"attention_mask_{index}"] = masks[span]
         if str(meta["position_type"]).lower() in {"alibi", "alibi_bias"}:
             feeds["position_distance"] = (key_positions[None, :] - positions[:, None]).astype(
                 np.float32
@@ -673,6 +712,7 @@ class ONNXAEGEngine:
         if max_tokens < 1:
             raise _error("max_tokens must be positive")
         ids = np.asarray(prompt_ids, dtype=np.int64).reshape(-1)
+        retain_final = cache is not None or cache_callback is not None
         if ids.size:
             logits, cache = self.forward(ids, cache)
             current = logits[-1]
@@ -684,12 +724,14 @@ class ONNXAEGEngine:
         sampling = SamplingConfig(temperature=temperature, top_k=top_k, top_p=top_p)
         stops = stop_token_set(eos_token_id)
         try:
-            for _ in range(max_tokens):
+            for step in range(max_tokens):
                 token = int(sample_token(current, sampling, rng=rng, grammar_session=grammar))
                 yield token
                 if token in stops:
                     break
                 if grammar is not None and getattr(grammar, "is_accepting", lambda: False)():
+                    break
+                if step + 1 == max_tokens and not retain_final:
                     break
                 logits, cache = self.forward(np.asarray([token], dtype=np.int64), cache)
                 current = logits[-1]

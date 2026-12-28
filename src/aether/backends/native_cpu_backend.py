@@ -70,6 +70,11 @@ class PackagedTokenizer:
             )
         try:
             self._tokenizer = Tokenizer.from_file(str(tokenizer_path))
+            # A serialized fast tokenizer can retain the previous caller's
+            # batch settings. __call__ owns padding/truncation per request,
+            # just as the original HF tokenizer does.
+            self._tokenizer.no_padding()
+            self._tokenizer.no_truncation()
         except Exception as exc:  # noqa: BLE001 - normalize untrusted artifact errors
             raise BackendError(
                 f"Unable to load packaged tokenizer {tokenizer_path}: {exc}",
@@ -386,6 +391,7 @@ class PackagedTokenizer:
         ids = [encoding.ids for encoding in encodings]
         if truncation and max_length is not None:
             ids = [row[:max_length] for row in ids]
+        lengths = [len(row) for row in ids]
         if padding or len(ids) > 1:
             width = max((len(row) for row in ids), default=0)
             if self.pad_token_id is None:
@@ -393,10 +399,13 @@ class PackagedTokenizer:
             ids = [row + [self.pad_token_id] * (width - len(row)) for row in ids]
         if not ids:
             ids = [[]]
+            lengths = [0]
         return {
             "input_ids": np.asarray(ids, dtype=np.int64),
             "attention_mask": np.asarray(
-                [[1 if token != self.pad_token_id else 0 for token in row] for row in ids],
+                # A tokenizer may use EOS for padding. Only positions added
+                # by this request are padding, even if EOS occurs in text.
+                [[1] * size + [0] * (len(row) - size) for size, row in zip(lengths, ids)],
                 dtype=np.int64,
             ),
         }

@@ -395,7 +395,8 @@ def _verify_weight_accounting(
                 if tuple(getattr(package.weights.get(name), "shape", ())) != shape:
                     raise CompilationError(f"encoder requires {name} with shape {shape}",
                                            model_id=model_id, stage="stage4_packaging")
-        if architecture.family not in {"electra_family", "deberta_family"}:
+        if (architecture.family not in {"electra_family", "deberta_family"}
+                and not architecture.encoder_without_pooler):
             required.add("pooler")
         encoder_layer_tensors = (
             "q_proj", "k_proj", "v_proj", "o_proj",
@@ -902,6 +903,12 @@ class Compiler:
                         f"AEG packaging failed for {model}: {exc}",
                         model_id=model_id, stage="stage4_packaging",
                     ) from exc
+                # The package owns the serialized graph now. Do not keep
+                # the source and transformed tensors resident alongside
+                # the independent CPU and Torch admission workers.
+                del graph, optimized_graph
+                if admission is not None:
+                    package._release_serialized_weights()
                 self._evaluate_candidate(
                     package, publication.destination, config, evaluation_evaluator,
                     eval_benchmarks, eval_baselines, eval_max_regression,

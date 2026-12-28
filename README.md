@@ -71,9 +71,13 @@ Ordinary compilation now measures original FP32 Hugging Face output against the
 actual CPU and Torch CPU AEG before publishing it. Ordinary loading requires the
 bound report. Compilation needs Torch/Transformers; admitted CPU execution remains
 framework-free. Explicit diagnostic mode supports uncertified development and
-legacy artifacts without waiving recorded failures. The real tiny run matched
-16/16 greedy IDs per executor; larger-model and ONNX/accelerator admission remain
-open. See [the gate, costs and current verification](docs/mission-numerical-admission.md).
+legacy artifacts without waiving recorded failures.
+See [the original admission study](docs/mission-numerical-admission.md) and
+[the CPU checkpoint follow-up](docs/gpu-research/Aether-CPU-Admission-Validation.md).
+Both CPU executors matched 96/96 greedy token IDs on Pythia-70M. MiniLM-L6-v2
+passed checks on 38 hidden-state positions and three pooled vectors. The
+encoder checks cover the exported backbone. Task accuracy, larger checkpoints
+and accelerator execution require independent evaluation.
 
 ## Benchmark evidence
 

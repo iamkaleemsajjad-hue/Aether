@@ -1,0 +1,464 @@
+[
+  {
+    "block": "final70",
+    "manifest": "7e9c2613fd42405cf15b2097d12a5ef573d046378b9b7884c7ce03df4a239add",
+    "runtime": "1d522d6e3136208a1d3e8c8b7ba9334f89cec8c593eda5c60c19b43751c0878a",
+    "requests": 500,
+    "budget_bytes": 134217728,
+    "threads": 2,
+    "input": 32,
+    "output": 8,
+    "candidates": {
+      "native": {
+        "peak_bytes": 344633344,
+        "reason": "observed peak exceeds budget"
+      },
+      "torch_cpu": {
+        "peak_bytes": 513548288,
+        "reason": "observed peak exceeds budget"
+      },
+      "native_packed": {
+        "peak_bytes": 396242944,
+        "reason": "observed peak exceeds budget"
+      },
+      "torch_packed": {
+        "peak_bytes": 561872896,
+        "reason": "observed peak exceeds budget"
+      }
+    },
+    "suggestion": null
+  },
+  {
+    "block": "final70",
+    "manifest": "7e9c2613fd42405cf15b2097d12a5ef573d046378b9b7884c7ce03df4a239add",
+    "runtime": "1d522d6e3136208a1d3e8c8b7ba9334f89cec8c593eda5c60c19b43751c0878a",
+    "requests": 500,
+    "budget_bytes": 367001600,
+    "threads": 2,
+    "input": 32,
+    "output": 8,
+    "candidates": {
+      "native": {
+        "peak_bytes": 344633344,
+        "load_s": 3.249865799996769,
+        "first_ms": 300.9535000019241,
+        "warm_ms": 304.6323000162374,
+        "estimated_total_ms": 155562.33700810117
+      },
+      "torch_cpu": {
+        "peak_bytes": 513548288,
+        "reason": "observed peak exceeds budget"
+      },
+      "native_packed": {
+        "peak_bytes": 396242944,
+        "reason": "observed peak exceeds budget"
+      },
+      "torch_packed": {
+        "peak_bytes": 561872896,
+        "reason": "observed peak exceeds budget"
+      }
+    },
+    "suggestion": "native"
+  },
+  {
+    "block": "final70",
+    "manifest": "7e9c2613fd42405cf15b2097d12a5ef573d046378b9b7884c7ce03df4a239add",
+    "runtime": "1d522d6e3136208a1d3e8c8b7ba9334f89cec8c593eda5c60c19b43751c0878a",
+    "requests": 1,
+    "budget_bytes": 629145600,
+    "threads": 2,
+    "input": 32,
+    "output": 8,
+    "candidates": {
+      "native": {
+        "peak_bytes": 344633344,
+        "load_s": 3.249865799996769,
+        "first_ms": 300.9535000019241,
+        "warm_ms": 304.6323000162374,
+        "estimated_total_ms": 3550.819299998693
+      },
+      "torch_cpu": {
+        "peak_bytes": 513548288,
+        "load_s": 5.106220299989218,
+        "first_ms": 186.75110000185668,
+        "warm_ms": 161.67265000694897,
+        "estimated_total_ms": 5292.971399991075
+      },
+      "native_packed": {
+        "peak_bytes": 396242944,
+        "load_s": 4.876132700010203,
+        "first_ms": 218.7571999966167,
+        "warm_ms": 279.85700000135694,
+        "estimated_total_ms": 5094.8899000068195
+      },
+      "torch_packed": {
+        "peak_bytes": 561872896,
+        "load_s": 6.381172499997774,
+        "first_ms": 260.1182000071276,
+        "warm_ms": 137.8464500012342,
+        "estimated_total_ms": 6641.290700004902
+      }
+    },
+    "suggestion": "native"
+  },
+  {
+    "block": "final70",
+    "manifest": "7e9c2613fd42405cf15b2097d12a5ef573d046378b9b7884c7ce03df4a239add",
+    "runtime": "1d522d6e3136208a1d3e8c8b7ba9334f89cec8c593eda5c60c19b43751c0878a",
+    "requests": 500,
+    "budget_bytes": 629145600,
+    "threads": 2,
+    "input": 32,
+    "output": 8,
+    "candidates": {
+      "native": {
+        "peak_bytes": 344633344,
+        "load_s": 3.249865799996769,
+        "first_ms": 300.9535000019241,
+        "warm_ms": 304.6323000162374,
+        "estimated_total_ms": 155562.33700810117
+      },
+      "torch_cpu": {
+        "peak_bytes": 513548288,
+        "load_s": 5.106220299989218,
+        "first_ms": 186.75110000185668,
+        "warm_ms": 161.67265000694897,
+        "estimated_total_ms": 85967.62375345861
+      },
+      "native_packed": {
+        "peak_bytes": 396242944,
+        "load_s": 4.876132700010203,
+        "first_ms": 218.7571999966167,
+        "warm_ms": 279.85700000135694,
+        "estimated_total_ms": 144743.53290068393
+      },
+      "torch_packed": {
+        "peak_bytes": 561872896,
+        "load_s": 6.381172499997774,
+        "first_ms": 260.1182000071276,
+        "warm_ms": 137.8464500012342,
+        "estimated_total_ms": 75426.66925062076
+      }
+    },
+    "suggestion": "torch_packed"
+  },
+  {
+    "block": "p14-b",
+    "manifest": "0df59674edcb08a51942cbc4291045ea04e0d5254b049a7fa37e798219665ab3",
+    "runtime": "1d522d6e3136208a1d3e8c8b7ba9334f89cec8c593eda5c60c19b43751c0878a",
+    "requests": 500,
+    "budget_bytes": 134217728,
+    "threads": 2,
+    "input": 32,
+    "output": 8,
+    "candidates": {
+      "native": {
+        "peak_bytes": 117301248,
+        "load_s": 2.923729399975855,
+        "first_ms": 71.5341999894008,
+        "warm_ms": 80.64885000931099,
+        "estimated_total_ms": 43239.03975461144
+      },
+      "torch_cpu": {
+        "peak_bytes": 286650368,
+        "reason": "observed peak exceeds budget"
+      },
+      "native_packed": {
+        "peak_bytes": 131973120,
+        "load_s": 2.6164791000192054,
+        "first_ms": 65.90450002113357,
+        "warm_ms": 57.334399985847995,
+        "estimated_total_ms": 31292.24919297849
+      },
+      "torch_packed": {
+        "peak_bytes": 292712448,
+        "reason": "observed peak exceeds budget"
+      }
+    },
+    "suggestion": "native_packed"
+  },
+  {
+    "block": "p14-b",
+    "manifest": "0df59674edcb08a51942cbc4291045ea04e0d5254b049a7fa37e798219665ab3",
+    "runtime": "1d522d6e3136208a1d3e8c8b7ba9334f89cec8c593eda5c60c19b43751c0878a",
+    "requests": 500,
+    "budget_bytes": 367001600,
+    "threads": 2,
+    "input": 32,
+    "output": 8,
+    "candidates": {
+      "native": {
+        "peak_bytes": 117301248,
+        "load_s": 2.923729399975855,
+        "first_ms": 71.5341999894008,
+        "warm_ms": 80.64885000931099,
+        "estimated_total_ms": 43239.03975461144
+      },
+      "torch_cpu": {
+        "peak_bytes": 286650368,
+        "load_s": 4.877102900005411,
+        "first_ms": 41.361300012795255,
+        "warm_ms": 38.46170000906568,
+        "estimated_total_ms": 24110.85250454198
+      },
+      "native_packed": {
+        "peak_bytes": 131973120,
+        "load_s": 2.6164791000192054,
+        "first_ms": 65.90450002113357,
+        "warm_ms": 57.334399985847995,
+        "estimated_total_ms": 31292.24919297849
+      },
+      "torch_packed": {
+        "peak_bytes": 292712448,
+        "load_s": 5.39818709998508,
+        "first_ms": 82.67890001297928,
+        "warm_ms": 44.680549995973706,
+        "estimated_total_ms": 27776.46044798894,
+        "reason": "packing did not improve both pair orders"
+      }
+    },
+    "suggestion": "torch_cpu"
+  },
+  {
+    "block": "p14-b",
+    "manifest": "0df59674edcb08a51942cbc4291045ea04e0d5254b049a7fa37e798219665ab3",
+    "runtime": "1d522d6e3136208a1d3e8c8b7ba9334f89cec8c593eda5c60c19b43751c0878a",
+    "requests": 1,
+    "budget_bytes": 629145600,
+    "threads": 2,
+    "input": 32,
+    "output": 8,
+    "candidates": {
+      "native": {
+        "peak_bytes": 117301248,
+        "load_s": 2.923729399975855,
+        "first_ms": 71.5341999894008,
+        "warm_ms": 80.64885000931099,
+        "estimated_total_ms": 2995.2635999652557
+      },
+      "torch_cpu": {
+        "peak_bytes": 286650368,
+        "load_s": 4.877102900005411,
+        "first_ms": 41.361300012795255,
+        "warm_ms": 38.46170000906568,
+        "estimated_total_ms": 4918.464200018207
+      },
+      "native_packed": {
+        "peak_bytes": 131973120,
+        "load_s": 2.6164791000192054,
+        "first_ms": 65.90450002113357,
+        "warm_ms": 57.334399985847995,
+        "estimated_total_ms": 2682.383600040339
+      },
+      "torch_packed": {
+        "peak_bytes": 292712448,
+        "load_s": 5.39818709998508,
+        "first_ms": 82.67890001297928,
+        "warm_ms": 44.680549995973706,
+        "estimated_total_ms": 5480.865999998059,
+        "reason": "packing did not improve both pair orders"
+      }
+    },
+    "suggestion": "native_packed"
+  },
+  {
+    "block": "p14-b",
+    "manifest": "0df59674edcb08a51942cbc4291045ea04e0d5254b049a7fa37e798219665ab3",
+    "runtime": "1d522d6e3136208a1d3e8c8b7ba9334f89cec8c593eda5c60c19b43751c0878a",
+    "requests": 500,
+    "budget_bytes": 629145600,
+    "threads": 2,
+    "input": 32,
+    "output": 8,
+    "candidates": {
+      "native": {
+        "peak_bytes": 117301248,
+        "load_s": 2.923729399975855,
+        "first_ms": 71.5341999894008,
+        "warm_ms": 80.64885000931099,
+        "estimated_total_ms": 43239.03975461144
+      },
+      "torch_cpu": {
+        "peak_bytes": 286650368,
+        "load_s": 4.877102900005411,
+        "first_ms": 41.361300012795255,
+        "warm_ms": 38.46170000906568,
+        "estimated_total_ms": 24110.85250454198
+      },
+      "native_packed": {
+        "peak_bytes": 131973120,
+        "load_s": 2.6164791000192054,
+        "first_ms": 65.90450002113357,
+        "warm_ms": 57.334399985847995,
+        "estimated_total_ms": 31292.24919297849
+      },
+      "torch_packed": {
+        "peak_bytes": 292712448,
+        "load_s": 5.39818709998508,
+        "first_ms": 82.67890001297928,
+        "warm_ms": 44.680549995973706,
+        "estimated_total_ms": 27776.46044798894,
+        "reason": "packing did not improve both pair orders"
+      }
+    },
+    "suggestion": "torch_cpu"
+  },
+  {
+    "block": "tiny-b",
+    "manifest": "345fd5199f99a373dc55b6e178549e53e03b1fdbec2d251ce549e7a61cdc3de0",
+    "runtime": "1d522d6e3136208a1d3e8c8b7ba9334f89cec8c593eda5c60c19b43751c0878a",
+    "requests": 500,
+    "budget_bytes": 134217728,
+    "threads": 2,
+    "input": 32,
+    "output": 8,
+    "candidates": {
+      "native": {
+        "peak_bytes": 117534720,
+        "load_s": 2.589829800010193,
+        "first_ms": 42.19649999868125,
+        "warm_ms": 32.91274998628069,
+        "estimated_total_ms": 19055.488543162937
+      },
+      "torch_cpu": {
+        "peak_bytes": 285425664,
+        "reason": "observed peak exceeds budget"
+      },
+      "native_packed": {
+        "peak_bytes": 128888832,
+        "load_s": 2.0428831999888644,
+        "first_ms": 26.380499999504536,
+        "warm_ms": 28.715550011838786,
+        "estimated_total_ms": 16398.323155895923
+      },
+      "torch_packed": {
+        "peak_bytes": 291241984,
+        "reason": "observed peak exceeds budget"
+      }
+    },
+    "suggestion": "native_packed"
+  },
+  {
+    "block": "tiny-b",
+    "manifest": "345fd5199f99a373dc55b6e178549e53e03b1fdbec2d251ce549e7a61cdc3de0",
+    "runtime": "1d522d6e3136208a1d3e8c8b7ba9334f89cec8c593eda5c60c19b43751c0878a",
+    "requests": 500,
+    "budget_bytes": 367001600,
+    "threads": 2,
+    "input": 32,
+    "output": 8,
+    "candidates": {
+      "native": {
+        "peak_bytes": 117534720,
+        "load_s": 2.589829800010193,
+        "first_ms": 42.19649999868125,
+        "warm_ms": 32.91274998628069,
+        "estimated_total_ms": 19055.488543162937
+      },
+      "torch_cpu": {
+        "peak_bytes": 285425664,
+        "load_s": 4.639097900013439,
+        "first_ms": 115.01099998713471,
+        "warm_ms": 34.4129500008421,
+        "estimated_total_ms": 21926.170950420783
+      },
+      "native_packed": {
+        "peak_bytes": 128888832,
+        "load_s": 2.0428831999888644,
+        "first_ms": 26.380499999504536,
+        "warm_ms": 28.715550011838786,
+        "estimated_total_ms": 16398.323155895923
+      },
+      "torch_packed": {
+        "peak_bytes": 291241984,
+        "load_s": 5.261255700024776,
+        "first_ms": 33.88460000860505,
+        "warm_ms": 19.47279999149032,
+        "estimated_total_ms": 15012.06749578705
+      }
+    },
+    "suggestion": "torch_packed"
+  },
+  {
+    "block": "tiny-b",
+    "manifest": "345fd5199f99a373dc55b6e178549e53e03b1fdbec2d251ce549e7a61cdc3de0",
+    "runtime": "1d522d6e3136208a1d3e8c8b7ba9334f89cec8c593eda5c60c19b43751c0878a",
+    "requests": 1,
+    "budget_bytes": 629145600,
+    "threads": 2,
+    "input": 32,
+    "output": 8,
+    "candidates": {
+      "native": {
+        "peak_bytes": 117534720,
+        "load_s": 2.589829800010193,
+        "first_ms": 42.19649999868125,
+        "warm_ms": 32.91274998628069,
+        "estimated_total_ms": 2632.0263000088744
+      },
+      "torch_cpu": {
+        "peak_bytes": 285425664,
+        "load_s": 4.639097900013439,
+        "first_ms": 115.01099998713471,
+        "warm_ms": 34.4129500008421,
+        "estimated_total_ms": 4754.108900000574
+      },
+      "native_packed": {
+        "peak_bytes": 128888832,
+        "load_s": 2.0428831999888644,
+        "first_ms": 26.380499999504536,
+        "warm_ms": 28.715550011838786,
+        "estimated_total_ms": 2069.263699988369
+      },
+      "torch_packed": {
+        "peak_bytes": 291241984,
+        "load_s": 5.261255700024776,
+        "first_ms": 33.88460000860505,
+        "warm_ms": 19.47279999149032,
+        "estimated_total_ms": 5295.140300033381
+      }
+    },
+    "suggestion": "native_packed"
+  },
+  {
+    "block": "tiny-b",
+    "manifest": "345fd5199f99a373dc55b6e178549e53e03b1fdbec2d251ce549e7a61cdc3de0",
+    "runtime": "1d522d6e3136208a1d3e8c8b7ba9334f89cec8c593eda5c60c19b43751c0878a",
+    "requests": 500,
+    "budget_bytes": 629145600,
+    "threads": 2,
+    "input": 32,
+    "output": 8,
+    "candidates": {
+      "native": {
+        "peak_bytes": 117534720,
+        "load_s": 2.589829800010193,
+        "first_ms": 42.19649999868125,
+        "warm_ms": 32.91274998628069,
+        "estimated_total_ms": 19055.488543162937
+      },
+      "torch_cpu": {
+        "peak_bytes": 285425664,
+        "load_s": 4.639097900013439,
+        "first_ms": 115.01099998713471,
+        "warm_ms": 34.4129500008421,
+        "estimated_total_ms": 21926.170950420783
+      },
+      "native_packed": {
+        "peak_bytes": 128888832,
+        "load_s": 2.0428831999888644,
+        "first_ms": 26.380499999504536,
+        "warm_ms": 28.715550011838786,
+        "estimated_total_ms": 16398.323155895923
+      },
+      "torch_packed": {
+        "peak_bytes": 291241984,
+        "load_s": 5.261255700024776,
+        "first_ms": 33.88460000860505,
+        "warm_ms": 19.47279999149032,
+        "estimated_total_ms": 15012.06749578705
+      }
+    },
+    "suggestion": "torch_packed"
+  }
+]

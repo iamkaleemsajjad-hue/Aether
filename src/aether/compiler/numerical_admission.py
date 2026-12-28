@@ -153,7 +153,9 @@ def run_worker(
             "AETHER_CACHE_DIR": str(work / "cache"),
         }
     )
+    logger.info("Starting numerical quality worker %s (reserve=%d available=%d)", name, reserve, available)
     started = time.monotonic()
+    next_update = 30.0
     identity: dict[str, Any] | None = None
     worker_peak, tree_peak = 0, 0
     minimum_available = available
@@ -202,8 +204,18 @@ def run_worker(
                 minimum_available = min(minimum_available, int(psutil.virtual_memory().available))
                 if minimum_available < headroom:
                     raise NumericalQualityError(f"numerical quality {name} exhausted RAM headroom")
-                if time.monotonic() - started > config.quality_worker_timeout_s:
-                    raise NumericalQualityError(f"numerical quality {name} timed out")
+                elapsed = time.monotonic() - started
+                if elapsed > config.quality_worker_timeout_s:
+                    raise NumericalQualityError(
+                        f"numerical quality {name} timed out after {elapsed:.1f}s "
+                        f"(peak tree RSS={tree_peak} bytes, minimum available={minimum_available} bytes)"
+                    )
+                if elapsed >= next_update:
+                    logger.info(
+                        "Numerical quality worker %s running: elapsed=%.1fs tree_rss=%d tree_peak_rss=%d",
+                        name, elapsed, tree_rss, tree_peak,
+                    )
+                    next_update = elapsed + 30.0
                 time.sleep(0.01)
             result_path = work / f"{name}-result.json"
             if not result_path.is_file():

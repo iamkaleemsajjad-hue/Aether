@@ -1,0 +1,156 @@
+file,bytes,sha256,lines,declarations
+.cargo/config.toml,170,872debb8e5ff2a35191d6be865a2559f254ec6d4531578ab477e36838a008fd8,3,
+.gitattributes,41,62c6455f2f9b934e55923096ba632bec611bc0af13b3d1838bdad313345c93de,,
+.github/workflows/build.yml,5480,a4c26aee7eb555997afd243d195ed0f5c2b1726e875f7a29c2e0562b23755465,,
+.gitignore,31,60274c7b26c8f56b9695181d6a2fa6d23d6c549b13187f4e43f085fa72c37783,,
+Cargo.lock,67899,56f5dfcb17885e6133b5915fefa6587f9686125c600dd1b1edfd9852805e40a0,,
+Cargo.toml,308,76d2e9101012843fed48b59f5d1739e6a425437a6bb16e6c5fdde3b32b020156,14,
+LICENSE,1090,6c48adb0abf242f1d1fdf051892f1c8452de4e7bf066d740373f1d47f389dc30,,
+LIMITATIONS.md,4965,f74dedfe4a8f1a3cf5c11eb3aefe9507ea5f55b4d9462ba41ac7f77444d55629,58,
+README.md,37789,4fb05cf7caa9629d2d8a8ddb78ffe18fe0ca5277f44146c042a72bdc48ca7bfa,477,
+bench/bench.py,15351,4e5eaff59590cb9b2af57c810b72d55f4b4f02a7d97822bf8cece8f7877477d7,311,kvlm post warm_up ollama ask full_speed Entry own_ollama llama_server path splice_door llama_ngram neuralsplice llama ask magnitude ask median speed Memory __enter__ __exit__ run
+bench/chat.txt,2671,d6268b2a133958ab750edee1ad07c000a7cceda4a9a60039f2f314956850556a,,
+bench/edits.txt,7308,91e7528fe3cfa2a9ab83cb2b59a4e586a78594d6530b05ba08ca09098ce85b50,,
+bench/kvlab.py,4876,980e39fc48ce620b012bb76ad785a5202f540c19da636caf651e7de2942fc2b7,109,save
+bench/long.txt,18172,ef707062b25ad2db0e3de71d23965101a9224a02b85226277a043522aad016c9,,
+bench/race.py,10540,3ab6aad897555e0110d74bb08b90be44bb0e6b0572bb35814591c961496c13f0,205,first_prompt engines stream ask keep run record draw lines_at frame
+bench/short.txt,653,f2d5e290217e51435f71b9b7593328fc05217b1a53018956d30969091b82976f,,
+crates/kvlm-app/Cargo.toml,886,9d5fc7dd0243c02398d99d48d776699a63cf670d8ceb7642c98fed7da62c9e14,27,
+crates/kvlm-app/assets/icon.png,22139,ae302ea6d799b43d693ae768b29f1a53a0ce66897f601c68ea922f6d1b3bbe73,,
+crates/kvlm-app/src/chat.rs,7689,197b6c0ad815c5e7a0df175d5ac5e5fd95561b4b3f5a8ce368c3ce13fdaf1d84,199,transcript empty turn_view footer composer
+crates/kvlm-app/src/main.rs,5879,544155261fdf228bd7bc093d4ef3b175bcae4516f4b8b288995c66b89d60a918,158,chat panel setup state theme worker view header main scenes ready chat follow
+crates/kvlm-app/src/panel.rs,11430,a04d883159d35316a9dd8bbd3c0cb1c4e9055c9a868ec14613fa8c4e3fb700d7,268,view section rounds figure speed stacked tokens memory remembered settings
+crates/kvlm-app/src/setup.rs,6140,644200e550a9897d0e1655ff16707c31735996cde605ec7915c5e3c0b51cd6ce,135,gb picker view
+crates/kvlm-app/src/state.rs,14005,b4eee07c2b9b65eb640fb99c5f3e7d60d1f2f30de504b87bd8811bae634ea964,385,Round Stage Turn Solved parts App new start send ready download load reload pick stop new_chat submit messages read_ahead ask poll apply finish stop_note
+crates/kvlm-app/src/theme.rs,2051,f006f170a38c1ae7c8233640b5fea38964a011ac1189fea09512951a7782bfc9,54,Theme c new
+crates/kvlm-app/src/worker.rs,10136,34d525260abd223830674db44c795c2baab5fa94d8846492b3a5e13b5adacc2b,234,Command Update Link send stop spawn look_for_models run generate
+crates/kvlm-cli/Cargo.toml,363,de2593615321140482c5f9c93ee94868e19258bec77bb9e021f56e2d0478a005,12,
+crates/kvlm-cli/src/main.rs,11187,c3c51203109df7bfdc24a324d98b35506a7bf9f939b9f44012384cc07f5f5256,262,server Options parse main download find load saved run bench solve
+crates/kvlm-cli/src/server/http.rs,7542,fd1378f1bf99116d266ff136c01b4a0c4e31e8f81dd364b1f85c6cd8905a6f3a,195,Request read check_local read_chunks is_local Reply new start text json piece tests only_local_names_pass chunked_bodies_are_joined
+crates/kvlm-cli/src/server/mod.rs,22563,359c4657c6533e20e262ba86d2c60097ad3067fe2c75368255ce8a7cc37be242,547,http ollama openai tools Settings Server lock listen serve Prompt Ask Written answer facts models find engine unload params write tokens add parse_messages thinking style sampling call_id stop_strings Piece Splitter new push partial tests run markers_split_over_pieces_are_found tool_calls_are_taken_out_of_the_text
+crates/kvlm-cli/src/server/ollama.rs,14379,e3da37125cde9056f203a409fc04f5cfae6764bcde7ebe4925d694c870fc485b,337,error not_found Kind write calls metrics parse is_blank is_zero details capabilities digest tags ps model_name show pull body timestamp tests dates_are_right zero_means_unload
+crates/kvlm-cli/src/server/openai.rs,6335,bc2a42cb0e1968d1bfd3219db9dfe2cdc6b107dc8a3ff29b37bcd95a777059fe,142,error model models one_model chat calls usage parse
+crates/kvlm-cli/src/server/tools.rs,8056,6ff523d79da212d4b11ef891241b91201dcdd1adb5babcc89067f221f4e93dab,196,Style of Call Tools parse is_empty announce read_call typed render_calls python_json tests calls_survive_the_round_trip
+crates/kvlm-core/Cargo.toml,877,3488da728a570bc3424d346bef423571f6a6e02782e1790ecdbe0c0328ce1774,25,
+crates/kvlm-core/examples/ahead.rs,3383,b7bdd091a89b0973b2035edb4cb45374d5d0c928d1b6bdd468f8bef2fb0a2c84,72,main
+crates/kvlm-core/examples/cachelab.rs,8340,d8173168a26568a235c7935ba0cb21378f68954d14dda7a590004da918d2a9f7,158,Format Mean Block hadamard squeeze turn apply main
+crates/kvlm-core/examples/cpubench.rs,1482,538de9a98ced0cccc6e28b3b03372e8c80fa95a006735b3705e64e8286787c5d,33,main
+crates/kvlm-core/examples/cpucheck.rs,1788,f03a9b87ecb0c6c46947efa899a32b709049ab55b86d3163a20671f307fe3eec,38,main
+crates/kvlm-core/examples/disk.rs,3460,79c61c76caab179fed5246e49ea192c5054d72945516f9a9221bf2b95e86eef5,64,main
+crates/kvlm-core/examples/generate.rs,2287,027476cb036a048b7d5062dbf9a3efd556e38508635fdfe1c87cd92f67303e96,42,main
+crates/kvlm-core/examples/gpucheck.rs,5615,6b399f3dc9a6a2fe0dcb19eeb3244c7606bbcea8e61515ffc2b2e6c5807c53b1,99,main
+crates/kvlm-core/examples/kvlab.rs,13794,123f4580ede6d11be4a8e7330d09e58d9512fd0cdb506c3069934ff2f172ce97,309,Lab new run read write Codec open round_trip dot pieces dump tests eval main
+crates/kvlm-core/examples/lookup.rs,5620,b134e267300588158c2bb0fb0a6d02332f1f9c087b509a0d1007153a7a9c9f10,107,find main
+crates/kvlm-core/examples/memlab.rs,1317,05d3800531540b4d50352bce324247432c7dadb696b2054aa4e7b8657293b6c6,25,main
+crates/kvlm-core/examples/oracle.rs,1441,8109cfb300eb0bcc1780e17fc6e586398f95bcce585aaf0ecd0c78e4e4a35ac1,31,main
+crates/kvlm-core/examples/readcheck.rs,2868,ff7cd99defc117ee023f27f77420b88ad7ab327ca562c46b16ce6e4b3fed51a7,52,main
+crates/kvlm-core/examples/repeat.rs,1678,8446eca8b77d43343d7ae523fb38a6d547255264bb81f2ffaef5bb35dd2af140,26,main
+crates/kvlm-core/examples/rounds.rs,1897,67201b6f8b32b626cdfd350bfcb8451268ce3a35d8f20299ff94a9504c37b9ba,35,main
+crates/kvlm-core/examples/selftest.rs,6268,b7b040607e2029ef1a16455fb52edce835d29e138f42c24bae50431a347dba21,102,main
+crates/kvlm-core/examples/skimcheck.rs,6976,165506c7257bf801f9483525be49053620ff5436d6bdc9b0a28b53b55439f6b1,114,main layers
+crates/kvlm-core/examples/splitcheck.rs,3810,da52daec1e7c2aa40443b3fbe38a13b04d7b2fd80facfbac8f7ae9a7c44ccf16,67,main
+crates/kvlm-core/examples/steady.rs,4871,0d1b9ca31a59b9b5449bd4643c4be717236424d0da8ba2b48392f80a5a4df42c,101,main clock
+crates/kvlm-core/examples/tokenize.rs,960,cfca5f6347f5d62eabc02584a775bbe0ec6949207bb93aa30c5b3545b78e06d6,18,main
+crates/kvlm-core/examples/units.rs,3626,7a0544dbfc67908e0776af38f68bf27f0b6c7acc26d6e754768a9a9815cb715f,61,main
+crates/kvlm-core/src/chat.rs,14312,d5673a1c11b42ee4983b612b52317793a914602f32bf60a6ad5e73bc368fb488,332,Role Message new ChatFormat Thinks thinks Prompt marks text settled_prompt build_prompt today date split_reply tests dates replies_split_at_the_end_of_reasoning
+crates/kvlm-core/src/config.rs,21117,43bf793967b4a96274e14ef732e5d2227a2d893bf20fc6cab02ae69dfce28569,456,LayerKind AttnShape Activation Gate Loop LoopRead core extra reads place read ModelConfig from_gguf paired_row stored layer_tensors check_tensors has_any rope_freqs rope_factors validate Mixing DraftConfig from_gguf
+crates/kvlm-core/src/convert.rs,27664,77821c484d15485c37b68ff8d8603bbe34a1c77da32dd742f65d2228fdf7307b,560,SafeTensors open get fit q4k q8 product Writer text key string uint float uints copy put tensor save folder loopres drafter tests rounded_weights_stay_close
+crates/kvlm-core/src/cpu/layers.rs,18277,f7fc26e8614ec3722b11c261671b706826036e8a54e8a35af281349fafe15718,430,Layer Cache Layers Scratch supported load bytes sized pieces load bytes reserve export_cache import_cache save restore run layer entry_bytes hadamard encode decode turns normed add_normed tests cache_entries_survive_the_trip
+crates/kvlm-core/src/cpu/math.rs,5035,8ada4a50027873bffe05098f6c65e75a512932cd167fe603660ccae6a7ecbb6a,147,body fast exp total dot rms_norm add gate swiglu scores softmax mix rotate tests exp_is_close
+crates/kvlm-core/src/cpu/matrix.rs,18185,e1e218ba20a8c7d252acae31aba4c1783a5985f5e27f6c3d4e227ceaefddea39,388,Matrix Input set row tokens Shared new from_raw part load pack bytes write_laned mul kernel plain x86 tile tests kernels_agree_with_the_formula
+crates/kvlm-core/src/cpu/mod.rs,134,5a9211119fa47b2cfadf2b861be2dcaa93169e62844add48379227a8802a3668,6,layers math matrix pool
+crates/kvlm-core/src/cpu/pool.rs,8458,08f09fb4620d223a7d5ddee4113f4f71eed1db1d144a424743d51b2bf6c02b31,219,Inner Pool open work wait_for_work new for_this_computer threads run drop ask_for_full_speed GetCurrentProcess SetProcessInformation ask_for_full_speed cores GetLogicalProcessorInformationEx cores tests every_piece_runs_once
+crates/kvlm-core/src/engine.rs,45972,7f273494f69a9bbf083eb1f475ee63714ac2bfb92aa7e5448f141c453dd01caf,1091,EngineOptions Speculation GenParams default StopReason GenStats prompt_speed decode_speed tokens_per_round Event Engine load config gpu model is_split has_draft kv_precision context_limit context_capacity reset make_room follow make_room_on_card submit start reuse_prefix load_saved resume keeps_early warm_up read_ahead generate skim collect decode_queued queue_step mapped finish_step decode_split Run count push Policy new draft flowing observe store Repeats Class default repeated latest draft observe tests repeats_are_measured_from_the_end losing_classes_pause
+crates/kvlm-core/src/fetch.rs,4181,a9cee658c431153acfc4cfd3d216ddb62404b15253efe4d0ec636170a2d57e0a,105,ModelFile present models_dir download fetch
+crates/kvlm-core/src/gguf.rs,14933,6c32ac28b7ef86622b6ca658e129bf4541f71fb0a814d1ef9433041fa5ed9b90,386,DType from_id block row_bytes Value as_usize as_f32 as_str as_bool as_array TensorInfo Gguf Cursor take u32 u64 string value peek open file_size get usize f32 tensor tensor_f32 read_f16 dequantize q5_0_codes qk_codes qk_factors q6k_codes q6k_scale
+crates/kvlm-core/src/gpu/lanes.rs,3527,8ceb5cd4dee6baacf506e10f3d914efd717581fe77024b51e5a9d01aa812812c,79,weight input work
+crates/kvlm-core/src/gpu/mod.rs,18401,d283b8d89492d2f7104895d358cd3f98fca4c0d236191fd89d954726d1757b0d,444,lanes model shader tune upload weights wide MemKind MemoryUse total DeviceInfo Gpu adapters list_devices has_matrix_units new open memory finished_pipeline wait Tracked drop raw size
+crates/kvlm-core/src/gpu/model.rs,102121,bee3feee1be607351228cca4fde1430f8d463a8425c6e15355c7e8769a45be21,2222,visit KvPrecision bits words StateHead Dims Stage Shape single Op Scan Units weight_bytes position_pairs steps least_stretch parts record steps dispatch dispatch_sized Scratch LayerWeights DraftLayer LayerMix Mix DraftWeights Cache Graph GpuModel Pass load split has_draft block longest_block capacity kv_precision context_limit drop_draft set_kv_precision reserve grow stage products matmul product norm before_product x_stride swiglu heads kv_defs attention layer build draft_mixing record target add plan_draft queries cache_buffers write_state sections can_skim set_choice write_seen first_layer read_draft read_logits rolling drafter_rolls rolls save_checkpoint restore_checkpoint copy_checkpoint save_early positions export export_sizes import read read_candidates read_pair_scores read_step profile Profiler new mark slots load rope_table
+crates/kvlm-core/src/gpu/model/visit.rs,13584,caee02295d1727d0be22e1630e736c5aca3a19d2589bc05d79a27d281c85978b,298,Lane Piece send pack entry_bytes guest news guest_news bring_cache come_home pieces
+crates/kvlm-core/src/gpu/shader.rs,6231,5ad21df30d76f28e280f10ce9f580b03daa5f8bb24b1f53a73ab40ffe07c4d49,135,Kernel source unroll preprocess
+crates/kvlm-core/src/gpu/tune.rs,5811,0a2524268c1e62c6a7e3a4d74cf43e36b3880e6ad76d9533bb4be809948d03bd,137,Kernels file key known open measure last_layers
+crates/kvlm-core/src/gpu/upload.rs,5787,d10c559fcd0ba86a2be19141c8ae255ae2b700edf6392b007d68530678b78f55,126,new write send in_main_memory
+crates/kvlm-core/src/gpu/weights.rs,15258,a05d9f185b8f22f118cfbd0a2a756e01df4a1b70b74670599d7b3f918a1778c9,355,Matrix buffers Layout defs of Stack single stack stack_ordered to_bytes split_codes pieces deal_nibbles deal_bytes deal_high_bits deal_scales pack q8_table row_scales floats
+crates/kvlm-core/src/gpu/wgsl/accept.wgsl,5620,c3cc4df8832cb4f2cd8249715068ec933a35d6912462f3340f8a9cba139dc5a2,143,Params Choice hash draw main
+crates/kvlm-core/src/gpu/wgsl/attention.wgsl,8551,200782e0b1fbca309398459c53ed2ae1994c56036da0df5da37a383ea48301be,214,Params past stretch stretch visible origin slot main main
+crates/kvlm-core/src/gpu/wgsl/attention_tiles.wgsl,2924,70981048f74621e514b86faa54d4f570840adfbd6bbb073781c9f19e8b13a4e0,61,Params main past main
+crates/kvlm-core/src/gpu/wgsl/attention_units.wgsl,8385,33e752a7b42780e14e36419b06753baf44d9ea3f3e9c8fa91f27bfb7d73f3ba2,195,Params origin width tile_at main main main
+crates/kvlm-core/src/gpu/wgsl/attention_wide.wgsl,4328,a4abf7d63491392b5aaafb1cb28660a937b91cd0c319cf992b1383141392070c,86,Params past origin score highest raise weigh decay first close start walk finish main
+crates/kvlm-core/src/gpu/wgsl/bridge.wgsl,4670,4612fdb8d096d1aec1b070d60d6db08f95090bb705a275e99d8a229ab46d5b61,132,Params total entry message main
+crates/kvlm-core/src/gpu/wgsl/capture.wgsl,953,0949d24c18df57122b56340fe167c5c53a4534ac9e7b1cc007cdbe6fc575ca3a,22,Params main
+crates/kvlm-core/src/gpu/wgsl/chain.wgsl,2315,ad4b945162c0aa07a7c0caa87e91b884fb0dfa123d0f8b80818862123e3dded0,44,entry main
+crates/kvlm-core/src/gpu/wgsl/common.wgsl,1849,5eeeb0118519f42677b3fa678b2970be46f5c4b4af6ef955009b36fa8d3585bf,33,dot_add State cached
+crates/kvlm-core/src/gpu/wgsl/conv.wgsl,1748,47db84200e34cc790a412a48ca52fcb8a9e71de030ebb1ba6af326bb051b812f,40,Params main
+crates/kvlm-core/src/gpu/wgsl/copy.wgsl,3871,3bccfec0052ae4b143c9029f0ec2cb399036abecc59e6fc4fab348340422c46c,89,Found main main
+crates/kvlm-core/src/gpu/wgsl/dynconv.wgsl,2876,ebaa79b3b82ed2f9f1b86c19e21205916ddcb61540f035554d21dcbaf1656ca4,73,Params conv main
+crates/kvlm-core/src/gpu/wgsl/embed.wgsl,1151,4720dec5ff202a9337a3ad2ccecd9fa9aaf99d98516c684584df7985d23e2cb3,31,Params main
+crates/kvlm-core/src/gpu/wgsl/heads.wgsl,4582,6968a6e6de8adb1e4341193ca0664e73d6b6655d671376ad606d4181c3aa60c6,120,Params store encode main
+crates/kvlm-core/src/gpu/wgsl/kv.wgsl,1692,459fa9bc96d4ab51b38c58eaf5dae03624f8751638440081cb96707fc9e67949,35,rotate
+crates/kvlm-core/src/gpu/wgsl/kv_read.wgsl,1398,3227b10ff0645bd2ac958894de20a7d0645fac45551c153b3ad403294bcc53b8,44,key4 key_scale value4 nibbles
+crates/kvlm-core/src/gpu/wgsl/loopread.wgsl,3744,741fed5e2be72094b0def5bbd79c3e32c14dfeaf8e7fb0cef905136d630d4034,98,Params total main
+crates/kvlm-core/src/gpu/wgsl/matmul.wgsl,4520,419f46dc1712f3b3fd482877218fc64b5e89b90b6f2c166ec5a9312583a6f2b4,108,Params dot4 shape_logits main
+crates/kvlm-core/src/gpu/wgsl/matmul_lanes.wgsl,7419,f2acfb23d20dafd855cf4ccba89483ec461704d723c7931bbbc1c58e27c35e1d,181,Params highest product shape_logits main
+crates/kvlm-core/src/gpu/wgsl/matmul_units.wgsl,3572,f9e2f91e7530db0fdceea6eba6a8d1ef3ef524fef7a448634081e75a71078291,70,Params signed main
+crates/kvlm-core/src/gpu/wgsl/norm.wgsl,3875,1ca2b5ca0844259072508b22f3a228668bac0c6bb754f4c5942c436126bf7eff,109,Params total main
+crates/kvlm-core/src/gpu/wgsl/quant.wgsl,1170,8363914f3ae57b5206b57874481c310bb8a8749eea6bcbb1559b1abdd9ee830c,24,quantize8 quantize_some
+crates/kvlm-core/src/gpu/wgsl/retile.wgsl,1440,ddf8cfd69e81e775dde24c7338f53fcb0503ebc092633a946bfb0e1dd4d97152,34,Params main
+crates/kvlm-core/src/gpu/wgsl/select.wgsl,1550,b5086311472f731c74e08983b7226a2d81cc62296da3655eb3fe7f81bf18c3b3,33,main
+crates/kvlm-core/src/gpu/wgsl/swiglu.wgsl,1645,cc1a1a8ecb36eb297316cbfb92dd0262e8363f5c7e03a097949ae36a29cdf67e,40,Params curve main
+crates/kvlm-core/src/gpu/wgsl/tiles.wgsl,1143,48aba7900bc9e4d29da1d8beff8d9075903d62c2688a8205378e28f8a7d9745f,25,Params main
+crates/kvlm-core/src/gpu/wgsl/topk.wgsl,3160,7d3e903e701c2868c54fe31617a50deb16ac932f7ec49e57230f60d27cac32d1,76,Params above rank main
+crates/kvlm-core/src/gpu/wgsl/walk.wgsl,1942,b3296702f936148f95d09a14180206f94494ad259f521db5743ef150ed4dc292,45,main
+crates/kvlm-core/src/gpu/wgsl/weights.wgsl,5971,65a6aee1a3145f65fb555372f5f148de3b2dc33f266904eb7987424dff7119ad,161,Weights center LaneWeights lane_codes signed_codes lane_weights weights_at
+crates/kvlm-core/src/gpu/wide.rs,26278,319c162753cb0ec3af77444406db89fc9850c0502c49ae319a046d1e453650a1,591,Shape apple open compile compile_product vulkan Features open compile compile_product translate op put instruction text instructions splice_product splice
+crates/kvlm-core/src/lib.rs,1680,e994167bbec4a92e8efb4bb1e66fdb3b6343b43b47bf94dde81590c77d48e4fe,42,fetch chat config convert cpu engine gguf gpu library looped memory prompts reference sampler skim split tokenizer
+crates/kvlm-core/src/library.rs,13433,fe8a40b29aa54a6ad1e4f3cc079a8501d55f97ccdd52187e3d0db9d92e61b0c2,314,Model Facts size from_file facts is default_model Shape of fits list find ollama_dir ollama blob tests model names drafters both_manifest_folders manifests
+crates/kvlm-core/src/looped/mod.rs,744,90b002c2183442c94beb7f7a4b6f6f67a7a7151e53a39cb8beb0073441521a02,16,net puzzle
+crates/kvlm-core/src/looped/net.rs,24577,006768d451587f69a5913ad2a0e7861c1fe832ee51c69c11472af4e114ef259e,537,files Run run Sparse add row rows Head Attention Layer Net Cache array tensor int load embed layer argmax loops generate encode decode
+crates/kvlm-core/src/looped/networks/LICENSE,1113,d544c20fcf683c27b6946f66a1996c7a77a8568d64fe2e0ed68eae6b418d7a20,,
+crates/kvlm-core/src/looped/networks/README.md,290,ff172af2a501a18e31d7d5a83a5b7c3b1cd1a6b04e4f8c3c28752fba56d00ae1,3,
+crates/kvlm-core/src/looped/networks/boolean_expressions.json,791,9eaef38cdaec998d6f55d37337bd7e87c520f7a48d05a0c5f2ebc71c7e1bd42c,,
+crates/kvlm-core/src/looped/networks/boolean_expressions.npz,32707,bd7e425fd6672312215bd4f63909685013181bde046e36e204249f656c82abcc,,
+crates/kvlm-core/src/looped/networks/chains.json,275,cd89ec83666160ff7349c7d42a49d068f13195deeb085aa727d2d2445cefc598,,
+crates/kvlm-core/src/looped/networks/chains.npz,10215,b0e3b3fd818b6b2d6311d6513cb70b6f9b93a459204e047fde54e0f53692f567,,
+crates/kvlm-core/src/looped/networks/checker.json,11840,5747cc73a8a1c255f621ec0c3502c55f949678c9d69708f2740657e222ff5857,,
+crates/kvlm-core/src/looped/networks/checker.npz,34848,cadcae225e41ffa2ac45bfda40d545aed529af0f8d44d8e0de9437277e6678de,,
+crates/kvlm-core/src/looped/networks/dyck_languages.json,763,a09b46c98aecddb73cc973935afb2f355b29e983412902a055d897c41cf84e17,,
+crates/kvlm-core/src/looped/networks/dyck_languages.npz,33974,a98f128127e5c8cca968774f58d5781ac82ce11eb2d9d8b02bfff497736bb571,,
+crates/kvlm-core/src/looped/networks/graph.json,337,1e300c3f5b86776b0c3ba2bf9fd2117e52c1ecbcb483c2b611c2f045b26f0244,,
+crates/kvlm-core/src/looped/networks/graph.npz,19496,f1eba36fb1a2cf1f628e386e6ee9782da36faf6045fbabba84956e1e4b0f2603,,
+crates/kvlm-core/src/looped/networks/hanoi.json,3439,75dac27d6f20001bf38924c1d0ede7b36f603f2c7857a5859691a0a2f467e0ee,,
+crates/kvlm-core/src/looped/networks/hanoi.npz,14246,ad50bed09f7c77d596bf5660087b6bde888fdb85bbc53e36b6b9c87bf7d0af0c,,
+crates/kvlm-core/src/looped/networks/maze.json,295,164fead14d182d6ed9b51948beadf27f1032c9033e83bba540c47f9e44520295,,
+crates/kvlm-core/src/looped/networks/maze.npz,10743,0655b9a5209c52ade6b287ce3051fa0e8de076741c5f4e7cfdd53961319c77ae,,
+crates/kvlm-core/src/looped/networks/parity.json,260,82df645f1d3c606a5ffe7ef66fe7f245c72a949220543faeec7a7d29792761d8,,
+crates/kvlm-core/src/looped/networks/parity.npz,38249,1d260717a0d7ddd9866b20aba14b8512b072d290e4564e4989e667700f635e13,,
+crates/kvlm-core/src/looped/networks/shuffled_objects.json,1160,7a782e3da83f5a7eb7f5b73078a936e85aaa868dd84f43832caa411ed8b5d23a,,
+crates/kvlm-core/src/looped/networks/shuffled_objects.npz,202781,d686528793feb616ff2ba5261554d16c5de422c78f4c10ddee47b38896f615e7,,
+crates/kvlm-core/src/looped/networks/sudoku.json,817,89083971cb9623c80478ca5627eda48a99403ca4de52a109c1a81e00d8d07647,,
+crates/kvlm-core/src/looped/networks/sudoku.npz,47729,ba777a30dfcea1c561300307abe3f9d3e488c5402e65a5973dcceec12fc25f7c,,
+crates/kvlm-core/src/looped/networks/web_of_lies.json,1283,fa69f841da853e23f68b120e8d43417aab5cbe67a1ec130387fe4435b0ac1d6b,,
+crates/kvlm-core/src/looped/networks/web_of_lies.npz,311230,0d857b87f7083fabb0fd76af39699b3a7951ecce7589963f1257545e1145cce7,,
+crates/kvlm-core/src/looped/puzzle.rs,22172,424c592c2ba0c38bb836aaeb3ba8d2fc07f3538244622766cc25ba220083cad6,444,Puzzle Solution capture matches find maze sudoku input solve check consistent check_maze triples listing graph_distance chain_value boolean or and not closing tests solve solves_what_it_finds leaves_other_messages_alone rejects_wrong_answers
+crates/kvlm-core/src/memory.rs,18814,f1b40ddd809ec6ee963f8421ca91b5ce60a5886978b5e0c78cd9c83cc6c47644,411,Source Fact bytes Memory default_path now open facts forget forget_all learn save find recall words told question notice notes read_facts tests fact store finds_only_what_fits a_newer_fact_wins_but_not_against_the_user reads_only_what_was_said
+crates/kvlm-core/src/prompts.rs,13171,bdc9c845866e0d482ed249836d91b9701d03a8f017128b66235af2ada64d73ba,309,default_dir Entry Found Store open find load has save finish drop write read_ahead header files trim tests reads_ahead finds_loads_and_rejects
+crates/kvlm-core/src/reference.rs,18341,8e8e37443559ac671a0fd624d84af13a01f8f426048fbb598a2712f70357a8f4,423,Mat zeros rows row row_mut add matmul dot rms_norm normed rope attention swiglu embed TargetOutput forward shape_logit short_conv Lattice best_path dynamic_conv table_row Bridged message bridge draft
+crates/kvlm-core/src/sampler.rs,5560,c71ca59098d445757e3a7e4e35d20e9650d5c0f47e731fd27ad454dc2668e858,146,SamplingParams default recommended greedy is_pure_greedy penalize hash Sampler new uniform pick tests greedy_takes_the_best_after_penalties samples_follow_the_distribution top_p_and_top_k_cut_the_tail
+crates/kvlm-core/src/skim.rs,7381,da028ae766da7b32faa8e7eed5b339d6fc172fa52a834b9a0986252b5aceaed4,169,Layer decode shares_by_head scores dot choose tests keeps_the_ends_and_the_best_pieces finds_the_key_a_query_looks_for
+crates/kvlm-core/src/split.rs,11237,c848a4089d9db86b4fd6d0cabce380c9005256f96927ffc386039bacfef2c7dc,265,usual default class right seconds choose observe Features take load reserve embed draft start visit_size read
+crates/kvlm-core/src/tokenizer.rs,19187,19d4571eb3916b1ddcd93349f2aa7a2860dbf61446f0914726bb3e05a21ec6c1,425,word_pattern Method Tokenizer byte_chars from_gguf thinks reasons is_end vocab special encode encode_plain spm bpe piece decode_all decode Reader new push StreamDecoder push
+docs/images/chat-dark.png,319694,971e1dafdf842e41986f9cdfbbb496994483f2c240fe4939b007390541a7ce2f,,
+docs/images/chat-light.png,306194,2c79f0ba01e89291f5be8842b90b6796d2d53606d9866fbc6661838e651d019c,,
+docs/images/memory.png,571623,34cce1fceb1bd4e835f5aa6c903dda3f3944ebebb104212407efce8345b3f24a,,
+docs/images/models.png,357821,62fa380d4ba37a3c690d5c5207746ab4e82981af3084c460987ea61b0bcb750b,,
+docs/images/multipliers-dark.svg,2223,abf5d7039a689e3eabb71c12085048d991cb57364adc97873581576172edeead,,
+docs/images/multipliers-light.svg,2223,b9bece4793625d86fcfb2d239d22a9160e73b3ddd11bd10650f56a35215829d4,,
+docs/images/muse-glimmer-dark.svg,2269,b42b5fedf456ed143a0af48d16b229d072360e71e042f3db56fc1cd4b3013caa,,
+docs/images/muse-glimmer-light.svg,2269,7a9636f4bbdb14698d0f6d4c4f4e1a05548b32377be131e703ef272237dbea58,,
+docs/images/pasted.png,472216,4bdbfa94e05bf5c2e5cff15d54d082728b6e5f66f352f650f59c5674d104fbc0,,
+docs/images/race-gemma3-4b.gif,1695547,9ebc8ee16449458dbf3d202cbdbbad772051b9382954f6102570120b8a6f04c7,,
+docs/images/race-lfm3-1.7b.gif,895143,a30976e279c1ce3cd59c45f025ec6355cf8fa2d413dad3e92a414ed8a1be9ecf,,
+docs/images/race-qwen3-1.7b.gif,728067,5a64ede6cfefc20b094459a32762247363ba3d9e4187c508da2c2d432dbb7462,,
+docs/images/race-qwen3-4b.gif,3658446,a7243fa5482b379e44086c20a0fcc7b75cc702d9591c3278c00307a411f40f58,,
+docs/images/speed-dark.svg,5081,4e18bb0665361dd238f1a9bad7a7ebc97e4d1bea7bcd62e743dab55054abaf58,,
+docs/images/speed-light.svg,5081,2c6bc3b1e8b1bf700eaabf2da04e0b4d1a823f1ca6d4a2ace07c7c8209e6aac4,,
+docs/images/start.png,259399,ca54a0f7452dbac436942a8278636be90d8fc0b205abf3a495dd3471229218b8,,
+docs/images/thinking-dark.png,303504,530e471082fc5ebc251c44a5911ceb50e18f1692b2ecc5b454b712d03b187249,,

@@ -24,6 +24,8 @@ GATE_PATH = "quality/numerical_gate.json"
 GATE_SCHEMA = "aether-numerical-quality/1"
 EXECUTORS = ("cpu", "torch_cpu")
 REQUIRED_CHECKS = ("logits", "tokens", "perplexity")
+HIDDEN_ATOL = 1e-4
+HIDDEN_RTOL = 1e-4
 MAX_REPORT_BYTES = 1024 * 1024
 _HASH = re.compile(r"sha256:[0-9a-f]{64}\Z")
 
@@ -129,15 +131,20 @@ def _reference(reference: Any) -> None:
     _require(_hash(reference.get("evidence_sha256")), "measured HF evidence hash is missing")
 
 
-def _samples(samples: Any) -> dict[str, dict[str, Any]]:
+def _samples(samples: Any, *, encoder: bool = False) -> dict[str, dict[str, Any]]:
     _require(isinstance(samples, list) and 0 < len(samples) <= 128, "need 1-128 fixed samples")
     result: dict[str, dict[str, Any]] = {}
     for sample in samples:
         _require(isinstance(sample, dict), "sample evidence must be an object")
         name = sample.get("id")
         _require(isinstance(name, str) and bool(name) and name not in result, "invalid sample ID")
-        for count in ("prompt_tokens", "label_tokens", "greedy_tokens", "vocab_size"):
+        for count in ("prompt_tokens", "label_tokens", "vocab_size"):
             _require(_positive_int(sample.get(count)), f"invalid {count} count")
+        greedy = sample.get("greedy_tokens")
+        _require(
+            (type(greedy) is int and greedy == 0) if encoder else _positive_int(greedy),
+            "invalid greedy_tokens count",
+        )
         inputs = sample.get("input")
         _require(isinstance(inputs, dict), "fixed token inputs are missing")
         for key, count in (("prompt_ids", "prompt_tokens"), ("continuation_ids", "label_tokens")):
@@ -148,13 +155,39 @@ def _samples(samples: Any) -> dict[str, dict[str, Any]]:
                 and all(type(token) is int and 0 <= token < sample["vocab_size"] for token in ids),
                 "fixed token input count or vocabulary is invalid",
             )
-        _require(inputs.get("greedy_tokens") == sample["greedy_tokens"], "greedy count disagrees")
+        _require(
+            type(inputs.get("greedy_tokens")) is int and inputs["greedy_tokens"] == greedy,
+            "greedy count disagrees",
+        )
         _require(
             sample.get("tokens_sha256") == canonical_hash(inputs),
             "sample token evidence is not bound",
         )
         result[name] = sample
     return result
+
+
+def _check_hidden(metrics: Any, positions: int, width: int) -> None:
+    """Require per-element FP32 closeness plus a high cosine on every row."""
+    _require(
+        isinstance(metrics, dict) and set(metrics) == {
+            "positions", "width", "max_abs", "mae", "max_scaled", "min_cosine"
+        },
+        "invalid hidden-state evidence",
+    )
+    _require(
+        _positive_int(metrics["positions"])
+        and metrics["positions"] == positions
+        and _positive_int(metrics["width"]) and metrics["width"] == width,
+        "encoder shape disagrees with the artifact or sample",
+    )
+    _require(
+        all(_finite(metrics[k]) for k in ("max_abs", "mae", "max_scaled", "min_cosine"))
+        and 0 <= metrics["mae"] <= metrics["max_abs"] <= 1e-3
+        and 0 <= metrics["max_scaled"] <= 1
+        and 0.99999 <= metrics["min_cosine"] <= 1,
+        "encoder hidden-state metrics failed",
+    )
 
 
 def _component(raw: Any, kind: Any) -> dict[str, Any]:
@@ -183,9 +216,22 @@ def validate_report(package: AEGPackage, report: Any) -> dict[str, Any]:
     _require(report.get("status") == "passed", "recorded numerical quality rejection")
     _source(report.get("source"))
     _reference(report.get("reference"))
-    samples = _samples(report.get("samples"))
     if package.manifest is None:
         raise NumericalQualityError("AEG numerical quality gate: manifest is not loaded")
+    architecture = package.manifest.architecture
+    task = "seq2seq" if architecture.is_encoder_decoder else (
+        "encoder" if architecture.is_encoder else "causal"
+    )
+    # Legacy v1 decoder reports predate task metadata. Never let a report
+    # choose a different set of checks than the authenticated architecture.
+    _require(report["reference"].get("task", "causal") == task, "wrong HF reference task")
+    has_pooler = task == "encoder" and (
+        architecture.family not in {"electra_family", "deberta_family"}
+        and not architecture.encoder_without_pooler
+    )
+    if task == "encoder":
+        _require(report["reference"].get("pooler") is has_pooler, "wrong encoder pooler contract")
+    samples = _samples(report.get("samples"), encoder=task == "encoder")
     budget = package.manifest.optimization.quality_budget_ppl_increase
     _require(_finite(budget) and 0 <= budget <= 1, "invalid requested perplexity budget")
     for sample in samples.values():
@@ -217,6 +263,14 @@ def validate_report(package: AEGPackage, report: Any) -> dict[str, Any]:
         )
         for name, raw in rows.items():
             sample = samples[name]
+            if task == "encoder":
+                keys = {"hidden_states", "pooled"} if has_pooler else {"hidden_states"}
+                _require(isinstance(raw, dict) and set(raw) == keys, "missing encoder hidden-state output")
+                positions = sample["prompt_tokens"] + sample["label_tokens"]
+                _check_hidden(raw["hidden_states"], positions, architecture.hidden_size)
+                if has_pooler:
+                    _check_hidden(raw["pooled"], 1, architecture.hidden_size)
+                continue
             _require(
                 isinstance(raw, dict) and set(raw) == set(REQUIRED_CHECKS),
                 "required checks are missing",

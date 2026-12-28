@@ -213,7 +213,7 @@ def test_ablation_requires_its_original_oracle_and_candidate(tmp_path):
         save(path / "ids.json", {"ids": [1, 2]})
 
 
-def test_gpt_neo_operator_probe_checks_actual_block(tmp_path):
+def test_gpt_neo_operator_probe_checks_actual_block(tmp_path, monkeypatch):
     torch = pytest.importorskip("torch")
     hf = pytest.importorskip("transformers")
     pytest.importorskip("safetensors")
@@ -229,7 +229,9 @@ def test_gpt_neo_operator_probe_checks_actual_block(tmp_path):
         attention_types=[[["global", "local"], 1]],
     )
     config._attn_implementation = "eager"
-    model = hf.GPTNeoForCausalLM(config).eval()
+    with torch.random.fork_rng(devices=[]):
+        torch.manual_seed(42)
+        model = hf.GPTNeoForCausalLM(config).eval()
     model.save_pretrained(tmp_path)
     rows = inspect_blocks(tmp_path, list(range(8)), "cpu", torch.float32)
     assert [r["attention"] for r in rows] == ["global", "local"]
@@ -239,15 +241,29 @@ def test_gpt_neo_operator_probe_checks_actual_block(tmp_path):
         assert row["errors"]["attention"]["max_abs"] < 1e-5
     with pytest.raises(ValueError, match="entire stack"):
         inspect_blocks(tmp_path, list(range(8)), "cpu", torch.float32, 1, isolate_decode=True)
+    from benchmark.research_t4 import equivalence
+
+    # Audit the hash of the actual measured bytes, then compare *every*
+    # logit against a separate full-model execution. A digest cannot
+    # distinguish a last-bit BLAS rounding difference from a broken block.
+    captured = []
+    metrics = equivalence.metrics
+
+    def capture(reference, candidate, label):
+        captured.append(candidate.copy())
+        return metrics(reference, candidate, label)
+
+    monkeypatch.setattr(equivalence, "metrics", capture)
     observed = inspect_blocks(tmp_path, list(range(8)), "cpu", torch.float32, isolate_decode=True)
     with torch.inference_mode():
         cache = model(torch.arange(7)[None], use_cache=True).past_key_values
         logits = model(torch.tensor([[7]]), past_key_values=cache, use_cache=True).logits[0, 0]
     variants = observed["next_token"]
     assert set(variants) == {"source", "attention", "gelu", "both"}
-    assert (
-        variants["source"]["logits_sha256"] == hashlib.sha256(logits.numpy().tobytes()).hexdigest()
-    )
+    for variant, measured in zip(variants.values(), captured, strict=True):
+        assert variant["logits_sha256"] == hashlib.sha256(measured.tobytes()).hexdigest()
+    torch.testing.assert_close(torch.from_numpy(captured[0]), logits, rtol=0, atol=1e-6)
+    assert int(captured[0].argmax()) == int(logits.argmax())
     assert all(x["max_abs"] < 1e-5 for x in variants.values())
 
 

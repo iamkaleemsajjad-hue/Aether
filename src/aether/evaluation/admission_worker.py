@@ -11,7 +11,6 @@ from __future__ import annotations
 import importlib.metadata
 import json
 import os
-import re
 import sys
 import traceback
 from pathlib import Path
@@ -72,10 +71,12 @@ def tokenize_samples(
                 raise ValueError("quality probes require nonempty in-vocabulary integer token IDs")
         prefix, labels = ids["prompt_ids"], ids["continuation_ids"]
         positions = max(len(prefix) + len(labels), len(prefix) + greedy)
-        # Recurrent models have no positional-table limit. Bound the reference
-        # workload explicitly without inventing a source-model context length.
+        # Recurrent, ALiBi and relative-bias models may have no position
+        # table. Bound the work without declaring a model context length.
         if context is None and positions > 4096:
-            raise ValueError("recurrent reference probes are bounded to 4096 tokens")
+            raise ValueError(
+                "ALiBi, relative-bias and recurrent reference probes are bounded to 4096 tokens"
+            )
         if context is not None and positions > context:
             raise ValueError("fixed quality probe exceeds the source context; refusing truncation")
         total_positions += len(labels)
@@ -108,32 +109,84 @@ def _validate_neo_buffers(model: Any, entries: list[tuple[Path, str]]) -> set[st
     return verified
 
 
+def _checked_ssd_greedy(model: Any, prefix: list[int], count: int, vocab: int) -> list[int] | None:
+    """Check cached HF Mamba-2 proposals against a complete uncached causal pass.
+
+    HF 4.57.3 torch_forward pads each uncached pass to the SSD chunk size.
+    Repeating that work for every prefix is especially costly on a CPU.
+    Only use this schedule inside one chunk. Revert to separate prefixes on
+    disagreement, close decisions, or models without the required cache API.
+    The teacher-forced quality measurements always use the original forward.
+    """
+    import inspect
+
+    import torch
+
+    length = len(prefix) + count - 1
+    if (
+        count < 3
+        or length > getattr(model.config, "chunk_size", 0)
+        or length * vocab * 4 > 64 * 1024**2
+        or vocab < 2
+        or not {"cache_params", "cache_position"}
+        <= set(inspect.signature(model.forward).parameters)
+    ):
+        return None
+    generated: list[int] = []
+    cached = torch.empty((count, vocab), dtype=torch.float32)
+    cache = None
+    for step in range(count):
+        if step == 0:
+            result = model(torch.tensor([prefix]), use_cache=True)
+        else:
+            result = model(
+                torch.tensor([[generated[-1]]]),
+                use_cache=True,
+                cache_params=cache,
+                cache_position=torch.tensor([len(prefix) + step - 1]),
+            )
+        cache = getattr(result, "cache_params", None)
+        if cache is None:
+            return None
+        row = result.logits[0, -1]
+        if row.shape != (vocab,) or not torch.isfinite(row).all():
+            raise ValueError("invalid cached HF Mamba-2 logits")
+        cached[step].copy_(row)
+        generated.append(int(row.argmax()))
+        del result, row
+    del cache
+    history = torch.tensor([prefix + generated[:-1]])
+    replay = model(history, use_cache=False).logits[0, len(prefix) - 1 :]
+    if replay.shape != cached.shape or not torch.isfinite(replay).all():
+        raise ValueError("invalid uncached HF Mamba-2 replay")
+    if replay.argmax(dim=1).tolist() != generated:
+        return None
+    # Require the margin to dominate the measured cache error at every
+    # position. This is a fallback trigger, never an admission tolerance.
+    for actual, expected in zip(cached, replay):
+        top = expected.topk(2).values
+        error = float((expected - actual).abs().max())
+        if float(top[0] - top[1]) <= max(1e-4, 8 * error):
+            return None
+    return generated
+
+
 def _hf(job: dict[str, Any], work: Path) -> dict[str, Any]:
     import numpy as np
     import torch
-    from safetensors import safe_open
-    from transformers import AutoModelForCausalLM, AutoTokenizer
+    from transformers import AutoConfig, AutoTokenizer
 
-    from aether.compiler.stage1_ingestion.safetensors_loader import SafeTensorsLoader
+    from aether.evaluation.admission_sources import inspect_source, select_oracle
 
     torch.set_num_threads(1)
     source = job["source"]
-    # Inspect every stored dtype before HF can silently narrow an F64 source or
-    # reinterpret a pre-quantized checkpoint as an original FP32 oracle.
-    legacy_masks: list[tuple[Path, str]] = []
-    for shard in SafeTensorsLoader(source).discover_files():
-        with safe_open(shard, framework="numpy") as handle:
-            for name in sorted(handle.keys()):
-                dtype = handle.get_slice(name).get_dtype()
-                if re.fullmatch(r"transformer\.h\.\d+\.attn\.attention\.bias", name) and dtype in {"BOOL", "U8"}:
-                    legacy_masks.append((Path(shard), name))
-                elif re.fullmatch(r"transformer\.h\.\d+\.attn\.attention\.masked_bias", name) and dtype == "F32":
-                    legacy_masks.append((Path(shard), name))
-                elif dtype not in {"F32", "F16", "BF16"}:
-                    raise ValueError(
-                        f"HF quality reference requires floating source weights: {name}"
-                    )
-    loaded: object = AutoModelForCausalLM.from_pretrained(
+    config = AutoConfig.from_pretrained(source, local_files_only=True, trust_remote_code=False)
+    if getattr(config, "quantization_config", None) is not None:
+        raise ValueError("a pre-quantized source is not the original FP32 quality oracle")
+    names, verified, legacy_masks = inspect_source(source, config)
+    task, factory = select_oracle(config, names)
+    options = {"use_mamba_kernels": False} if config.model_type == "jamba" else {}
+    loaded: object = factory.from_pretrained(
         source,
         local_files_only=True,
         trust_remote_code=False,
@@ -141,14 +194,17 @@ def _hf(job: dict[str, Any], work: Path) -> dict[str, Any]:
         torch_dtype=torch.float32,
         attn_implementation="eager",
         output_loading_info=True,
+        **options,
     )
     if not isinstance(loaded, tuple) or len(loaded) != 2:
         raise ValueError("HF loader did not return model and loading evidence")
     model, loading = loaded
-    verified = _validate_neo_buffers(model, legacy_masks)
+    verified.update(_validate_neo_buffers(model, legacy_masks))
     if verified and isinstance(loading, dict) and isinstance(loading.get("unexpected_keys"), list):
         loading = dict(loading)
-        loading["unexpected_keys"] = [key for key in loading["unexpected_keys"] if key not in verified]
+        loading["unexpected_keys"] = [
+            key for key in loading["unexpected_keys"] if key not in verified
+        ]
     if not isinstance(loading, dict) or any(
         loading.get(key)
         for key in ("missing_keys", "unexpected_keys", "mismatched_keys", "error_msgs")
@@ -162,43 +218,146 @@ def _hf(job: dict[str, Any], work: Path) -> dict[str, Any]:
     tokenizer_factory: Callable[..., Any] = AutoTokenizer.from_pretrained
     tokenizer = tokenizer_factory(source, local_files_only=True, trust_remote_code=False)
     config = model.config
-    if getattr(config, "quantization_config", None) is not None:
-        raise ValueError("a pre-quantized source is not the original FP32 quality oracle")
     raw_context = getattr(config, "max_position_embeddings", None)
+    if raw_context is None and config.model_type == "mpt":
+        raw_context = config.max_seq_len
     context = int(raw_context or 0) if raw_context is not None else None
-    if context is None and getattr(config, "model_type", None) not in {"mamba", "mamba2"}:
+    if context is None and config.model_type not in {"mamba", "mamba2", "bloom", "t5"}:
         raise ValueError("HF quality reference requires an explicit source context bound")
     if context is not None and context <= 0:
         raise ValueError("HF quality reference requires an explicit source context bound")
     vocab = int(config.vocab_size)
-    samples = tokenize_samples(job["probes"], tokenizer, vocab, context, job["greedy_tokens"])
+    greedy = 0 if task == "encoder" else job["greedy_tokens"]
+    samples = tokenize_samples(job["probes"], tokenizer, vocab, context, greedy)
     result: dict[str, Any] = {"samples": samples, "tokens": {}, "arrays": {}}
+    checked_replays = []
+    has_pooler = False
     with torch.inference_mode():
         for index, sample in enumerate(samples):
             prefix, labels = sample["prompt_ids"], sample["continuation_ids"]
-            # Do not include the unlabelled final position in logit/PPL checks.
-            ids = torch.tensor([prefix + labels[:-1]], dtype=torch.long)
-            rows = model(ids, use_cache=False).logits[0, len(prefix) - 1 :].float().numpy()
-            if rows.shape != (len(labels), vocab) or not np.isfinite(rows).all():
-                raise ValueError("HF reference produced invalid fixed-label logits")
+            if task == "encoder":
+                ids = torch.tensor([prefix + labels], dtype=torch.long)
+                backbone = model.base_model(ids, return_dict=True)
+                rows = backbone.last_hidden_state[0].float().numpy()
+                if rows.shape != (ids.shape[1], config.hidden_size) or not np.isfinite(rows).all():
+                    raise ValueError("HF reference produced invalid encoder hidden states")
+                pooler = getattr(backbone, "pooler_output", None)
+                if pooler is not None:
+                    pooled = pooler.float().numpy()
+                    if pooled.shape != (1, config.hidden_size) or not np.isfinite(pooled).all():
+                        raise ValueError("HF reference produced an invalid pooled representation")
+                    rows = np.concatenate((rows, pooled))
+                    has_pooler = True
+                del backbone, pooler
+            else:
+
+                def forward(history: list[int]) -> Any:
+                    if task == "seq2seq":
+                        return model(
+                            torch.tensor([prefix]),
+                            decoder_input_ids=torch.tensor([history]),
+                            use_cache=False,
+                        ).logits[0]
+                    return model(torch.tensor([history]), use_cache=False).logits[0]
+
+                start = [config.decoder_start_token_id] if task == "seq2seq" else prefix
+                # Keep just the labeled rows alive across autoregressive calls.
+                # A slice alone pins every prompt position of the vocabulary.
+                rows = forward(start + labels[:-1])[len(start) - 1 :].float().numpy().copy()
+                if rows.shape != (len(labels), vocab) or not np.isfinite(rows).all():
+                    raise ValueError("HF reference produced invalid fixed-label logits")
+                tokens = None
+                if config.model_type == "mamba2":
+                    tokens = _checked_ssd_greedy(model, start, sample["greedy_tokens"], vocab)
+                if tokens is None:
+                    generated = list(start)
+                    for _ in range(sample["greedy_tokens"]):
+                        logits = forward(generated)[-1]
+                        if logits.shape != (vocab,) or not torch.isfinite(logits).all():
+                            raise ValueError("HF reference produced invalid greedy logits")
+                        generated.append(int(logits.argmax()))
+                        del logits
+                    tokens = generated[len(start) :]
+                else:
+                    checked_replays.append(sample["id"])
+                result["tokens"][sample["id"]] = tokens
             path = work / f"reference-{index}.npy"
             np.save(path, rows, allow_pickle=False)
             result["arrays"][sample["id"]] = compute_file_hash(path)
-            generated = list(prefix)
-            for _ in range(sample["greedy_tokens"]):
-                logits = model(torch.tensor([generated]), use_cache=False).logits[0, -1]
-                if logits.shape != (vocab,) or not torch.isfinite(logits).all():
-                    raise ValueError("HF reference produced invalid greedy logits")
-                generated.append(int(logits.argmax()))
-            result["tokens"][sample["id"]] = generated[len(prefix) :]
+            del rows
     result["reference"] = {
         "kind": "huggingface",
         "dtype": "float32",
-        "method": "original source; FP32 forward; full-prefix greedy; fixed-label NLL",
+        "task": task,
+        "model_class": type(model).__name__,
+        "verified_buffers": sorted(verified),
+        "method": (
+            "original source; FP32 backbone; all hidden states and trained pooler where present"
+            if task == "encoder"
+            else "original source; FP32 cached greedy with uncached causal replay or full-prefix fallback; fixed-label NLL"
+            if checked_replays
+            else "original source; FP32 forward; full-prefix greedy; fixed-label NLL"
+        ),
+        "checked_causal_replays": checked_replays,
         "versions": {key: importlib.metadata.version(key) for key in ("torch", "transformers")},
         "evidence_sha256": canonical_hash(result),
     }
+    if task == "encoder":
+        result["reference"]["pooler"] = has_pooler
     return result
+
+
+def _hidden_errors(source: Any, candidate: Any) -> dict[str, Any]:
+    """Compare the entire sequence, including low-magnitude components."""
+    import numpy as np
+
+    from aether.core.quality_gate import HIDDEN_ATOL, HIDDEN_RTOL
+
+    if source.ndim != 2 or source.shape != candidate.shape or source.dtype != candidate.dtype:
+        raise ValueError("hidden state precision or shape mismatch")
+    ref, observed = source.astype(np.float64), candidate.astype(np.float64)
+    if not np.isfinite(ref).all() or not np.isfinite(observed).all():
+        raise ValueError("nonfinite encoder state")
+    delta = np.abs(ref - observed)
+    norm = np.linalg.norm(ref, axis=1) * np.linalg.norm(observed, axis=1)
+    cosine = np.divide(
+        (ref * observed).sum(axis=1),
+        norm,
+        out=(ref == observed).all(axis=1).astype(np.float64),
+        where=norm > 0,
+    )
+    return {
+        "positions": source.shape[0],
+        "width": source.shape[1],
+        "max_abs": float(delta.max()),
+        "mae": float(delta.mean()),
+        "max_scaled": float((delta / (HIDDEN_ATOL + HIDDEN_RTOL * np.abs(ref))).max()),
+        "min_cosine": float(np.clip(cosine.min(), -1, 1)),
+    }
+
+
+def _greedy(engine: Any, task: str, prefix: list[int], count: int, vocab: int) -> list[int]:
+    import numpy as np
+
+    if task == "seq2seq":
+        result = engine.generate(np.asarray(prefix), max_tokens=count, temperature=0.0)
+        if len(result) != count or not all(0 <= token < vocab for token in result):
+            raise ValueError("candidate produced invalid seq2seq tokens")
+        return list(map(int, result))
+    generated = []
+    pending, cache = prefix, None
+    for _ in range(count):
+        if hasattr(engine, "forward_step"):
+            logits, cache = engine.forward_step(pending, cache)
+        else:
+            rows, cache = engine.forward(np.asarray(pending, dtype=np.int64), cache)
+            logits = rows[-1]
+        values = np.asarray(logits)
+        if values.shape != (vocab,) or not np.isfinite(values).all():
+            raise ValueError("candidate produced invalid greedy logits")
+        pending = [int(values.argmax())]
+        generated.extend(pending)
+    return generated
 
 
 def _candidate(job: dict[str, Any], work: Path) -> dict[str, Any]:
@@ -224,22 +383,36 @@ def _candidate(job: dict[str, Any], work: Path) -> dict[str, Any]:
         import torch
 
         from aether.runtime.cpu_engine import CPUExecutionEngine
+        from aether.runtime.encoder_engine import EncoderExecutionEngine
+        from aether.runtime.hybrid_engine import HybridExecutionEngine
         from aether.runtime.mamba2_engine import Mamba2ExecutionEngine
         from aether.runtime.mamba_engine import MambaExecutionEngine
-        from aether.runtime.torch_engine import TorchAEGEngine
-        from aether.runtime.torch_state_engine import TorchMamba2AEGEngine, TorchMambaAEGEngine
+        from aether.runtime.rwkv_engine import RWKVExecutionEngine
+        from aether.runtime.seq2seq_engine import Seq2SeqExecutionEngine
+        from aether.runtime.torch_engine import TorchAEGEngine, TorchHybridAEGEngine
+        from aether.runtime.torch_state_engine import (
+            TorchMamba2AEGEngine,
+            TorchMambaAEGEngine,
+            TorchRWKVAEGEngine,
+        )
+        from aether.runtime.torch_transformer_engine import (
+            TorchEncoderAEGEngine,
+            TorchSeq2SeqAEGEngine,
+        )
 
         torch.set_num_threads(1)
-        if isinstance(engine, CPUExecutionEngine):
-            engine = TorchAEGEngine(engine, "cpu")
-        elif isinstance(engine, Mamba2ExecutionEngine):
-            engine = TorchMamba2AEGEngine(engine, "cpu")
-        elif isinstance(engine, MambaExecutionEngine):
-            engine = TorchMambaAEGEngine(engine, "cpu")
-        else:
-            raise ValueError(
-                "HF numerical admission of this specialized torch executor is not implemented"
-            )
+        adapters: dict[type, Any] = {
+            CPUExecutionEngine: TorchAEGEngine,
+            MambaExecutionEngine: TorchMambaAEGEngine,
+            Mamba2ExecutionEngine: TorchMamba2AEGEngine,
+            EncoderExecutionEngine: TorchEncoderAEGEngine,
+            Seq2SeqExecutionEngine: TorchSeq2SeqAEGEngine,
+            RWKVExecutionEngine: TorchRWKVAEGEngine,
+            HybridExecutionEngine: TorchHybridAEGEngine,
+        }
+        if type(engine) not in adapters:
+            raise ValueError("HF admission requires a matching portable Torch executor")
+        engine = adapters[type(engine)](engine, "cpu")
     elif job["executor"] != "cpu":
         raise ValueError("unknown quality executor")
     reference = json.loads((work / "hf-result.json").read_text(encoding="utf-8"))
@@ -261,19 +434,39 @@ def _candidate(job: dict[str, Any], work: Path) -> dict[str, Any]:
         if compute_file_hash(path) != reference["arrays"][sample["id"]]:
             raise ValueError("reference logit evidence changed before comparison")
         original = np.load(path, allow_pickle=False)
-        rows, _ = engine.forward_step(prefix + labels[:-1], None, return_all_logits=True)
-        actual = np.asarray(rows)[len(prefix) - 1 :].copy()
-        if actual.shape != original.shape:
-            raise ValueError("candidate fixed-label shape disagrees with original HF")
-        generated = []
-        pending, cache = prefix, None
-        for _ in range(sample["greedy_tokens"]):
-            logits, cache = engine.forward_step(pending, cache)
-            values = np.asarray(logits)
-            if values.shape != (original.shape[-1],) or not np.isfinite(values).all():
-                raise ValueError("candidate produced invalid greedy logits")
-            pending = [int(values.argmax())]
-            generated.extend(pending)
+        task = reference["reference"]["task"]
+        if task == "encoder":
+            inputs = prefix + labels
+            hidden = np.asarray(engine.encode(inputs))
+            if hidden.shape != (1, len(inputs), original.shape[1]) or not np.isfinite(hidden).all():
+                raise ValueError("candidate produced invalid encoder hidden states")
+            has_pooler = reference["reference"]["pooler"]
+            if original.shape[0] != len(inputs) + int(has_pooler):
+                raise ValueError("invalid reference encoder row count")
+            evidence = {"hidden_states": _hidden_errors(original[: len(inputs)], hidden[0])}
+            if has_pooler:
+                evidence["pooled"] = _hidden_errors(
+                    original[-1:], np.asarray(engine.pooled(inputs))
+                )
+            measurements[sample["id"]] = evidence
+            continue
+        if task == "seq2seq":
+            decoder = [0] + labels[:-1]
+            if job["executor"] == "torch_cpu":
+                with torch.inference_mode():
+                    encoded = engine._encode(torch.tensor(prefix))
+                    actual = engine._decode(torch.tensor(decoder), encoded).float().cpu().numpy()
+            else:
+                actual = engine.decode(np.asarray(decoder), engine.encode(np.asarray(prefix)))
+        elif task == "causal":
+            rows, _ = engine.forward(np.asarray(prefix + labels[:-1], dtype=np.int64))
+            actual = np.asarray(rows)[len(prefix) - 1 :].copy()
+            del rows, _
+        else:
+            raise ValueError("unknown HF reference task")
+        if actual.shape != original.shape or not np.isfinite(actual).all():
+            raise ValueError("candidate fixed-label logits disagree in shape or are nonfinite")
+        generated = _greedy(engine, task, prefix, sample["greedy_tokens"], original.shape[-1])
         positions = np.arange(len(labels))
         original_nll = -_log_probs(original.astype(np.float64))[positions, labels]
         actual_nll = -_log_probs(actual.astype(np.float64))[positions, labels]

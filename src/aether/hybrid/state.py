@@ -752,7 +752,6 @@ class MambaSSM:
         Returns:
             (output, new_state): output (batch, d_inner), updated MambaState.
         """
-        batch = x.shape[0]
         # Softplus on dt (ensures positive)
         if dt_softplus:
             dt = np.logaddexp(0.0, dt.astype(np.float64)).astype(np.float32)
@@ -760,7 +759,6 @@ class MambaSSM:
         # ZOH discretization: A_bar = exp(dt × A)
         # A is (d_inner, d_state), dt is (batch, d_inner)
         dtA = dt[:, :, np.newaxis] * A[np.newaxis, :, :]  # (batch, d_inner, d_state)
-        A_bar = np.exp(dtA)                                 # (batch, d_inner, d_state)
 
         # B_bar = dt × B: (batch, d_inner, d_state)
         B_bar = dt[:, :, np.newaxis] * B[:, np.newaxis, :]
@@ -772,7 +770,18 @@ class MambaSSM:
         h_prev = state.h   # (batch, d_state, d_inner) — stored transposed
         # Align dimensions: h_prev transposed to (batch, d_inner, d_state)
         h_prev_t = h_prev.transpose(0, 2, 1)
-        h_new_t = A_bar * h_prev_t + B_bar * x_exp  # (batch, d_inner, d_state)
+        # dtA and B_bar are owned products. Neither aliases a checkpoint
+        # tensor nor the incoming state, which may belong to another branch.
+        # Preserve the two multiplies followed by add (no fused rounding).
+        if (dtA.dtype == B_bar.dtype == x.dtype == h_prev_t.dtype == np.float32
+                and dtA.shape == B_bar.shape == h_prev_t.shape):
+            np.exp(dtA, out=dtA)
+            np.multiply(dtA, h_prev_t, out=dtA)
+            np.multiply(B_bar, x_exp, out=B_bar)
+            np.add(dtA, B_bar, out=dtA)
+            h_new_t = dtA
+        else:
+            h_new_t = np.exp(dtA) * h_prev_t + B_bar * x_exp
 
         # Output: y = C × h + D × x
         y = np.einsum("bds,bs->bd", h_new_t, C) + D[np.newaxis, :] * x  # (batch, d_inner)
@@ -783,7 +792,7 @@ class MambaSSM:
             last_x=x.copy(),
             step=state.step + 1,
         )
-        return y.astype(np.float32), new_state
+        return y.astype(np.float32, copy=False), new_state
 
 
 class RWKV7:

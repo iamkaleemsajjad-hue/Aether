@@ -15,6 +15,39 @@ if TYPE_CHECKING:
     from numpy.typing import NDArray
 
 
+def test_prefill_bias_reuses_only_owned_products(monkeypatch: pytest.MonkeyPatch) -> None:
+    rng = np.random.default_rng(1024)
+    x = rng.standard_normal((49, 32), dtype=np.float32)
+    original = x.copy()
+    weight = rng.standard_normal((32, 32), dtype=np.float32)
+    bias = rng.standard_normal((32,), dtype=np.float32)
+    engine = CPUExecutionEngine(_weights(), num_heads=4, num_kv_heads=2)
+    kernels = get_native_kernels()
+    engine.kernels = kernels
+    products = []
+    implementation = kernels.sgemm
+
+    def capture(a, b):
+        products.append(implementation(a, b))
+        return products[-1]
+
+    monkeypatch.setattr(kernels, "sgemm", capture)
+    projected = engine._linear(x, weight, bias=bias)
+    assert projected is products[0]
+    np.testing.assert_array_equal(projected, (original @ weight.T) + bias)
+    np.testing.assert_array_equal(x, original)
+    with pytest.raises(ValueError, match="bias"):
+        engine._linear(x, weight, bias=bias[:1])
+
+    class Borrowed(NativeCPUKernels):
+        def sgemm(self, a, b, force_native=False):
+            return a
+
+    engine.kernels = object.__new__(Borrowed)
+    np.testing.assert_array_equal(engine._linear(x, np.eye(32), bias=bias), original + bias)
+    np.testing.assert_array_equal(x, original)
+
+
 def _weights() -> ModelWeights:
     rng = np.random.default_rng(2510)
     width, intermediate, vocab = 32, 64, 41

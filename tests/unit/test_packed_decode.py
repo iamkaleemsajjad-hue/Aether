@@ -33,6 +33,52 @@ def _unexpected(*args):
     pytest.fail("unsupported projection reached the native kernel")
 
 
+def test_binary16_storage_is_exact_or_refused(torch):
+    """Do not round weights or overlook an invalid final coefficient."""
+    generator = torch.Generator().manual_seed(134)
+    w = torch.randn(1024, 512, generator=generator).half().float()
+    w[0, 0] = -0.0
+    assert pd._pack_exact(w, torch) is None
+    packed = pd._pack_exact(w, torch, half=True)
+    assert torch.equal(packed.float().view(torch.int32), w.view(torch.int32))
+    for invalid in (0.1, float("inf"), float("nan"), 1e-10):
+        w[-1, -1] = invalid
+        assert pd._pack_exact(w, torch, half=True) is None
+
+
+def test_half_kernel_does_not_load_without_f16c(monkeypatch):
+    """AVX2 alone cannot enable a half conversion instruction."""
+    from aether.backends import capabilities
+    from aether.kernels.native_cpu import NativeCPUKernels
+
+    monkeypatch.setattr(capabilities, "cpu_runtime_features", lambda: {"avx2": True, "fma3": True})
+    monkeypatch.setattr(NativeCPUKernels, "ensure_compiled", _unexpected)
+    assert NativeCPUKernels()._packed_half_gemv() is None
+    assert NativeCPUKernels()._packed_half_gemv(column_major=True) is None
+
+
+def test_binary16_reduction_matches_local_torch_when_qualified(torch, native):
+    """Probe the actual F16C build or verify that the reference is retained."""
+    from aether.kernels.native_cpu import get_native_kernels
+
+    kernel = get_native_kernels()._packed_half_gemv()
+    if kernel is None:
+        pytest.skip("native F16C kernel unavailable")
+    generator = torch.Generator().manual_seed(25)
+    w = torch.randn((512, 512), generator=generator).half().float()
+    plan = pd.PackedDecode(torch, *native, half_kernel=kernel)
+    encoded = plan.qualify(w, generator)
+    if encoded is w:
+        assert plan.mismatches == 1 and plan.packed == 0
+    else:
+        assert encoded.dtype == torch.float16 and plan.half_matrices == 1
+        with torch.inference_mode():
+            for n in (1, 3):
+                x = torch.randn((n, 512), generator=generator)
+                reference = torch.nn.functional.linear(x, w)
+                assert torch.equal(plan.project(x, encoded), reference)
+
+
 def test_storage_is_lossless_even_in_last_chunk(torch):
     """Reject a single nonrepresentable coefficient anywhere in a matrix."""
     weight = _exact_weight(torch, 1024)

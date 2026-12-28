@@ -1,0 +1,53 @@
+         23575 function calls in 0.473 seconds
+
+   Ordered by: internal time
+   List reduced from 77 to 45 due to restriction <45>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+      864    0.247    0.000    0.248    0.000 native_cpu.py:1975(sgemm)
+       24    0.119    0.005    0.120    0.005 native_projection.py:51(project)
+      198    0.017    0.000    0.018    0.000 cpu_engine.py:64(_erf)
+       24    0.012    0.000    0.470    0.020 cpu_engine.py:1661(forward)
+      312    0.012    0.000    0.015    0.000 normalization.py:8(layer_norm)
+      864    0.011    0.000    0.261    0.000 cpu_engine.py:1075(_linear)
+      126    0.010    0.000    0.013    0.000 native_cpu.py:2105(flash_attn)
+      288    0.008    0.000    0.008    0.000 cpu_engine.py:737(_apply_rope)
+      144    0.006    0.000    0.024    0.000 cpu_engine.py:89(_erf_gelu)
+      672    0.004    0.000    0.004    0.000 {method 'reduce' of 'numpy.ufunc' objects}
+       18    0.003    0.000    0.007    0.000 cpu_engine.py:1478(_attention_block)
+      144    0.003    0.000    0.003    0.000 cpu_engine.py:419(append)
+       18    0.003    0.000    0.003    0.000 native_cpu.py:1959(softmax)
+     2103    0.002    0.000    0.002    0.000 {method 'reshape' of 'numpy.ndarray' objects}
+     1086    0.002    0.000    0.002    0.000 {method 'astype' of 'numpy.ndarray' objects}
+      312    0.001    0.000    0.017    0.000 cpu_engine.py:1206(_norm)
+      540    0.001    0.000    0.001    0.000 {method 'from_buffer' of '_ctypes.PyCSimpleType' objects}
+      540    0.001    0.000    0.003    0.000 native_cpu.py:1438(from_param)
+     2421    0.001    0.000    0.001    0.000 {built-in method numpy.ascontiguousarray}
+       24    0.001    0.000    0.001    0.000 {method 'argmax' of 'numpy.ndarray' objects}
+     3069    0.001    0.000    0.001    0.000 {built-in method numpy.asarray}
+      144    0.001    0.000    0.025    0.000 cpu_engine.py:1275(_ffn_activation)
+       27    0.001    0.000    0.473    0.018 cpu_engine.py:2293(generate_iter)
+        3    0.001    0.000    0.473    0.158 trained_cpu.py:166(generate)
+     2736    0.000    0.000    0.000    0.000 {built-in method builtins.isinstance}
+      144    0.000    0.000    0.025    0.000 cpu_engine.py:1291(_gelu)
+      312    0.000    0.000    0.000    0.000 cpu_engine.py:1222(_norm_weight)
+      288    0.000    0.000    0.000    0.000 cpu_engine.py:1241(_scale_residual)
+     1731    0.000    0.000    0.000    0.000 {built-in method builtins.len}
+       24    0.000    0.000    0.120    0.005 cpu_engine.py:1248(_vocabulary)
+      144    0.000    0.000    0.000    0.000 cpu_engine.py:409(layer_view)
+      144    0.000    0.000    0.000    0.000 cpu_engine.py:973(_compress_semantic_kv)
+       78    0.000    0.000    0.000    0.000 {built-in method numpy.empty}
+      624    0.000    0.000    0.000    0.000 {method 'lower' of 'str' objects}
+      540    0.000    0.000    0.000    0.000 {built-in method _ctypes.byref}
+       24    0.000    0.000    0.000    0.000 _asarray.py:27(require)
+       24    0.000    0.000    0.000    0.000 cpu_engine.py:1258(_finalize_logits)
+       45    0.000    0.000    0.000    0.000 {built-in method numpy.array}
+      144    0.000    0.000    0.000    0.000 cpu_engine.py:781(_layer_uses_rope)
+       24    0.000    0.000    0.001    0.000 native_cpu.py:2225(argmax)
+       72    0.000    0.000    0.000    0.000 _internal.py:250(__init__)
+       18    0.000    0.000    0.007    0.000 cpu_engine.py:1425(_attention)
+      129    0.000    0.000    0.000    0.000 {built-in method builtins.min}
+      192    0.000    0.000    0.000    0.000 {built-in method builtins.getattr}
+      450    0.000    0.000    0.000    0.000 multiarray.py:85(empty_like)
+
+

@@ -42,6 +42,70 @@ def _engine(
     )
 
 
+def test_single_query_uses_absolute_positions_for_compacted_and_future_keys() -> None:
+    engine = _engine()
+    query = np.zeros((1, 2, 4), np.float32)
+    keys = np.zeros((4, 1, 4), np.float32)
+    values = np.broadcast_to(np.array([2, 4, 8, 16], np.float32)[:, None, None], (4, 1, 4)).copy()
+    before = values.copy()
+    for past, window, expected in [(10, None, 7.5), (9, None, 22 / 3), (9, 3, 9), (10, 1, 8)]:
+        result = engine._attention(
+            query, keys, values, past, key_positions=np.array([8, 0, 10, 9]),
+            query_positions=np.array([past]), window_size=window,
+        )
+        np.testing.assert_allclose(result, expected, atol=1e-6)
+        np.testing.assert_array_equal(values, before)
+
+
+def test_mha_decode_packs_whole_heads_and_preserves_local_visibility(monkeypatch) -> None:
+    engine = _engine()
+    engine.num_heads = engine.num_kv_heads = 9
+    engine.head_dim = 8
+    rng = np.random.default_rng(453)
+    q = rng.standard_normal((1, 9, 8), dtype=np.float32)
+    keys = rng.standard_normal((257, 9, 8), dtype=np.float32)
+    values = rng.standard_normal(keys.shape, dtype=np.float32)
+    keys.flags.writeable = values.flags.writeable = False
+    positions = np.arange(257) * 2
+    positions[-2:] = positions[-2:][::-1]
+    args = (q, keys, values, 256, positions, positions[-1:], 129)
+    expected = engine._attention(*args)
+    # Force two heads per pack and a final one-head tail.
+    monkeypatch.setattr(engine, "_KEY_PACK_BYTES", 2 * 257 * 8 * 4)
+    original = engine._mha_decode_scores
+    seen = []
+
+    def checked(query, k):
+        scores = original(query, k)
+        contiguous = np.ascontiguousarray(k.transpose(1, 2, 0))
+        np.testing.assert_array_equal(scores, query.transpose(1, 0, 2) @ contiguous)
+        seen.append(k.shape)
+        return scores
+
+    monkeypatch.setattr(engine, "_mha_decode_scores", checked)
+    np.testing.assert_array_equal(engine._attention(*args), expected)
+    assert seen == [keys.shape]
+    engine.reuse_prefill_buffers = False
+    np.testing.assert_array_equal(engine._attention(*args), expected)
+    assert seen == [keys.shape]
+
+
+def test_mha_key_transpose_preserves_every_score_at_block_boundaries() -> None:
+    # The score contraction needs the packing policy, no model or native compiler.
+    engine = object.__new__(CPUExecutionEngine)
+    rng = np.random.default_rng(277)
+    # At 513 positions the last position block and the last head group
+    # both have one entry. The 13-head case uses the ordinary copy.
+    for total, heads in ((512, 16), (513, 16), (1024, 8), (1025, 8), (1025, 13)):
+        q = rng.standard_normal((1, heads, 64), dtype=np.float32)
+        keys = rng.standard_normal((total, heads, 64), dtype=np.float32)
+        keys.flags.writeable = False
+        packed = np.ascontiguousarray(keys.transpose(1, 2, 0))
+        expected = q.transpose(1, 0, 2) @ packed
+        actual = engine._mha_decode_scores(q, keys)
+        np.testing.assert_array_equal(actual.view(np.uint32), expected.view(np.uint32))
+
+
 def test_sparse_plan_builds_per_head_causal_masks_and_changes_attention() -> None:
     plan = {
         "version": "sparse_attention/1.0",

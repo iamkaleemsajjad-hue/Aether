@@ -34,6 +34,23 @@ def _source(path: Path, config: dict[str, Any], special: dict[str, Any]) -> None
     (path / "special_tokens_map.json").write_text(json.dumps(special), encoding="utf-8")
 
 
+def test_request_owns_padding_and_truncation(tmp_path: Path) -> None:
+    from tokenizers import Tokenizer
+
+    path = tmp_path / "source"
+    _source(path, {"pad_token": "world", "eos_token": "world"}, {})
+    file = path / "tokenizer.json"
+    tokenizer = Tokenizer.from_file(str(file))
+    tokenizer.enable_padding(length=128, pad_token="world", pad_id=3)
+    tokenizer.enable_truncation(max_length=2)
+    tokenizer.save(str(file))
+    packaged = PackagedTokenizer(file)
+    assert packaged("hello world hello")["input_ids"].tolist() == [[2, 3, 2]]
+    batch = packaged(["hello world hello", "hello"], padding=True, truncation=True, max_length=2)
+    assert batch["input_ids"].tolist() == [[2, 3], [2, 3]]
+    assert batch["attention_mask"].tolist() == [[1, 1], [1, 0]]
+
+
 def _framework_free(path: Path, monkeypatch: pytest.MonkeyPatch) -> PackagedTokenizer:
     original = builtins.__import__
 

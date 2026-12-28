@@ -1,0 +1,53 @@
+         1213 function calls in 0.078 seconds
+
+   Ordered by: internal time
+   List reduced from 90 to 45 due to restriction <45>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+       75    0.064    0.001    0.064    0.001 {built-in method torch._C._nn.linear}
+       18    0.002    0.000    0.002    0.000 {built-in method torch._C._nn.gelu}
+       18    0.002    0.000    0.002    0.000 {built-in method torch._C._nn.scaled_dot_product_attention}
+        3    0.002    0.001    0.076    0.025 torch_engine.py:1849(_forward_device)
+       39    0.002    0.000    0.002    0.000 {built-in method torch.layer_norm}
+       18    0.001    0.000    0.002    0.000 torch_engine.py:1413(_rope)
+       36    0.001    0.000    0.001    0.000 {built-in method torch.cat}
+        3    0.001    0.000    0.001    0.000 {built-in method torch.argmax}
+       36    0.000    0.000    0.001    0.000 torch_engine.py:1764(_append_kv)
+       72    0.000    0.000    0.000    0.000 {method 'transpose' of 'torch._C.TensorBase' objects}
+       18    0.000    0.000    0.001    0.000 torch_engine.py:1455(_rotate)
+       63    0.000    0.000    0.000    0.000 {method 'reshape' of 'torch._C.TensorBase' objects}
+       39    0.000    0.000    0.002    0.000 functional.py:2880(layer_norm)
+       36    0.000    0.000    0.000    0.000 {method 'copy_' of 'torch._C.TensorBase' objects}
+       36    0.000    0.000    0.000    0.000 {method 'split_with_sizes' of 'torch._C.TensorBase' objects}
+       18    0.000    0.000    0.002    0.000 torch_engine.py:1551(_attention)
+        9    0.000    0.000    0.000    0.000 {built-in method torch.as_tensor}
+       39    0.000    0.000    0.002    0.000 torch_engine.py:1120(_norm)
+       18    0.000    0.000    0.000    0.000 {method 'chunk' of 'torch._C.TensorBase' objects}
+       36    0.000    0.000    0.000    0.000 {built-in method torch.empty}
+        3    0.000    0.000    0.078    0.026 torch_engine.py:3145(generate_batch)
+        3    0.000    0.000    0.000    0.000 torch_engine.py:189(_cache_last_logits)
+        3    0.000    0.000    0.000    0.000 {method 'index_select' of 'torch._C.TensorBase' objects}
+        6    0.000    0.000    0.000    0.000 {method 'reduce' of 'numpy.ufunc' objects}
+        3    0.000    0.000    0.000    0.000 batch.py:201(pack_left_padded)
+        3    0.000    0.000    0.078    0.026 trained_cpu.py:124(generate)
+        3    0.000    0.000    0.026    0.009 torch_engine.py:2179(_project_logits)
+        3    0.000    0.000    0.000    0.000 numeric.py:274(full)
+        3    0.000    0.000    0.000    0.000 torch_engine.py:1803(_position_views)
+        6    0.000    0.000    0.000    0.000 {built-in method numpy.asarray}
+       18    0.000    0.000    0.002    0.000 torch_engine.py:1485(_gelu)
+       75    0.000    0.000    0.000    0.000 {built-in method builtins.max}
+        3    0.000    0.000    0.000    0.000 torch_engine.py:1107(_key_positions)
+       39    0.000    0.000    0.000    0.000 __init__.py:41(__get__)
+        3    0.000    0.000    0.000    0.000 grad_mode.py:287(__exit__)
+        3    0.000    0.000    0.000    0.000 torch_engine.py:3050(_new_batched_cache)
+        3    0.000    0.000    0.000    0.000 batch.py:166(normalize_sequences)
+        3    0.000    0.000    0.000    0.000 grad_mode.py:283(__enter__)
+       12    0.000    0.000    0.000    0.000 {method 'unsqueeze' of 'torch._C.TensorBase' objects}
+       18    0.000    0.000    0.002    0.000 torch_engine.py:1469(_activation)
+        3    0.000    0.000    0.000    0.000 {built-in method torch.zeros}
+        3    0.000    0.000    0.026    0.009 torch_engine.py:1389(_linear)
+        3    0.000    0.000    0.000    0.000 torch_engine.py:1062(_rope_slice)
+       39    0.000    0.000    0.000    0.000 {built-in method torch._C._get_cudnn_enabled}
+        3    0.000    0.000    0.000    0.000 {method 'expand' of 'torch._C.TensorBase' objects}
+
+

@@ -1,0 +1,2471 @@
+{
+  "measure-a": {
+    "git": "e603f50c6379f77fa5e92605a9031f0ca104824b",
+    "runtime_sha256": "d18d01339cae8f9a5ba80f1f97dac59064a3d59fa97f7711d3729c5ed350dd28",
+    "runner_sha256": "57c9892917ac85145b25380f909eacc60d89e7dd1eb4ff0111e6f2f60547209a",
+    "host": "Windows-10-10.0.26300-SP0",
+    "python": "3.10.11",
+    "source": "<checkout>\\build\\newstudy\\pythia\\a39f36b100fe8a5377810d56c3f4789b9c53ac42",
+    "artifact": "<checkout>\\build\\newstudy\\strict-pythia\\gpt_neox\\model.aeg",
+    "binding": {
+      "source": "sha256:8608c872b145a8099fac604530b53bac0b37eb8fab9a80d553a4d16d03fb964a",
+      "manifest": "7e9c2613fd42405cf15b2097d12a5ef573d046378b9b7884c7ce03df4a239add"
+    },
+    "llama": {
+      "architecture": "gptneox",
+      "vocab": 50304,
+      "tensor_count": 76,
+      "verified_tensors": 76,
+      "verified_elements": 70426624,
+      "buffers": [
+        "gpt_neox.layers.0.attention.bias",
+        "gpt_neox.layers.0.attention.masked_bias",
+        "gpt_neox.layers.0.attention.rotary_emb.inv_freq",
+        "gpt_neox.layers.1.attention.bias",
+        "gpt_neox.layers.1.attention.masked_bias",
+        "gpt_neox.layers.1.attention.rotary_emb.inv_freq",
+        "gpt_neox.layers.2.attention.bias",
+        "gpt_neox.layers.2.attention.masked_bias",
+        "gpt_neox.layers.2.attention.rotary_emb.inv_freq",
+        "gpt_neox.layers.3.attention.bias",
+        "gpt_neox.layers.3.attention.masked_bias",
+        "gpt_neox.layers.3.attention.rotary_emb.inv_freq",
+        "gpt_neox.layers.4.attention.bias",
+        "gpt_neox.layers.4.attention.masked_bias",
+        "gpt_neox.layers.4.attention.rotary_emb.inv_freq",
+        "gpt_neox.layers.5.attention.bias",
+        "gpt_neox.layers.5.attention.masked_bias",
+        "gpt_neox.layers.5.attention.rotary_emb.inv_freq"
+      ],
+      "revision": "96585a55b40f7262bffabb0093e13ed3de24f4e7",
+      "source": "sha256:8608c872b145a8099fac604530b53bac0b37eb8fab9a80d553a4d16d03fb964a",
+      "seconds": 25.563000000009197,
+      "bytes": 283479648,
+      "gguf_sha256": "bceb6ffa1a2361c42e4d8c900b62b4d180dfad5e712474a1fb5b194a2c94dc4a",
+      "tokenizer_sha256": "c24618a1b3e6a38167beff1c72cffd126c3a66254347304b50547d12c5f25624",
+      "bridge": "<checkout>\\build\\llama-study\\bin\\aether_llama.dll",
+      "model": "<checkout>\\build\\llama-study\\verified\\model.gguf",
+      "bridge_sha256": "175b57ca87c6e4a3391110c9f1087c6873e6ba82504085896bbaab7fe9aa280c",
+      "libraries": {
+        "ggml-base.dll": "65b83c8dbac700f8783e72c4776627e083cd76e0bfeb23218a20c3283e39ee54",
+        "ggml-cpu-alderlake.dll": "bc3ffd1e2ebcc927d30cdb57bf16da9bd2e31646febd2111a960c26309905f11",
+        "ggml-cpu-cannonlake.dll": "bc1f09246e8bc828bf67707d68666ea89985a5e8669eae3159ceb39204695a04",
+        "ggml-cpu-cascadelake.dll": "27110f1d9293d420922806221708cd26eeca4f712f14c0b72edd2781edffbc77",
+        "ggml-cpu-cooperlake.dll": "ab7774db4d16ba313049b9dbd5db2304764f30bb2dbcfa93151f39dfad4515ad",
+        "ggml-cpu-haswell.dll": "edbfabf6adac5ee066dcdf761e184967dc198175606eb0580923726b72669d6c",
+        "ggml-cpu-icelake.dll": "c02dfdcb8344ee93a3bc112ca4b5ec7d688c627d6e7898485226f4f5c133229e",
+        "ggml-cpu-ivybridge.dll": "57dae4b76d5ca9a8c780b57bd39adf8865b82a34d446441d9eb437481bf6d58a",
+        "ggml-cpu-piledriver.dll": "4e62895ed6a9c58d97859da1e1b202207b292bd8c2bfacd25a576158aadfd738",
+        "ggml-cpu-sandybridge.dll": "e34c588d491761bd275c3a5b02f2d3d67f37dcf858d1329b8bc3eb5919562eb0",
+        "ggml-cpu-sapphirerapids.dll": "1ecd1acfbaba1bfbd739910f3cef03dbd3b6195e924139ee762b7e690644dd89",
+        "ggml-cpu-skylakex.dll": "aacacabc394f0ba04d897ae5331ce35da5f60616c92cd19b79beb2bcfd2de521",
+        "ggml-cpu-sse42.dll": "53807f746ccaa7b2ae48b1263171268e7f77e7440d527fb2315b13e017ce23b3",
+        "ggml-cpu-x64.dll": "ab05ceaa40f8dbe78c363a2b1500a3598484d2c43e6600000b08d9ba684ee866",
+        "ggml-cpu-zen4.dll": "3d98bc65a04a276b84231e0ed940e45f90ce45efaea80db11807f719a11328cc",
+        "ggml-rpc.dll": "20c88c363c9a717beff6f17af9d855f22be9c9662b85a3bdcec7ccbb91ed6102",
+        "ggml.dll": "9e1ced54495e55c308368e4dc0e04da322b72460e6c5e86e4ad1e482a5c5efd8",
+        "llama-batched-bench-impl.dll": "9aadb3f5c55610e7ebe28677b21b6ad9e7e45f59753d622da7717181c3bfd6af",
+        "llama-bench-impl.dll": "2adb3f72a65455e2cd33d830d28f0092067b539de017f0d0605aa1f661d27b3e",
+        "llama-cli-impl.dll": "e786526fb53a3cf0e4b0998cc1884efc8da5b385157415793b73333adfb6fc9c",
+        "llama-common.dll": "8efd86caacb7b02f0de393d5e06ca3b300fc26a14605c4f803aed8e4c13eee56",
+        "llama-completion-impl.dll": "ad6ed6874e5d62437e77e0f861c6fbdae75fa34068265f2135734d7a65916678",
+        "llama-fit-params-impl.dll": "a7180b39b884089677acd0f07c1726cd69e3b48f1583947aaaf423871d154639",
+        "llama-perplexity-impl.dll": "2b2c49b86f5585db298e30bec1da297d0c3bc83a57dc94ff171e2a2d1d3876eb",
+        "llama-quantize-impl.dll": "75929d917e4572e79b296124390a66d3941efbd2aed153fd1fea5b8f2f118565",
+        "llama-server-impl.dll": "b4ccdf8d62cce89bf7567e86d3676e17a411223f2fc90257dfec215eda57ec67",
+        "llama.dll": "c94ce9d354259f8bc94dda53b5dfe1325cae79ef3194d99b84b4ae1916c3d96e"
+      }
+    },
+    "graphs": {
+      "root": "<checkout>\\build\\universal-inference\\graph",
+      "aeg_manifest": "7e9c2613fd42405cf15b2097d12a5ef573d046378b9b7884c7ce03df4a239add",
+      "files": {
+        "contract.json": "00acfa0b600ca363876c9882da9c04d95ed4ed9e62c55db60cb963f5cd0d2470",
+        "prefill.onnx": "6c264e22741c1f086d6463f2725214a8458799849ebe49a0e1d299113d9a78d4",
+        "decode.onnx": "b5e8d1d8465612beda17db3879b783e237b1f51a13142d21b58646621c23f524",
+        "weights.data": "6db01ece79ab9cfd3364003acd3ae5e3ecebf9300f7f425cf9aa1a464cce027f"
+      },
+      "seconds": 3.0935504999943078,
+      "rss": 74592256,
+      "peak_rss": 356683776
+    },
+    "versions": {
+      "torch": "2.9.1+cpu",
+      "transformers": "4.57.3",
+      "numpy": "1.26.4"
+    },
+    "prompt": [
+      2374,
+      247,
+      2590,
+      1388,
+      13,
+      253,
+      8467,
+      4620,
+      4797,
+      281,
+      271,
+      19969,
+      6306,
+      327,
+      253,
+      3216,
+      15,
+      329,
+      1429,
+      2819,
+      598,
+      387,
+      253,
+      16173,
+      1537,
+      1642,
+      2139,
+      253,
+      23993,
+      2544,
+      3295,
+      347
+    ],
+    "labels": [
+      352,
+      11999,
+      949,
+      253,
+      10825,
+      15,
+      380,
+      8813
+    ],
+    "order": [
+      "transformers",
+      "inductor",
+      "torch_cpu",
+      "openvino",
+      "onnxruntime",
+      "torch_packed",
+      "manual",
+      "native",
+      "llama_cpp"
+    ],
+    "threads": 2,
+    "rounds": 10,
+    "seed": 1234,
+    "reverse": false,
+    "inductor_cache_specified": true,
+    "decode_calibration_env": "1",
+    "batch": 1,
+    "dtype": "float32",
+    "affinity": [
+      0,
+      2
+    ],
+    "engines": {
+      "transformers": {
+        "backend": {
+          "generation": "transformers",
+          "cache": "model default, fresh per request",
+          "precision": "float32",
+          "device": "cpu",
+          "model": "GPTNeoXForCausalLM",
+          "resolved_attention": "sdpa",
+          "last_only": true,
+          "explicit_positions": true,
+          "weight_bytes": 281706496
+        },
+        "returncode": 0
+      },
+      "inductor": {
+        "backend": {
+          "generation": "inductor",
+          "cache": "static 40, reset to empty per request",
+          "precision": "float32",
+          "device": "cpu",
+          "model": "GPTNeoXForCausalLM",
+          "resolved_attention": "sdpa",
+          "last_only": true,
+          "explicit_positions": true,
+          "weight_bytes": 281706496
+        },
+        "warm_graphs": {
+          "backend": "inductor",
+          "dynamic": false,
+          "fullgraph": true,
+          "mode": "default",
+          "scope": "decode",
+          "static_capacity": 40,
+          "recompile_limit": 32,
+          "graphs": 1,
+          "breaks": 0,
+          "calls": 338
+        },
+        "timed_graphs": {
+          "backend": "inductor",
+          "dynamic": false,
+          "fullgraph": true,
+          "mode": "default",
+          "scope": "decode",
+          "static_capacity": 40,
+          "recompile_limit": 32,
+          "graphs": 1,
+          "breaks": 0,
+          "calls": 338
+        },
+        "returncode": 0
+      },
+      "torch_cpu": {
+        "backend": {
+          "native_kernels": false,
+          "executor": "TorchAEGEngine"
+        },
+        "returncode": 0
+      },
+      "openvino": {
+        "backend": {
+          "provider": "openvino",
+          "version": "2025.4.0-20398-7a975177ff4-releases/2025/4",
+          "device": "CPU",
+          "precision": "float32",
+          "graph": "7638eee81169da3addb6228373527a09c8628d2266798aa0291381d8feaae6f8"
+        },
+        "returncode": 0
+      },
+      "onnxruntime": {
+        "backend": {
+          "provider": "onnxruntime",
+          "version": "1.23.2",
+          "device": "CPU",
+          "precision": "float32",
+          "graph": "7638eee81169da3addb6228373527a09c8628d2266798aa0291381d8feaae6f8"
+        },
+        "returncode": 0
+      },
+      "torch_packed": {
+        "backend": {
+          "executor": "TorchAEGEngine",
+          "packed": {
+            "kernel": "aether_packed_half_gemv_f32",
+            "packer": "torch",
+            "storage": "lossless_float16",
+            "binary16_matrices": 1,
+            "compute": "float32",
+            "threads": 2,
+            "packed_matrices": 1,
+            "weight_bytes_saved": 103022592,
+            "embedding_bytes_saved": 51511296,
+            "prefill_workspace_bytes": 0,
+            "probe_mismatches": 0,
+            "gemv_calls": 106,
+            "expanded_calls": 0
+          }
+        },
+        "returncode": 0
+      },
+      "manual": {
+        "backend": {
+          "generation": "manual",
+          "cache": "model default, fresh per request",
+          "precision": "float32",
+          "device": "cpu",
+          "model": "GPTNeoXForCausalLM",
+          "resolved_attention": "sdpa",
+          "last_only": true,
+          "explicit_positions": true,
+          "weight_bytes": 281706496
+        },
+        "returncode": 0
+      },
+      "native": {
+        "backend": {
+          "native_kernels": true,
+          "executor": "CPUExecutionEngine"
+        },
+        "returncode": 0
+      },
+      "llama_cpp": {
+        "backend": {
+          "executor": "llama.cpp",
+          "device": "cpu",
+          "threads": 2,
+          "weights": "F32",
+          "kv": "F32",
+          "gpu_layers": 0,
+          "flash_attention": false,
+          "context": 256,
+          "n_batch": 40,
+          "n_ubatch": 40,
+          "vocab": 50304,
+          "revision": "96585a55b40f7262bffabb0093e13ed3de24f4e7",
+          "gguf_sha256": "bceb6ffa1a2361c42e4d8c900b62b4d180dfad5e712474a1fb5b194a2c94dc4a"
+        },
+        "returncode": 0
+      }
+    }
+  },
+  "paired-a": {
+    "git": "e603f50c6379f77fa5e92605a9031f0ca104824b",
+    "runtime_sha256": "3469048f969b5c45b0521ca2f5a0f71dde3e5cb3fe6325755b86de589ffede5e",
+    "benchmark_sha256": "e37915ab2e0b7746e11748d099b0bc69d33cee19fdc6d6b0b5f43054229146d6",
+    "runner_sha256": "f86191e2af0bff0d06ab7e41ee46232aaa2d0c3abf5510a8da0dcb90767b7db4",
+    "host": "Windows-10-10.0.26300-SP0",
+    "python": "3.10.11",
+    "source": "<checkout>\\build\\newstudy\\pythia\\a39f36b100fe8a5377810d56c3f4789b9c53ac42",
+    "artifact": "<checkout>\\build\\newstudy\\strict-pythia\\gpt_neox\\model.aeg",
+    "binding": {
+      "source": "sha256:8608c872b145a8099fac604530b53bac0b37eb8fab9a80d553a4d16d03fb964a",
+      "manifest": "7e9c2613fd42405cf15b2097d12a5ef573d046378b9b7884c7ce03df4a239add"
+    },
+    "llama": {
+      "architecture": "gptneox",
+      "vocab": 50304,
+      "tensor_count": 76,
+      "verified_tensors": 76,
+      "verified_elements": 70426624,
+      "buffers": [
+        "gpt_neox.layers.0.attention.bias",
+        "gpt_neox.layers.0.attention.masked_bias",
+        "gpt_neox.layers.0.attention.rotary_emb.inv_freq",
+        "gpt_neox.layers.1.attention.bias",
+        "gpt_neox.layers.1.attention.masked_bias",
+        "gpt_neox.layers.1.attention.rotary_emb.inv_freq",
+        "gpt_neox.layers.2.attention.bias",
+        "gpt_neox.layers.2.attention.masked_bias",
+        "gpt_neox.layers.2.attention.rotary_emb.inv_freq",
+        "gpt_neox.layers.3.attention.bias",
+        "gpt_neox.layers.3.attention.masked_bias",
+        "gpt_neox.layers.3.attention.rotary_emb.inv_freq",
+        "gpt_neox.layers.4.attention.bias",
+        "gpt_neox.layers.4.attention.masked_bias",
+        "gpt_neox.layers.4.attention.rotary_emb.inv_freq",
+        "gpt_neox.layers.5.attention.bias",
+        "gpt_neox.layers.5.attention.masked_bias",
+        "gpt_neox.layers.5.attention.rotary_emb.inv_freq"
+      ],
+      "revision": "96585a55b40f7262bffabb0093e13ed3de24f4e7",
+      "source": "sha256:8608c872b145a8099fac604530b53bac0b37eb8fab9a80d553a4d16d03fb964a",
+      "seconds": 25.563000000009197,
+      "bytes": 283479648,
+      "gguf_sha256": "bceb6ffa1a2361c42e4d8c900b62b4d180dfad5e712474a1fb5b194a2c94dc4a",
+      "tokenizer_sha256": "c24618a1b3e6a38167beff1c72cffd126c3a66254347304b50547d12c5f25624",
+      "bridge": "<checkout>\\build\\llama-study\\bin\\aether_llama.dll",
+      "model": "<checkout>\\build\\llama-study\\verified\\model.gguf",
+      "bridge_sha256": "175b57ca87c6e4a3391110c9f1087c6873e6ba82504085896bbaab7fe9aa280c",
+      "libraries": {
+        "ggml-base.dll": "65b83c8dbac700f8783e72c4776627e083cd76e0bfeb23218a20c3283e39ee54",
+        "ggml-cpu-alderlake.dll": "bc3ffd1e2ebcc927d30cdb57bf16da9bd2e31646febd2111a960c26309905f11",
+        "ggml-cpu-cannonlake.dll": "bc1f09246e8bc828bf67707d68666ea89985a5e8669eae3159ceb39204695a04",
+        "ggml-cpu-cascadelake.dll": "27110f1d9293d420922806221708cd26eeca4f712f14c0b72edd2781edffbc77",
+        "ggml-cpu-cooperlake.dll": "ab7774db4d16ba313049b9dbd5db2304764f30bb2dbcfa93151f39dfad4515ad",
+        "ggml-cpu-haswell.dll": "edbfabf6adac5ee066dcdf761e184967dc198175606eb0580923726b72669d6c",
+        "ggml-cpu-icelake.dll": "c02dfdcb8344ee93a3bc112ca4b5ec7d688c627d6e7898485226f4f5c133229e",
+        "ggml-cpu-ivybridge.dll": "57dae4b76d5ca9a8c780b57bd39adf8865b82a34d446441d9eb437481bf6d58a",
+        "ggml-cpu-piledriver.dll": "4e62895ed6a9c58d97859da1e1b202207b292bd8c2bfacd25a576158aadfd738",
+        "ggml-cpu-sandybridge.dll": "e34c588d491761bd275c3a5b02f2d3d67f37dcf858d1329b8bc3eb5919562eb0",
+        "ggml-cpu-sapphirerapids.dll": "1ecd1acfbaba1bfbd739910f3cef03dbd3b6195e924139ee762b7e690644dd89",
+        "ggml-cpu-skylakex.dll": "aacacabc394f0ba04d897ae5331ce35da5f60616c92cd19b79beb2bcfd2de521",
+        "ggml-cpu-sse42.dll": "53807f746ccaa7b2ae48b1263171268e7f77e7440d527fb2315b13e017ce23b3",
+        "ggml-cpu-x64.dll": "ab05ceaa40f8dbe78c363a2b1500a3598484d2c43e6600000b08d9ba684ee866",
+        "ggml-cpu-zen4.dll": "3d98bc65a04a276b84231e0ed940e45f90ce45efaea80db11807f719a11328cc",
+        "ggml-rpc.dll": "20c88c363c9a717beff6f17af9d855f22be9c9662b85a3bdcec7ccbb91ed6102",
+        "ggml.dll": "9e1ced54495e55c308368e4dc0e04da322b72460e6c5e86e4ad1e482a5c5efd8",
+        "llama-batched-bench-impl.dll": "9aadb3f5c55610e7ebe28677b21b6ad9e7e45f59753d622da7717181c3bfd6af",
+        "llama-bench-impl.dll": "2adb3f72a65455e2cd33d830d28f0092067b539de017f0d0605aa1f661d27b3e",
+        "llama-cli-impl.dll": "e786526fb53a3cf0e4b0998cc1884efc8da5b385157415793b73333adfb6fc9c",
+        "llama-common.dll": "8efd86caacb7b02f0de393d5e06ca3b300fc26a14605c4f803aed8e4c13eee56",
+        "llama-completion-impl.dll": "ad6ed6874e5d62437e77e0f861c6fbdae75fa34068265f2135734d7a65916678",
+        "llama-fit-params-impl.dll": "a7180b39b884089677acd0f07c1726cd69e3b48f1583947aaaf423871d154639",
+        "llama-perplexity-impl.dll": "2b2c49b86f5585db298e30bec1da297d0c3bc83a57dc94ff171e2a2d1d3876eb",
+        "llama-quantize-impl.dll": "75929d917e4572e79b296124390a66d3941efbd2aed153fd1fea5b8f2f118565",
+        "llama-server-impl.dll": "b4ccdf8d62cce89bf7567e86d3676e17a411223f2fc90257dfec215eda57ec67",
+        "llama.dll": "c94ce9d354259f8bc94dda53b5dfe1325cae79ef3194d99b84b4ae1916c3d96e"
+      }
+    },
+    "graphs": {
+      "aeg_manifest": "7e9c2613fd42405cf15b2097d12a5ef573d046378b9b7884c7ce03df4a239add",
+      "files": {
+        "contract.json": "00acfa0b600ca363876c9882da9c04d95ed4ed9e62c55db60cb963f5cd0d2470",
+        "prefill.onnx": "6c264e22741c1f086d6463f2725214a8458799849ebe49a0e1d299113d9a78d4",
+        "decode.onnx": "b5e8d1d8465612beda17db3879b783e237b1f51a13142d21b58646621c23f524",
+        "weights.data": "6db01ece79ab9cfd3364003acd3ae5e3ecebf9300f7f425cf9aa1a464cce027f"
+      },
+      "seconds": 3.0935504999943078,
+      "rss": 74592256,
+      "peak_rss": 356683776,
+      "root": "<checkout>\\build\\universal-inference\\graph"
+    },
+    "versions": {
+      "torch": "2.9.1+cpu",
+      "transformers": "4.57.3",
+      "numpy": "1.26.4"
+    },
+    "prompt": [
+      2374,
+      247,
+      2590,
+      1388,
+      13,
+      253,
+      8467,
+      4620,
+      4797,
+      281,
+      271,
+      19969,
+      6306,
+      327,
+      253,
+      3216,
+      15,
+      329,
+      1429,
+      2819,
+      598,
+      387,
+      253,
+      16173,
+      1537,
+      1642,
+      2139,
+      253,
+      23993,
+      2544,
+      3295,
+      347
+    ],
+    "labels": [
+      352,
+      11999,
+      949,
+      253,
+      10825,
+      15,
+      380,
+      8813
+    ],
+    "order": [
+      "torch_cpu",
+      "llama_cpp",
+      "inductor",
+      "openvino",
+      "torch_packed",
+      "onnxruntime",
+      "transformers",
+      "manual",
+      "native",
+      "native_packed"
+    ],
+    "threads": 2,
+    "rounds": 10,
+    "seed": 1234,
+    "reverse": false,
+    "inductor_cache_specified": true,
+    "decode_calibration_env": "1",
+    "batch": 1,
+    "dtype": "float32",
+    "affinity": [
+      0,
+      2
+    ],
+    "engines": {
+      "torch_cpu": {
+        "backend": {
+          "native_kernels": false,
+          "executor": "TorchAEGEngine"
+        },
+        "returncode": 0
+      },
+      "llama_cpp": {
+        "backend": {
+          "executor": "llama.cpp",
+          "device": "cpu",
+          "threads": 2,
+          "weights": "F32",
+          "kv": "F32",
+          "gpu_layers": 0,
+          "flash_attention": false,
+          "context": 256,
+          "n_batch": 40,
+          "n_ubatch": 40,
+          "vocab": 50304,
+          "revision": "96585a55b40f7262bffabb0093e13ed3de24f4e7",
+          "gguf_sha256": "bceb6ffa1a2361c42e4d8c900b62b4d180dfad5e712474a1fb5b194a2c94dc4a"
+        },
+        "returncode": 0
+      },
+      "inductor": {
+        "backend": {
+          "generation": "inductor",
+          "cache": "static 40, reset to empty per request",
+          "precision": "float32",
+          "device": "cpu",
+          "model": "GPTNeoXForCausalLM",
+          "resolved_attention": "sdpa",
+          "last_only": true,
+          "explicit_positions": true,
+          "weight_bytes": 281706496
+        },
+        "warm_graphs": {
+          "backend": "inductor",
+          "dynamic": false,
+          "fullgraph": true,
+          "mode": "default",
+          "scope": "decode",
+          "static_capacity": 40,
+          "recompile_limit": 32,
+          "graphs": 1,
+          "breaks": 0,
+          "calls": 338
+        },
+        "timed_graphs": {
+          "backend": "inductor",
+          "dynamic": false,
+          "fullgraph": true,
+          "mode": "default",
+          "scope": "decode",
+          "static_capacity": 40,
+          "recompile_limit": 32,
+          "graphs": 1,
+          "breaks": 0,
+          "calls": 338
+        },
+        "returncode": 0
+      },
+      "openvino": {
+        "backend": {
+          "provider": "openvino",
+          "version": "2025.4.0-20398-7a975177ff4-releases/2025/4",
+          "device": "CPU",
+          "precision": "float32",
+          "graph": "7638eee81169da3addb6228373527a09c8628d2266798aa0291381d8feaae6f8"
+        },
+        "returncode": 0
+      },
+      "torch_packed": {
+        "backend": {
+          "executor": "TorchAEGEngine",
+          "packed": {
+            "kernel": "aether_packed_half_gemv_f32",
+            "packer": "torch",
+            "storage": "lossless_float16",
+            "binary16_matrices": 1,
+            "compute": "float32",
+            "threads": 2,
+            "packed_matrices": 1,
+            "weight_bytes_saved": 103022592,
+            "embedding_bytes_saved": 51511296,
+            "prefill_workspace_bytes": 0,
+            "probe_mismatches": 0,
+            "gemv_calls": 106,
+            "expanded_calls": 0
+          }
+        },
+        "returncode": 0
+      },
+      "onnxruntime": {
+        "backend": {
+          "provider": "onnxruntime",
+          "version": "1.23.2",
+          "device": "CPU",
+          "precision": "float32",
+          "graph": "7638eee81169da3addb6228373527a09c8628d2266798aa0291381d8feaae6f8"
+        },
+        "returncode": 0
+      },
+      "transformers": {
+        "backend": {
+          "generation": "transformers",
+          "cache": "model default, fresh per request",
+          "precision": "float32",
+          "device": "cpu",
+          "model": "GPTNeoXForCausalLM",
+          "resolved_attention": "sdpa",
+          "last_only": true,
+          "explicit_positions": true,
+          "weight_bytes": 281706496
+        },
+        "returncode": 0
+      },
+      "manual": {
+        "backend": {
+          "generation": "manual",
+          "cache": "model default, fresh per request",
+          "precision": "float32",
+          "device": "cpu",
+          "model": "GPTNeoXForCausalLM",
+          "resolved_attention": "sdpa",
+          "last_only": true,
+          "explicit_positions": true,
+          "weight_bytes": 281706496
+        },
+        "returncode": 0
+      },
+      "native": {
+        "backend": {
+          "native_kernels": true,
+          "executor": "CPUExecutionEngine"
+        },
+        "returncode": 0
+      },
+      "native_packed": {
+        "backend": {
+          "native_kernels": true,
+          "executor": "CPUExecutionEngine",
+          "packed": {
+            "kernel": "aether_column_half_gemv_f32",
+            "compute": "float32",
+            "weight_bytes_saved": 103022592,
+            "gemv_calls": 106,
+            "blas_probe_ms": 11.115300003439188,
+            "column_probe_ms": 5.721850000554696
+          }
+        },
+        "returncode": 0
+      }
+    }
+  },
+  "paired-b": {
+    "git": "e603f50c6379f77fa5e92605a9031f0ca104824b",
+    "runtime_sha256": "3469048f969b5c45b0521ca2f5a0f71dde3e5cb3fe6325755b86de589ffede5e",
+    "benchmark_sha256": "e37915ab2e0b7746e11748d099b0bc69d33cee19fdc6d6b0b5f43054229146d6",
+    "runner_sha256": "f86191e2af0bff0d06ab7e41ee46232aaa2d0c3abf5510a8da0dcb90767b7db4",
+    "host": "Windows-10-10.0.26300-SP0",
+    "python": "3.10.11",
+    "source": "<checkout>\\build\\newstudy\\pythia\\a39f36b100fe8a5377810d56c3f4789b9c53ac42",
+    "artifact": "<checkout>\\build\\newstudy\\strict-pythia\\gpt_neox\\model.aeg",
+    "binding": {
+      "source": "sha256:8608c872b145a8099fac604530b53bac0b37eb8fab9a80d553a4d16d03fb964a",
+      "manifest": "7e9c2613fd42405cf15b2097d12a5ef573d046378b9b7884c7ce03df4a239add"
+    },
+    "llama": {
+      "architecture": "gptneox",
+      "vocab": 50304,
+      "tensor_count": 76,
+      "verified_tensors": 76,
+      "verified_elements": 70426624,
+      "buffers": [
+        "gpt_neox.layers.0.attention.bias",
+        "gpt_neox.layers.0.attention.masked_bias",
+        "gpt_neox.layers.0.attention.rotary_emb.inv_freq",
+        "gpt_neox.layers.1.attention.bias",
+        "gpt_neox.layers.1.attention.masked_bias",
+        "gpt_neox.layers.1.attention.rotary_emb.inv_freq",
+        "gpt_neox.layers.2.attention.bias",
+        "gpt_neox.layers.2.attention.masked_bias",
+        "gpt_neox.layers.2.attention.rotary_emb.inv_freq",
+        "gpt_neox.layers.3.attention.bias",
+        "gpt_neox.layers.3.attention.masked_bias",
+        "gpt_neox.layers.3.attention.rotary_emb.inv_freq",
+        "gpt_neox.layers.4.attention.bias",
+        "gpt_neox.layers.4.attention.masked_bias",
+        "gpt_neox.layers.4.attention.rotary_emb.inv_freq",
+        "gpt_neox.layers.5.attention.bias",
+        "gpt_neox.layers.5.attention.masked_bias",
+        "gpt_neox.layers.5.attention.rotary_emb.inv_freq"
+      ],
+      "revision": "96585a55b40f7262bffabb0093e13ed3de24f4e7",
+      "source": "sha256:8608c872b145a8099fac604530b53bac0b37eb8fab9a80d553a4d16d03fb964a",
+      "seconds": 25.563000000009197,
+      "bytes": 283479648,
+      "gguf_sha256": "bceb6ffa1a2361c42e4d8c900b62b4d180dfad5e712474a1fb5b194a2c94dc4a",
+      "tokenizer_sha256": "c24618a1b3e6a38167beff1c72cffd126c3a66254347304b50547d12c5f25624",
+      "bridge": "<checkout>\\build\\llama-study\\bin\\aether_llama.dll",
+      "model": "<checkout>\\build\\llama-study\\verified\\model.gguf",
+      "bridge_sha256": "175b57ca87c6e4a3391110c9f1087c6873e6ba82504085896bbaab7fe9aa280c",
+      "libraries": {
+        "ggml-base.dll": "65b83c8dbac700f8783e72c4776627e083cd76e0bfeb23218a20c3283e39ee54",
+        "ggml-cpu-alderlake.dll": "bc3ffd1e2ebcc927d30cdb57bf16da9bd2e31646febd2111a960c26309905f11",
+        "ggml-cpu-cannonlake.dll": "bc1f09246e8bc828bf67707d68666ea89985a5e8669eae3159ceb39204695a04",
+        "ggml-cpu-cascadelake.dll": "27110f1d9293d420922806221708cd26eeca4f712f14c0b72edd2781edffbc77",
+        "ggml-cpu-cooperlake.dll": "ab7774db4d16ba313049b9dbd5db2304764f30bb2dbcfa93151f39dfad4515ad",
+        "ggml-cpu-haswell.dll": "edbfabf6adac5ee066dcdf761e184967dc198175606eb0580923726b72669d6c",
+        "ggml-cpu-icelake.dll": "c02dfdcb8344ee93a3bc112ca4b5ec7d688c627d6e7898485226f4f5c133229e",
+        "ggml-cpu-ivybridge.dll": "57dae4b76d5ca9a8c780b57bd39adf8865b82a34d446441d9eb437481bf6d58a",
+        "ggml-cpu-piledriver.dll": "4e62895ed6a9c58d97859da1e1b202207b292bd8c2bfacd25a576158aadfd738",
+        "ggml-cpu-sandybridge.dll": "e34c588d491761bd275c3a5b02f2d3d67f37dcf858d1329b8bc3eb5919562eb0",
+        "ggml-cpu-sapphirerapids.dll": "1ecd1acfbaba1bfbd739910f3cef03dbd3b6195e924139ee762b7e690644dd89",
+        "ggml-cpu-skylakex.dll": "aacacabc394f0ba04d897ae5331ce35da5f60616c92cd19b79beb2bcfd2de521",
+        "ggml-cpu-sse42.dll": "53807f746ccaa7b2ae48b1263171268e7f77e7440d527fb2315b13e017ce23b3",
+        "ggml-cpu-x64.dll": "ab05ceaa40f8dbe78c363a2b1500a3598484d2c43e6600000b08d9ba684ee866",
+        "ggml-cpu-zen4.dll": "3d98bc65a04a276b84231e0ed940e45f90ce45efaea80db11807f719a11328cc",
+        "ggml-rpc.dll": "20c88c363c9a717beff6f17af9d855f22be9c9662b85a3bdcec7ccbb91ed6102",
+        "ggml.dll": "9e1ced54495e55c308368e4dc0e04da322b72460e6c5e86e4ad1e482a5c5efd8",
+        "llama-batched-bench-impl.dll": "9aadb3f5c55610e7ebe28677b21b6ad9e7e45f59753d622da7717181c3bfd6af",
+        "llama-bench-impl.dll": "2adb3f72a65455e2cd33d830d28f0092067b539de017f0d0605aa1f661d27b3e",
+        "llama-cli-impl.dll": "e786526fb53a3cf0e4b0998cc1884efc8da5b385157415793b73333adfb6fc9c",
+        "llama-common.dll": "8efd86caacb7b02f0de393d5e06ca3b300fc26a14605c4f803aed8e4c13eee56",
+        "llama-completion-impl.dll": "ad6ed6874e5d62437e77e0f861c6fbdae75fa34068265f2135734d7a65916678",
+        "llama-fit-params-impl.dll": "a7180b39b884089677acd0f07c1726cd69e3b48f1583947aaaf423871d154639",
+        "llama-perplexity-impl.dll": "2b2c49b86f5585db298e30bec1da297d0c3bc83a57dc94ff171e2a2d1d3876eb",
+        "llama-quantize-impl.dll": "75929d917e4572e79b296124390a66d3941efbd2aed153fd1fea5b8f2f118565",
+        "llama-server-impl.dll": "b4ccdf8d62cce89bf7567e86d3676e17a411223f2fc90257dfec215eda57ec67",
+        "llama.dll": "c94ce9d354259f8bc94dda53b5dfe1325cae79ef3194d99b84b4ae1916c3d96e"
+      }
+    },
+    "graphs": {
+      "aeg_manifest": "7e9c2613fd42405cf15b2097d12a5ef573d046378b9b7884c7ce03df4a239add",
+      "files": {
+        "contract.json": "00acfa0b600ca363876c9882da9c04d95ed4ed9e62c55db60cb963f5cd0d2470",
+        "prefill.onnx": "6c264e22741c1f086d6463f2725214a8458799849ebe49a0e1d299113d9a78d4",
+        "decode.onnx": "b5e8d1d8465612beda17db3879b783e237b1f51a13142d21b58646621c23f524",
+        "weights.data": "6db01ece79ab9cfd3364003acd3ae5e3ecebf9300f7f425cf9aa1a464cce027f"
+      },
+      "seconds": 3.0935504999943078,
+      "rss": 74592256,
+      "peak_rss": 356683776,
+      "root": "<checkout>\\build\\universal-inference\\graph"
+    },
+    "versions": {
+      "torch": "2.9.1+cpu",
+      "transformers": "4.57.3",
+      "numpy": "1.26.4"
+    },
+    "prompt": [
+      2374,
+      247,
+      2590,
+      1388,
+      13,
+      253,
+      8467,
+      4620,
+      4797,
+      281,
+      271,
+      19969,
+      6306,
+      327,
+      253,
+      3216,
+      15,
+      329,
+      1429,
+      2819,
+      598,
+      387,
+      253,
+      16173,
+      1537,
+      1642,
+      2139,
+      253,
+      23993,
+      2544,
+      3295,
+      347
+    ],
+    "labels": [
+      352,
+      11999,
+      949,
+      253,
+      10825,
+      15,
+      380,
+      8813
+    ],
+    "order": [
+      "native_packed",
+      "native",
+      "manual",
+      "transformers",
+      "onnxruntime",
+      "torch_packed",
+      "openvino",
+      "inductor",
+      "llama_cpp",
+      "torch_cpu"
+    ],
+    "threads": 2,
+    "rounds": 10,
+    "seed": 1234,
+    "reverse": true,
+    "inductor_cache_specified": true,
+    "decode_calibration_env": "1",
+    "batch": 1,
+    "dtype": "float32",
+    "affinity": [
+      0,
+      2
+    ],
+    "engines": {
+      "native_packed": {
+        "backend": {
+          "native_kernels": true,
+          "executor": "CPUExecutionEngine",
+          "packed": {
+            "kernel": "aether_column_half_gemv_f32",
+            "compute": "float32",
+            "weight_bytes_saved": 103022592,
+            "gemv_calls": 106,
+            "blas_probe_ms": 8.232799998950213,
+            "column_probe_ms": 5.491300020366907
+          }
+        },
+        "returncode": 0
+      },
+      "native": {
+        "backend": {
+          "native_kernels": true,
+          "executor": "CPUExecutionEngine"
+        },
+        "returncode": 0
+      },
+      "manual": {
+        "backend": {
+          "generation": "manual",
+          "cache": "model default, fresh per request",
+          "precision": "float32",
+          "device": "cpu",
+          "model": "GPTNeoXForCausalLM",
+          "resolved_attention": "sdpa",
+          "last_only": true,
+          "explicit_positions": true,
+          "weight_bytes": 281706496
+        },
+        "returncode": 0
+      },
+      "transformers": {
+        "backend": {
+          "generation": "transformers",
+          "cache": "model default, fresh per request",
+          "precision": "float32",
+          "device": "cpu",
+          "model": "GPTNeoXForCausalLM",
+          "resolved_attention": "sdpa",
+          "last_only": true,
+          "explicit_positions": true,
+          "weight_bytes": 281706496
+        },
+        "returncode": 0
+      },
+      "onnxruntime": {
+        "backend": {
+          "provider": "onnxruntime",
+          "version": "1.23.2",
+          "device": "CPU",
+          "precision": "float32",
+          "graph": "7638eee81169da3addb6228373527a09c8628d2266798aa0291381d8feaae6f8"
+        },
+        "returncode": 0
+      },
+      "torch_packed": {
+        "backend": {
+          "executor": "TorchAEGEngine",
+          "packed": {
+            "kernel": "aether_packed_half_gemv_f32",
+            "packer": "torch",
+            "storage": "lossless_float16",
+            "binary16_matrices": 1,
+            "compute": "float32",
+            "threads": 2,
+            "packed_matrices": 1,
+            "weight_bytes_saved": 103022592,
+            "embedding_bytes_saved": 51511296,
+            "prefill_workspace_bytes": 0,
+            "probe_mismatches": 0,
+            "gemv_calls": 106,
+            "expanded_calls": 0
+          }
+        },
+        "returncode": 0
+      },
+      "openvino": {
+        "backend": {
+          "provider": "openvino",
+          "version": "2025.4.0-20398-7a975177ff4-releases/2025/4",
+          "device": "CPU",
+          "precision": "float32",
+          "graph": "7638eee81169da3addb6228373527a09c8628d2266798aa0291381d8feaae6f8"
+        },
+        "returncode": 0
+      },
+      "inductor": {
+        "backend": {
+          "generation": "inductor",
+          "cache": "static 40, reset to empty per request",
+          "precision": "float32",
+          "device": "cpu",
+          "model": "GPTNeoXForCausalLM",
+          "resolved_attention": "sdpa",
+          "last_only": true,
+          "explicit_positions": true,
+          "weight_bytes": 281706496
+        },
+        "warm_graphs": {
+          "backend": "inductor",
+          "dynamic": false,
+          "fullgraph": true,
+          "mode": "default",
+          "scope": "decode",
+          "static_capacity": 40,
+          "recompile_limit": 32,
+          "graphs": 1,
+          "breaks": 0,
+          "calls": 338
+        },
+        "timed_graphs": {
+          "backend": "inductor",
+          "dynamic": false,
+          "fullgraph": true,
+          "mode": "default",
+          "scope": "decode",
+          "static_capacity": 40,
+          "recompile_limit": 32,
+          "graphs": 1,
+          "breaks": 0,
+          "calls": 338
+        },
+        "returncode": 0
+      },
+      "llama_cpp": {
+        "backend": {
+          "executor": "llama.cpp",
+          "device": "cpu",
+          "threads": 2,
+          "weights": "F32",
+          "kv": "F32",
+          "gpu_layers": 0,
+          "flash_attention": false,
+          "context": 256,
+          "n_batch": 40,
+          "n_ubatch": 40,
+          "vocab": 50304,
+          "revision": "96585a55b40f7262bffabb0093e13ed3de24f4e7",
+          "gguf_sha256": "bceb6ffa1a2361c42e4d8c900b62b4d180dfad5e712474a1fb5b194a2c94dc4a"
+        },
+        "returncode": 0
+      },
+      "torch_cpu": {
+        "backend": {
+          "native_kernels": false,
+          "executor": "TorchAEGEngine"
+        },
+        "returncode": 0
+      }
+    }
+  },
+  "p14-a": {
+    "git": "e603f50c6379f77fa5e92605a9031f0ca104824b",
+    "runtime_sha256": "3469048f969b5c45b0521ca2f5a0f71dde3e5cb3fe6325755b86de589ffede5e",
+    "benchmark_sha256": "e37915ab2e0b7746e11748d099b0bc69d33cee19fdc6d6b0b5f43054229146d6",
+    "runner_sha256": "f86191e2af0bff0d06ab7e41ee46232aaa2d0c3abf5510a8da0dcb90767b7db4",
+    "host": "Windows-10-10.0.26300-SP0",
+    "python": "3.10.11",
+    "source": "<checkout>\\build\\universal-inference\\hf\\cf967c0a9a04383db6f7b1108d86b2962634b4ac",
+    "artifact": "<checkout>\\build\\universal-inference\\trained\\gpt_neox\\model.aeg",
+    "binding": {
+      "source": "sha256:d2f47b27afbbd47ce6f77c5f080830e328f75c72c5dc0ecbd718937ec1b28107",
+      "manifest": "0df59674edcb08a51942cbc4291045ea04e0d5254b049a7fa37e798219665ab3"
+    },
+    "llama": {
+      "architecture": "gptneox",
+      "vocab": 50304,
+      "tensor_count": 76,
+      "verified_tensors": 76,
+      "verified_elements": 14067712,
+      "buffers": [],
+      "revision": "96585a55b40f7262bffabb0093e13ed3de24f4e7",
+      "source": "sha256:d2f47b27afbbd47ce6f77c5f080830e328f75c72c5dc0ecbd718937ec1b28107",
+      "seconds": 29.125,
+      "bytes": 58044064,
+      "gguf_sha256": "601ae5eda05e6d4d3a00f2c41872255e1a6b8046be6ed758c73f2e41a8d97198",
+      "tokenizer_sha256": "870f4e2baa6b683221fa52004d5d6f40ab8c9d31961617304b78c910c2c3caf2",
+      "bridge": "<checkout>\\build\\llama-study\\bin\\aether_llama.dll",
+      "model": "<checkout>\\build\\universal-inference\\p14-verified\\model.gguf",
+      "bridge_sha256": "175b57ca87c6e4a3391110c9f1087c6873e6ba82504085896bbaab7fe9aa280c",
+      "libraries": {
+        "ggml-base.dll": "65b83c8dbac700f8783e72c4776627e083cd76e0bfeb23218a20c3283e39ee54",
+        "ggml-cpu-alderlake.dll": "bc3ffd1e2ebcc927d30cdb57bf16da9bd2e31646febd2111a960c26309905f11",
+        "ggml-cpu-cannonlake.dll": "bc1f09246e8bc828bf67707d68666ea89985a5e8669eae3159ceb39204695a04",
+        "ggml-cpu-cascadelake.dll": "27110f1d9293d420922806221708cd26eeca4f712f14c0b72edd2781edffbc77",
+        "ggml-cpu-cooperlake.dll": "ab7774db4d16ba313049b9dbd5db2304764f30bb2dbcfa93151f39dfad4515ad",
+        "ggml-cpu-haswell.dll": "edbfabf6adac5ee066dcdf761e184967dc198175606eb0580923726b72669d6c",
+        "ggml-cpu-icelake.dll": "c02dfdcb8344ee93a3bc112ca4b5ec7d688c627d6e7898485226f4f5c133229e",
+        "ggml-cpu-ivybridge.dll": "57dae4b76d5ca9a8c780b57bd39adf8865b82a34d446441d9eb437481bf6d58a",
+        "ggml-cpu-piledriver.dll": "4e62895ed6a9c58d97859da1e1b202207b292bd8c2bfacd25a576158aadfd738",
+        "ggml-cpu-sandybridge.dll": "e34c588d491761bd275c3a5b02f2d3d67f37dcf858d1329b8bc3eb5919562eb0",
+        "ggml-cpu-sapphirerapids.dll": "1ecd1acfbaba1bfbd739910f3cef03dbd3b6195e924139ee762b7e690644dd89",
+        "ggml-cpu-skylakex.dll": "aacacabc394f0ba04d897ae5331ce35da5f60616c92cd19b79beb2bcfd2de521",
+        "ggml-cpu-sse42.dll": "53807f746ccaa7b2ae48b1263171268e7f77e7440d527fb2315b13e017ce23b3",
+        "ggml-cpu-x64.dll": "ab05ceaa40f8dbe78c363a2b1500a3598484d2c43e6600000b08d9ba684ee866",
+        "ggml-cpu-zen4.dll": "3d98bc65a04a276b84231e0ed940e45f90ce45efaea80db11807f719a11328cc",
+        "ggml-rpc.dll": "20c88c363c9a717beff6f17af9d855f22be9c9662b85a3bdcec7ccbb91ed6102",
+        "ggml.dll": "9e1ced54495e55c308368e4dc0e04da322b72460e6c5e86e4ad1e482a5c5efd8",
+        "llama-batched-bench-impl.dll": "9aadb3f5c55610e7ebe28677b21b6ad9e7e45f59753d622da7717181c3bfd6af",
+        "llama-bench-impl.dll": "2adb3f72a65455e2cd33d830d28f0092067b539de017f0d0605aa1f661d27b3e",
+        "llama-cli-impl.dll": "e786526fb53a3cf0e4b0998cc1884efc8da5b385157415793b73333adfb6fc9c",
+        "llama-common.dll": "8efd86caacb7b02f0de393d5e06ca3b300fc26a14605c4f803aed8e4c13eee56",
+        "llama-completion-impl.dll": "ad6ed6874e5d62437e77e0f861c6fbdae75fa34068265f2135734d7a65916678",
+        "llama-fit-params-impl.dll": "a7180b39b884089677acd0f07c1726cd69e3b48f1583947aaaf423871d154639",
+        "llama-perplexity-impl.dll": "2b2c49b86f5585db298e30bec1da297d0c3bc83a57dc94ff171e2a2d1d3876eb",
+        "llama-quantize-impl.dll": "75929d917e4572e79b296124390a66d3941efbd2aed153fd1fea5b8f2f118565",
+        "llama-server-impl.dll": "b4ccdf8d62cce89bf7567e86d3676e17a411223f2fc90257dfec215eda57ec67",
+        "llama.dll": "c94ce9d354259f8bc94dda53b5dfe1325cae79ef3194d99b84b4ae1916c3d96e"
+      }
+    },
+    "graphs": {
+      "aeg_manifest": "0df59674edcb08a51942cbc4291045ea04e0d5254b049a7fa37e798219665ab3",
+      "files": {
+        "contract.json": "89a4b4f3bbb3521a935031509702e5ca635a315ea56bad5200f4594daf69ea84",
+        "prefill.onnx": "7fa5af2db427c9042d40d8b322e9de9ddfa04b5b73d8994922f6b56ca6bbffd7",
+        "decode.onnx": "87d46aad1c7cfe9e91357bd9b5f609bcd1f772893deb36cce8c0282c2d20e423",
+        "weights.data": "09ebba7810aac01ea8ef11437bc06c7f1c90a3846825da88cec1a760cf3364ca"
+      },
+      "seconds": 1.6915501999901608,
+      "rss": 73142272,
+      "peak_rss": 129966080,
+      "root": "<checkout>\\build\\universal-inference\\p14-graph"
+    },
+    "versions": {
+      "torch": "2.9.1+cpu",
+      "transformers": "4.57.3",
+      "numpy": "1.26.4"
+    },
+    "prompt": [
+      2374,
+      247,
+      2590,
+      1388,
+      13,
+      253,
+      8467,
+      4620,
+      4797,
+      281,
+      271,
+      19969,
+      6306,
+      327,
+      253,
+      3216,
+      15,
+      329,
+      1429,
+      2819,
+      598,
+      387,
+      253,
+      16173,
+      1537,
+      1642,
+      2139,
+      253,
+      23993,
+      2544,
+      3295,
+      347
+    ],
+    "labels": [
+      352,
+      11999,
+      949,
+      253,
+      10825,
+      15,
+      380,
+      8813
+    ],
+    "order": [
+      "torch_cpu",
+      "llama_cpp",
+      "inductor",
+      "openvino",
+      "torch_packed",
+      "onnxruntime",
+      "transformers",
+      "manual",
+      "native",
+      "native_packed"
+    ],
+    "threads": 2,
+    "rounds": 10,
+    "seed": 1234,
+    "reverse": false,
+    "inductor_cache_specified": true,
+    "decode_calibration_env": "1",
+    "batch": 1,
+    "dtype": "float32",
+    "affinity": [
+      0,
+      2
+    ],
+    "engines": {
+      "torch_cpu": {
+        "backend": {
+          "native_kernels": false,
+          "executor": "TorchAEGEngine"
+        },
+        "returncode": 0
+      },
+      "llama_cpp": {
+        "backend": {
+          "executor": "llama.cpp",
+          "device": "cpu",
+          "threads": 2,
+          "weights": "F32",
+          "kv": "F32",
+          "gpu_layers": 0,
+          "flash_attention": false,
+          "context": 256,
+          "n_batch": 40,
+          "n_ubatch": 40,
+          "vocab": 50304,
+          "revision": "96585a55b40f7262bffabb0093e13ed3de24f4e7",
+          "gguf_sha256": "601ae5eda05e6d4d3a00f2c41872255e1a6b8046be6ed758c73f2e41a8d97198"
+        },
+        "returncode": 0
+      },
+      "inductor": {
+        "backend": {
+          "generation": "inductor",
+          "cache": "static 40, reset to empty per request",
+          "precision": "float32",
+          "device": "cpu",
+          "model": "GPTNeoXForCausalLM",
+          "resolved_attention": "sdpa",
+          "last_only": true,
+          "explicit_positions": true,
+          "weight_bytes": 56270848
+        },
+        "warm_graphs": {
+          "backend": "inductor",
+          "dynamic": false,
+          "fullgraph": true,
+          "mode": "default",
+          "scope": "decode",
+          "static_capacity": 40,
+          "recompile_limit": 32,
+          "graphs": 1,
+          "breaks": 0,
+          "calls": 338
+        },
+        "timed_graphs": {
+          "backend": "inductor",
+          "dynamic": false,
+          "fullgraph": true,
+          "mode": "default",
+          "scope": "decode",
+          "static_capacity": 40,
+          "recompile_limit": 32,
+          "graphs": 1,
+          "breaks": 0,
+          "calls": 338
+        },
+        "returncode": 0
+      },
+      "openvino": {
+        "backend": {
+          "provider": "openvino",
+          "version": "2025.4.0-20398-7a975177ff4-releases/2025/4",
+          "device": "CPU",
+          "precision": "float32",
+          "graph": "cdd0acb030e2ef1fcc9c8b22c0ff76802b773a0ac9e015932250ba1799dacab6"
+        },
+        "returncode": 0
+      },
+      "torch_packed": {
+        "backend": {
+          "executor": "TorchAEGEngine",
+          "packed": {
+            "kernel": "aether_packed_half_gemv_f32",
+            "packer": "torch",
+            "storage": "lossless_float16",
+            "binary16_matrices": 1,
+            "compute": "float32",
+            "threads": 2,
+            "packed_matrices": 1,
+            "weight_bytes_saved": 25755648,
+            "embedding_bytes_saved": 12877824,
+            "prefill_workspace_bytes": 0,
+            "probe_mismatches": 0,
+            "gemv_calls": 106,
+            "expanded_calls": 0
+          }
+        },
+        "returncode": 0
+      },
+      "onnxruntime": {
+        "backend": {
+          "provider": "onnxruntime",
+          "version": "1.23.2",
+          "device": "CPU",
+          "precision": "float32",
+          "graph": "cdd0acb030e2ef1fcc9c8b22c0ff76802b773a0ac9e015932250ba1799dacab6"
+        },
+        "returncode": 0
+      },
+      "transformers": {
+        "backend": {
+          "generation": "transformers",
+          "cache": "model default, fresh per request",
+          "precision": "float32",
+          "device": "cpu",
+          "model": "GPTNeoXForCausalLM",
+          "resolved_attention": "sdpa",
+          "last_only": true,
+          "explicit_positions": true,
+          "weight_bytes": 56270848
+        },
+        "returncode": 0
+      },
+      "manual": {
+        "backend": {
+          "generation": "manual",
+          "cache": "model default, fresh per request",
+          "precision": "float32",
+          "device": "cpu",
+          "model": "GPTNeoXForCausalLM",
+          "resolved_attention": "sdpa",
+          "last_only": true,
+          "explicit_positions": true,
+          "weight_bytes": 56270848
+        },
+        "returncode": 0
+      },
+      "native": {
+        "backend": {
+          "native_kernels": true,
+          "executor": "CPUExecutionEngine"
+        },
+        "returncode": 0
+      },
+      "native_packed": {
+        "backend": {
+          "native_kernels": true,
+          "executor": "CPUExecutionEngine",
+          "packed": {
+            "kernel": "aether_column_half_gemv_f32",
+            "compute": "float32",
+            "weight_bytes_saved": 25755648,
+            "gemv_calls": 106,
+            "blas_probe_ms": 4.471799999009818,
+            "column_probe_ms": 2.3325499932980165
+          }
+        },
+        "returncode": 0
+      }
+    }
+  },
+  "tiny-a": {
+    "git": "e603f50c6379f77fa5e92605a9031f0ca104824b",
+    "runtime_sha256": "3469048f969b5c45b0521ca2f5a0f71dde3e5cb3fe6325755b86de589ffede5e",
+    "benchmark_sha256": "e37915ab2e0b7746e11748d099b0bc69d33cee19fdc6d6b0b5f43054229146d6",
+    "runner_sha256": "f86191e2af0bff0d06ab7e41ee46232aaa2d0c3abf5510a8da0dcb90767b7db4",
+    "host": "Windows-10-10.0.26300-SP0",
+    "python": "3.10.11",
+    "source": "<checkout>\\build\\universal-inference\\hf\\b784a70a5e6908c9148820a245d60a3347279868",
+    "artifact": "<checkout>\\build\\universal-inference\\tiny-complete\\llama\\model.aeg",
+    "binding": {
+      "source": "sha256:1575417c5ba8062c7c8796e20fc47993de90e2d38b064edd09b3a47bf07a8374",
+      "manifest": "345fd5199f99a373dc55b6e178549e53e03b1fdbec2d251ce549e7a61cdc3de0"
+    },
+    "llama": {
+      "architecture": "llama",
+      "vocab": 32000,
+      "tensor_count": 12,
+      "revision": "96585a55b40f7262bffabb0093e13ed3de24f4e7",
+      "source": "sha256:1575417c5ba8062c7c8796e20fc47993de90e2d38b064edd09b3a47bf07a8374",
+      "seconds": 15.780999999988126,
+      "bytes": 52680928,
+      "gguf_sha256": "0d4c0781e03dbf91441d6a929e96bdf363a3a0d48d6c54cbc15bafb6e1cf9944",
+      "tokenizer_sha256": "e585abb411a262c7daf8cc89bff5af73fb6a8319a99e285a10d35dd0307e0c2f",
+      "bridge": "<checkout>\\build\\llama-study\\bin\\aether_llama.dll",
+      "model": "<checkout>\\build\\universal-inference\\tiny-gguf\\model.gguf",
+      "bridge_sha256": "175b57ca87c6e4a3391110c9f1087c6873e6ba82504085896bbaab7fe9aa280c",
+      "libraries": {
+        "ggml-base.dll": "65b83c8dbac700f8783e72c4776627e083cd76e0bfeb23218a20c3283e39ee54",
+        "ggml-cpu-alderlake.dll": "bc3ffd1e2ebcc927d30cdb57bf16da9bd2e31646febd2111a960c26309905f11",
+        "ggml-cpu-cannonlake.dll": "bc1f09246e8bc828bf67707d68666ea89985a5e8669eae3159ceb39204695a04",
+        "ggml-cpu-cascadelake.dll": "27110f1d9293d420922806221708cd26eeca4f712f14c0b72edd2781edffbc77",
+        "ggml-cpu-cooperlake.dll": "ab7774db4d16ba313049b9dbd5db2304764f30bb2dbcfa93151f39dfad4515ad",
+        "ggml-cpu-haswell.dll": "edbfabf6adac5ee066dcdf761e184967dc198175606eb0580923726b72669d6c",
+        "ggml-cpu-icelake.dll": "c02dfdcb8344ee93a3bc112ca4b5ec7d688c627d6e7898485226f4f5c133229e",
+        "ggml-cpu-ivybridge.dll": "57dae4b76d5ca9a8c780b57bd39adf8865b82a34d446441d9eb437481bf6d58a",
+        "ggml-cpu-piledriver.dll": "4e62895ed6a9c58d97859da1e1b202207b292bd8c2bfacd25a576158aadfd738",
+        "ggml-cpu-sandybridge.dll": "e34c588d491761bd275c3a5b02f2d3d67f37dcf858d1329b8bc3eb5919562eb0",
+        "ggml-cpu-sapphirerapids.dll": "1ecd1acfbaba1bfbd739910f3cef03dbd3b6195e924139ee762b7e690644dd89",
+        "ggml-cpu-skylakex.dll": "aacacabc394f0ba04d897ae5331ce35da5f60616c92cd19b79beb2bcfd2de521",
+        "ggml-cpu-sse42.dll": "53807f746ccaa7b2ae48b1263171268e7f77e7440d527fb2315b13e017ce23b3",
+        "ggml-cpu-x64.dll": "ab05ceaa40f8dbe78c363a2b1500a3598484d2c43e6600000b08d9ba684ee866",
+        "ggml-cpu-zen4.dll": "3d98bc65a04a276b84231e0ed940e45f90ce45efaea80db11807f719a11328cc",
+        "ggml-rpc.dll": "20c88c363c9a717beff6f17af9d855f22be9c9662b85a3bdcec7ccbb91ed6102",
+        "ggml.dll": "9e1ced54495e55c308368e4dc0e04da322b72460e6c5e86e4ad1e482a5c5efd8",
+        "llama-batched-bench-impl.dll": "9aadb3f5c55610e7ebe28677b21b6ad9e7e45f59753d622da7717181c3bfd6af",
+        "llama-bench-impl.dll": "2adb3f72a65455e2cd33d830d28f0092067b539de017f0d0605aa1f661d27b3e",
+        "llama-cli-impl.dll": "e786526fb53a3cf0e4b0998cc1884efc8da5b385157415793b73333adfb6fc9c",
+        "llama-common.dll": "8efd86caacb7b02f0de393d5e06ca3b300fc26a14605c4f803aed8e4c13eee56",
+        "llama-completion-impl.dll": "ad6ed6874e5d62437e77e0f861c6fbdae75fa34068265f2135734d7a65916678",
+        "llama-fit-params-impl.dll": "a7180b39b884089677acd0f07c1726cd69e3b48f1583947aaaf423871d154639",
+        "llama-perplexity-impl.dll": "2b2c49b86f5585db298e30bec1da297d0c3bc83a57dc94ff171e2a2d1d3876eb",
+        "llama-quantize-impl.dll": "75929d917e4572e79b296124390a66d3941efbd2aed153fd1fea5b8f2f118565",
+        "llama-server-impl.dll": "b4ccdf8d62cce89bf7567e86d3676e17a411223f2fc90257dfec215eda57ec67",
+        "llama.dll": "c94ce9d354259f8bc94dda53b5dfe1325cae79ef3194d99b84b4ae1916c3d96e"
+      }
+    },
+    "graphs": {
+      "aeg_manifest": "345fd5199f99a373dc55b6e178549e53e03b1fdbec2d251ce549e7a61cdc3de0",
+      "files": {
+        "contract.json": "571313492971ee414781b60bf6e150e46487ffcb5a6b68e29e0ff0d4b706d1fc",
+        "prefill.onnx": "e34320f655aabf109f20bc80b19bd95e1381fc5e20d7abb0abb235380041c161",
+        "decode.onnx": "3a98b3a80880418cc3a3b5a70b6b851ea5985ee4023b639235617acbdf93d374",
+        "weights.data": "7f36cbe487cf93e3af1578aaba4ba0404dba74ede1531de5bfdf2c3d3a1122fb"
+      },
+      "seconds": 1.1058711999794468,
+      "rss": 73175040,
+      "peak_rss": 126025728,
+      "root": "<checkout>\\build\\universal-inference\\tiny-graph"
+    },
+    "versions": {
+      "torch": "2.9.1+cpu",
+      "transformers": "4.57.3",
+      "numpy": "1.26.4"
+    },
+    "prompt": [
+      1551,
+      263,
+      2821,
+      2462,
+      29892,
+      278,
+      14744,
+      5692,
+      7254,
+      304,
+      385,
+      22944,
+      13407,
+      373,
+      278,
+      5962,
+      29889,
+      319,
+      2278,
+      3063,
+      701,
+      472,
+      278,
+      27091,
+      1795,
+      2244,
+      2020,
+      278,
+      6575,
+      4366,
+      3620,
+      2927
+    ],
+    "labels": [
+      408,
+      372,
+      14517,
+      1549,
+      278,
+      25005,
+      29889,
+      450
+    ],
+    "order": [
+      "torch_cpu",
+      "llama_cpp",
+      "inductor",
+      "openvino",
+      "torch_packed",
+      "onnxruntime",
+      "transformers",
+      "manual",
+      "native",
+      "native_packed"
+    ],
+    "threads": 2,
+    "rounds": 10,
+    "seed": 1234,
+    "reverse": false,
+    "inductor_cache_specified": true,
+    "decode_calibration_env": "1",
+    "batch": 1,
+    "dtype": "float32",
+    "affinity": [
+      0,
+      2
+    ],
+    "engines": {
+      "torch_cpu": {
+        "backend": {
+          "native_kernels": false,
+          "executor": "TorchAEGEngine"
+        },
+        "returncode": 0
+      },
+      "llama_cpp": {
+        "backend": {
+          "executor": "llama.cpp",
+          "device": "cpu",
+          "threads": 2,
+          "weights": "F32",
+          "kv": "F32",
+          "gpu_layers": 0,
+          "flash_attention": false,
+          "context": 256,
+          "n_batch": 40,
+          "n_ubatch": 40,
+          "vocab": 32000,
+          "revision": "96585a55b40f7262bffabb0093e13ed3de24f4e7",
+          "gguf_sha256": "0d4c0781e03dbf91441d6a929e96bdf363a3a0d48d6c54cbc15bafb6e1cf9944"
+        },
+        "returncode": 0
+      },
+      "inductor": {
+        "backend": {
+          "generation": "inductor",
+          "cache": "static 40, reset to empty per request",
+          "precision": "float32",
+          "device": "cpu",
+          "model": "LlamaForCausalLM",
+          "resolved_attention": "sdpa",
+          "last_only": true,
+          "explicit_positions": true,
+          "weight_bytes": 51955968
+        },
+        "warm_graphs": {
+          "backend": "inductor",
+          "dynamic": false,
+          "fullgraph": true,
+          "mode": "default",
+          "scope": "decode",
+          "static_capacity": 40,
+          "recompile_limit": 32,
+          "graphs": 1,
+          "breaks": 0,
+          "calls": 126
+        },
+        "timed_graphs": {
+          "backend": "inductor",
+          "dynamic": false,
+          "fullgraph": true,
+          "mode": "default",
+          "scope": "decode",
+          "static_capacity": 40,
+          "recompile_limit": 32,
+          "graphs": 1,
+          "breaks": 0,
+          "calls": 126
+        },
+        "returncode": 0
+      },
+      "openvino": {
+        "backend": {
+          "provider": "openvino",
+          "version": "2025.4.0-20398-7a975177ff4-releases/2025/4",
+          "device": "CPU",
+          "precision": "float32",
+          "graph": "fbe6e2e95d2fca4b7b85330d0537f490defb837fb8cc1c764d5b5982ff24a068"
+        },
+        "returncode": 0
+      },
+      "torch_packed": {
+        "backend": {
+          "executor": "TorchAEGEngine",
+          "packed": {
+            "kernel": "aether_packed_half_gemv_f32",
+            "packer": "torch",
+            "storage": "lossless_float16",
+            "binary16_matrices": 2,
+            "compute": "float32",
+            "threads": 2,
+            "packed_matrices": 2,
+            "weight_bytes_saved": 25362432,
+            "embedding_bytes_saved": 12288000,
+            "prefill_workspace_bytes": 1572864,
+            "probe_mismatches": 0,
+            "gemv_calls": 190,
+            "expanded_calls": 22
+          }
+        },
+        "returncode": 0
+      },
+      "onnxruntime": {
+        "backend": {
+          "provider": "onnxruntime",
+          "version": "1.23.2",
+          "device": "CPU",
+          "precision": "float32",
+          "graph": "fbe6e2e95d2fca4b7b85330d0537f490defb837fb8cc1c764d5b5982ff24a068"
+        },
+        "returncode": 0
+      },
+      "transformers": {
+        "backend": {
+          "generation": "transformers",
+          "cache": "model default, fresh per request",
+          "precision": "float32",
+          "device": "cpu",
+          "model": "LlamaForCausalLM",
+          "resolved_attention": "sdpa",
+          "last_only": true,
+          "explicit_positions": true,
+          "weight_bytes": 51955968
+        },
+        "returncode": 0
+      },
+      "manual": {
+        "backend": {
+          "generation": "manual",
+          "cache": "model default, fresh per request",
+          "precision": "float32",
+          "device": "cpu",
+          "model": "LlamaForCausalLM",
+          "resolved_attention": "sdpa",
+          "last_only": true,
+          "explicit_positions": true,
+          "weight_bytes": 51955968
+        },
+        "returncode": 0
+      },
+      "native": {
+        "backend": {
+          "native_kernels": true,
+          "executor": "CPUExecutionEngine"
+        },
+        "returncode": 0
+      },
+      "native_packed": {
+        "backend": {
+          "native_kernels": true,
+          "executor": "CPUExecutionEngine",
+          "packed": {
+            "kernel": "aether_column_half_gemv_f32",
+            "compute": "float32",
+            "weight_bytes_saved": 24576000,
+            "gemv_calls": 106,
+            "blas_probe_ms": 2.8988500125706196,
+            "column_probe_ms": 1.4752999995835125
+          }
+        },
+        "returncode": 0
+      }
+    }
+  },
+  "final70": {
+    "git": "e603f50c6379f77fa5e92605a9031f0ca104824b",
+    "runtime_sha256": "1d522d6e3136208a1d3e8c8b7ba9334f89cec8c593eda5c60c19b43751c0878a",
+    "benchmark_sha256": "9410a215241f886ba26c410ea121834cffe34aa8df03b49025b280de1b3402c5",
+    "runner_sha256": "f86191e2af0bff0d06ab7e41ee46232aaa2d0c3abf5510a8da0dcb90767b7db4",
+    "host": "Windows-10-10.0.26300-SP0",
+    "python": "3.10.11",
+    "source": "<checkout>\\build\\newstudy\\pythia\\a39f36b100fe8a5377810d56c3f4789b9c53ac42",
+    "artifact": "<checkout>\\build\\newstudy\\strict-pythia\\gpt_neox\\model.aeg",
+    "binding": {
+      "source": "sha256:8608c872b145a8099fac604530b53bac0b37eb8fab9a80d553a4d16d03fb964a",
+      "manifest": "7e9c2613fd42405cf15b2097d12a5ef573d046378b9b7884c7ce03df4a239add"
+    },
+    "llama": {
+      "architecture": "gptneox",
+      "vocab": 50304,
+      "tensor_count": 76,
+      "verified_tensors": 76,
+      "verified_elements": 70426624,
+      "buffers": [
+        "gpt_neox.layers.0.attention.bias",
+        "gpt_neox.layers.0.attention.masked_bias",
+        "gpt_neox.layers.0.attention.rotary_emb.inv_freq",
+        "gpt_neox.layers.1.attention.bias",
+        "gpt_neox.layers.1.attention.masked_bias",
+        "gpt_neox.layers.1.attention.rotary_emb.inv_freq",
+        "gpt_neox.layers.2.attention.bias",
+        "gpt_neox.layers.2.attention.masked_bias",
+        "gpt_neox.layers.2.attention.rotary_emb.inv_freq",
+        "gpt_neox.layers.3.attention.bias",
+        "gpt_neox.layers.3.attention.masked_bias",
+        "gpt_neox.layers.3.attention.rotary_emb.inv_freq",
+        "gpt_neox.layers.4.attention.bias",
+        "gpt_neox.layers.4.attention.masked_bias",
+        "gpt_neox.layers.4.attention.rotary_emb.inv_freq",
+        "gpt_neox.layers.5.attention.bias",
+        "gpt_neox.layers.5.attention.masked_bias",
+        "gpt_neox.layers.5.attention.rotary_emb.inv_freq"
+      ],
+      "revision": "96585a55b40f7262bffabb0093e13ed3de24f4e7",
+      "source": "sha256:8608c872b145a8099fac604530b53bac0b37eb8fab9a80d553a4d16d03fb964a",
+      "seconds": 25.563000000009197,
+      "bytes": 283479648,
+      "gguf_sha256": "bceb6ffa1a2361c42e4d8c900b62b4d180dfad5e712474a1fb5b194a2c94dc4a",
+      "tokenizer_sha256": "c24618a1b3e6a38167beff1c72cffd126c3a66254347304b50547d12c5f25624",
+      "bridge": "<checkout>\\build\\llama-study\\bin\\aether_llama.dll",
+      "model": "<checkout>\\build\\llama-study\\verified\\model.gguf",
+      "bridge_sha256": "175b57ca87c6e4a3391110c9f1087c6873e6ba82504085896bbaab7fe9aa280c",
+      "libraries": {
+        "ggml-base.dll": "65b83c8dbac700f8783e72c4776627e083cd76e0bfeb23218a20c3283e39ee54",
+        "ggml-cpu-alderlake.dll": "bc3ffd1e2ebcc927d30cdb57bf16da9bd2e31646febd2111a960c26309905f11",
+        "ggml-cpu-cannonlake.dll": "bc1f09246e8bc828bf67707d68666ea89985a5e8669eae3159ceb39204695a04",
+        "ggml-cpu-cascadelake.dll": "27110f1d9293d420922806221708cd26eeca4f712f14c0b72edd2781edffbc77",
+        "ggml-cpu-cooperlake.dll": "ab7774db4d16ba313049b9dbd5db2304764f30bb2dbcfa93151f39dfad4515ad",
+        "ggml-cpu-haswell.dll": "edbfabf6adac5ee066dcdf761e184967dc198175606eb0580923726b72669d6c",
+        "ggml-cpu-icelake.dll": "c02dfdcb8344ee93a3bc112ca4b5ec7d688c627d6e7898485226f4f5c133229e",
+        "ggml-cpu-ivybridge.dll": "57dae4b76d5ca9a8c780b57bd39adf8865b82a34d446441d9eb437481bf6d58a",
+        "ggml-cpu-piledriver.dll": "4e62895ed6a9c58d97859da1e1b202207b292bd8c2bfacd25a576158aadfd738",
+        "ggml-cpu-sandybridge.dll": "e34c588d491761bd275c3a5b02f2d3d67f37dcf858d1329b8bc3eb5919562eb0",
+        "ggml-cpu-sapphirerapids.dll": "1ecd1acfbaba1bfbd739910f3cef03dbd3b6195e924139ee762b7e690644dd89",
+        "ggml-cpu-skylakex.dll": "aacacabc394f0ba04d897ae5331ce35da5f60616c92cd19b79beb2bcfd2de521",
+        "ggml-cpu-sse42.dll": "53807f746ccaa7b2ae48b1263171268e7f77e7440d527fb2315b13e017ce23b3",
+        "ggml-cpu-x64.dll": "ab05ceaa40f8dbe78c363a2b1500a3598484d2c43e6600000b08d9ba684ee866",
+        "ggml-cpu-zen4.dll": "3d98bc65a04a276b84231e0ed940e45f90ce45efaea80db11807f719a11328cc",
+        "ggml-rpc.dll": "20c88c363c9a717beff6f17af9d855f22be9c9662b85a3bdcec7ccbb91ed6102",
+        "ggml.dll": "9e1ced54495e55c308368e4dc0e04da322b72460e6c5e86e4ad1e482a5c5efd8",
+        "llama-batched-bench-impl.dll": "9aadb3f5c55610e7ebe28677b21b6ad9e7e45f59753d622da7717181c3bfd6af",
+        "llama-bench-impl.dll": "2adb3f72a65455e2cd33d830d28f0092067b539de017f0d0605aa1f661d27b3e",
+        "llama-cli-impl.dll": "e786526fb53a3cf0e4b0998cc1884efc8da5b385157415793b73333adfb6fc9c",
+        "llama-common.dll": "8efd86caacb7b02f0de393d5e06ca3b300fc26a14605c4f803aed8e4c13eee56",
+        "llama-completion-impl.dll": "ad6ed6874e5d62437e77e0f861c6fbdae75fa34068265f2135734d7a65916678",
+        "llama-fit-params-impl.dll": "a7180b39b884089677acd0f07c1726cd69e3b48f1583947aaaf423871d154639",
+        "llama-perplexity-impl.dll": "2b2c49b86f5585db298e30bec1da297d0c3bc83a57dc94ff171e2a2d1d3876eb",
+        "llama-quantize-impl.dll": "75929d917e4572e79b296124390a66d3941efbd2aed153fd1fea5b8f2f118565",
+        "llama-server-impl.dll": "b4ccdf8d62cce89bf7567e86d3676e17a411223f2fc90257dfec215eda57ec67",
+        "llama.dll": "c94ce9d354259f8bc94dda53b5dfe1325cae79ef3194d99b84b4ae1916c3d96e"
+      }
+    },
+    "graphs": {
+      "aeg_manifest": "7e9c2613fd42405cf15b2097d12a5ef573d046378b9b7884c7ce03df4a239add",
+      "files": {
+        "contract.json": "00acfa0b600ca363876c9882da9c04d95ed4ed9e62c55db60cb963f5cd0d2470",
+        "prefill.onnx": "6c264e22741c1f086d6463f2725214a8458799849ebe49a0e1d299113d9a78d4",
+        "decode.onnx": "b5e8d1d8465612beda17db3879b783e237b1f51a13142d21b58646621c23f524",
+        "weights.data": "6db01ece79ab9cfd3364003acd3ae5e3ecebf9300f7f425cf9aa1a464cce027f"
+      },
+      "seconds": 3.0935504999943078,
+      "rss": 74592256,
+      "peak_rss": 356683776,
+      "root": "<checkout>\\build\\universal-inference\\graph"
+    },
+    "versions": {
+      "torch": "2.9.1+cpu",
+      "transformers": "4.57.3",
+      "numpy": "1.26.4"
+    },
+    "prompt": [
+      2374,
+      247,
+      2590,
+      1388,
+      13,
+      253,
+      8467,
+      4620,
+      4797,
+      281,
+      271,
+      19969,
+      6306,
+      327,
+      253,
+      3216,
+      15,
+      329,
+      1429,
+      2819,
+      598,
+      387,
+      253,
+      16173,
+      1537,
+      1642,
+      2139,
+      253,
+      23993,
+      2544,
+      3295,
+      347
+    ],
+    "labels": [
+      352,
+      11999,
+      949,
+      253,
+      10825,
+      15,
+      380,
+      8813
+    ],
+    "order": [
+      "native_packed",
+      "native",
+      "manual",
+      "transformers",
+      "onnxruntime",
+      "torch_packed",
+      "openvino",
+      "inductor",
+      "llama_cpp",
+      "torch_cpu"
+    ],
+    "threads": 2,
+    "rounds": 10,
+    "seed": 1234,
+    "reverse": true,
+    "inductor_cache_specified": true,
+    "decode_calibration_env": "1",
+    "batch": 1,
+    "dtype": "float32",
+    "affinity": [
+      0,
+      2
+    ],
+    "engines": {
+      "native_packed": {
+        "backend": {
+          "native_kernels": true,
+          "executor": "CPUExecutionEngine",
+          "packed": {
+            "kernel": "aether_column_half_gemv_f32",
+            "compute": "float32",
+            "weight_bytes_saved": 103022592,
+            "gemv_calls": 106,
+            "blas_probe_ms": 24.98209998884704,
+            "column_probe_ms": 11.028549983166158
+          }
+        },
+        "returncode": 0
+      },
+      "native": {
+        "backend": {
+          "native_kernels": true,
+          "executor": "CPUExecutionEngine"
+        },
+        "returncode": 0
+      },
+      "manual": {
+        "backend": {
+          "generation": "manual",
+          "cache": "model default, fresh per request",
+          "precision": "float32",
+          "device": "cpu",
+          "model": "GPTNeoXForCausalLM",
+          "resolved_attention": "sdpa",
+          "last_only": true,
+          "explicit_positions": true,
+          "weight_bytes": 281706496
+        },
+        "returncode": 0
+      },
+      "transformers": {
+        "backend": {
+          "generation": "transformers",
+          "cache": "model default, fresh per request",
+          "precision": "float32",
+          "device": "cpu",
+          "model": "GPTNeoXForCausalLM",
+          "resolved_attention": "sdpa",
+          "last_only": true,
+          "explicit_positions": true,
+          "weight_bytes": 281706496
+        },
+        "returncode": 0
+      },
+      "onnxruntime": {
+        "backend": {
+          "provider": "onnxruntime",
+          "version": "1.23.2",
+          "device": "CPU",
+          "precision": "float32",
+          "graph": "7638eee81169da3addb6228373527a09c8628d2266798aa0291381d8feaae6f8"
+        },
+        "returncode": 0
+      },
+      "torch_packed": {
+        "backend": {
+          "executor": "TorchAEGEngine",
+          "packed": {
+            "kernel": "aether_packed_half_gemv_f32",
+            "packer": "torch",
+            "storage": "lossless_float16",
+            "binary16_matrices": 1,
+            "compute": "float32",
+            "threads": 2,
+            "packed_matrices": 1,
+            "weight_bytes_saved": 103022592,
+            "embedding_bytes_saved": 51511296,
+            "prefill_workspace_bytes": 0,
+            "probe_mismatches": 0,
+            "gemv_calls": 106,
+            "expanded_calls": 0
+          }
+        },
+        "returncode": 0
+      },
+      "openvino": {
+        "backend": {
+          "provider": "openvino",
+          "version": "2025.4.0-20398-7a975177ff4-releases/2025/4",
+          "device": "CPU",
+          "precision": "float32",
+          "graph": "7638eee81169da3addb6228373527a09c8628d2266798aa0291381d8feaae6f8"
+        },
+        "returncode": 0
+      },
+      "inductor": {
+        "backend": {
+          "generation": "inductor",
+          "cache": "static 40, reset to empty per request",
+          "precision": "float32",
+          "device": "cpu",
+          "model": "GPTNeoXForCausalLM",
+          "resolved_attention": "sdpa",
+          "last_only": true,
+          "explicit_positions": true,
+          "weight_bytes": 281706496
+        },
+        "warm_graphs": {
+          "backend": "inductor",
+          "dynamic": false,
+          "fullgraph": true,
+          "mode": "default",
+          "scope": "decode",
+          "static_capacity": 40,
+          "recompile_limit": 32,
+          "graphs": 1,
+          "breaks": 0,
+          "calls": 338
+        },
+        "timed_graphs": {
+          "backend": "inductor",
+          "dynamic": false,
+          "fullgraph": true,
+          "mode": "default",
+          "scope": "decode",
+          "static_capacity": 40,
+          "recompile_limit": 32,
+          "graphs": 1,
+          "breaks": 0,
+          "calls": 338
+        },
+        "returncode": 0
+      },
+      "llama_cpp": {
+        "backend": {
+          "executor": "llama.cpp",
+          "device": "cpu",
+          "threads": 2,
+          "weights": "F32",
+          "kv": "F32",
+          "gpu_layers": 0,
+          "flash_attention": false,
+          "context": 256,
+          "n_batch": 40,
+          "n_ubatch": 40,
+          "vocab": 50304,
+          "revision": "96585a55b40f7262bffabb0093e13ed3de24f4e7",
+          "gguf_sha256": "bceb6ffa1a2361c42e4d8c900b62b4d180dfad5e712474a1fb5b194a2c94dc4a"
+        },
+        "returncode": 0
+      },
+      "torch_cpu": {
+        "backend": {
+          "native_kernels": false,
+          "executor": "TorchAEGEngine"
+        },
+        "returncode": 0
+      }
+    }
+  },
+  "p14-b": {
+    "git": "e603f50c6379f77fa5e92605a9031f0ca104824b",
+    "runtime_sha256": "1d522d6e3136208a1d3e8c8b7ba9334f89cec8c593eda5c60c19b43751c0878a",
+    "benchmark_sha256": "9410a215241f886ba26c410ea121834cffe34aa8df03b49025b280de1b3402c5",
+    "runner_sha256": "f86191e2af0bff0d06ab7e41ee46232aaa2d0c3abf5510a8da0dcb90767b7db4",
+    "host": "Windows-10-10.0.26300-SP0",
+    "python": "3.10.11",
+    "source": "<checkout>\\build\\universal-inference\\hf\\cf967c0a9a04383db6f7b1108d86b2962634b4ac",
+    "artifact": "<checkout>\\build\\universal-inference\\trained\\gpt_neox\\model.aeg",
+    "binding": {
+      "source": "sha256:d2f47b27afbbd47ce6f77c5f080830e328f75c72c5dc0ecbd718937ec1b28107",
+      "manifest": "0df59674edcb08a51942cbc4291045ea04e0d5254b049a7fa37e798219665ab3"
+    },
+    "llama": {
+      "architecture": "gptneox",
+      "vocab": 50304,
+      "tensor_count": 76,
+      "verified_tensors": 76,
+      "verified_elements": 14067712,
+      "buffers": [],
+      "revision": "96585a55b40f7262bffabb0093e13ed3de24f4e7",
+      "source": "sha256:d2f47b27afbbd47ce6f77c5f080830e328f75c72c5dc0ecbd718937ec1b28107",
+      "seconds": 29.125,
+      "bytes": 58044064,
+      "gguf_sha256": "601ae5eda05e6d4d3a00f2c41872255e1a6b8046be6ed758c73f2e41a8d97198",
+      "tokenizer_sha256": "870f4e2baa6b683221fa52004d5d6f40ab8c9d31961617304b78c910c2c3caf2",
+      "bridge": "<checkout>\\build\\llama-study\\bin\\aether_llama.dll",
+      "model": "<checkout>\\build\\universal-inference\\p14-verified\\model.gguf",
+      "bridge_sha256": "175b57ca87c6e4a3391110c9f1087c6873e6ba82504085896bbaab7fe9aa280c",
+      "libraries": {
+        "ggml-base.dll": "65b83c8dbac700f8783e72c4776627e083cd76e0bfeb23218a20c3283e39ee54",
+        "ggml-cpu-alderlake.dll": "bc3ffd1e2ebcc927d30cdb57bf16da9bd2e31646febd2111a960c26309905f11",
+        "ggml-cpu-cannonlake.dll": "bc1f09246e8bc828bf67707d68666ea89985a5e8669eae3159ceb39204695a04",
+        "ggml-cpu-cascadelake.dll": "27110f1d9293d420922806221708cd26eeca4f712f14c0b72edd2781edffbc77",
+        "ggml-cpu-cooperlake.dll": "ab7774db4d16ba313049b9dbd5db2304764f30bb2dbcfa93151f39dfad4515ad",
+        "ggml-cpu-haswell.dll": "edbfabf6adac5ee066dcdf761e184967dc198175606eb0580923726b72669d6c",
+        "ggml-cpu-icelake.dll": "c02dfdcb8344ee93a3bc112ca4b5ec7d688c627d6e7898485226f4f5c133229e",
+        "ggml-cpu-ivybridge.dll": "57dae4b76d5ca9a8c780b57bd39adf8865b82a34d446441d9eb437481bf6d58a",
+        "ggml-cpu-piledriver.dll": "4e62895ed6a9c58d97859da1e1b202207b292bd8c2bfacd25a576158aadfd738",
+        "ggml-cpu-sandybridge.dll": "e34c588d491761bd275c3a5b02f2d3d67f37dcf858d1329b8bc3eb5919562eb0",
+        "ggml-cpu-sapphirerapids.dll": "1ecd1acfbaba1bfbd739910f3cef03dbd3b6195e924139ee762b7e690644dd89",
+        "ggml-cpu-skylakex.dll": "aacacabc394f0ba04d897ae5331ce35da5f60616c92cd19b79beb2bcfd2de521",
+        "ggml-cpu-sse42.dll": "53807f746ccaa7b2ae48b1263171268e7f77e7440d527fb2315b13e017ce23b3",
+        "ggml-cpu-x64.dll": "ab05ceaa40f8dbe78c363a2b1500a3598484d2c43e6600000b08d9ba684ee866",
+        "ggml-cpu-zen4.dll": "3d98bc65a04a276b84231e0ed940e45f90ce45efaea80db11807f719a11328cc",
+        "ggml-rpc.dll": "20c88c363c9a717beff6f17af9d855f22be9c9662b85a3bdcec7ccbb91ed6102",
+        "ggml.dll": "9e1ced54495e55c308368e4dc0e04da322b72460e6c5e86e4ad1e482a5c5efd8",
+        "llama-batched-bench-impl.dll": "9aadb3f5c55610e7ebe28677b21b6ad9e7e45f59753d622da7717181c3bfd6af",
+        "llama-bench-impl.dll": "2adb3f72a65455e2cd33d830d28f0092067b539de017f0d0605aa1f661d27b3e",
+        "llama-cli-impl.dll": "e786526fb53a3cf0e4b0998cc1884efc8da5b385157415793b73333adfb6fc9c",
+        "llama-common.dll": "8efd86caacb7b02f0de393d5e06ca3b300fc26a14605c4f803aed8e4c13eee56",
+        "llama-completion-impl.dll": "ad6ed6874e5d62437e77e0f861c6fbdae75fa34068265f2135734d7a65916678",
+        "llama-fit-params-impl.dll": "a7180b39b884089677acd0f07c1726cd69e3b48f1583947aaaf423871d154639",
+        "llama-perplexity-impl.dll": "2b2c49b86f5585db298e30bec1da297d0c3bc83a57dc94ff171e2a2d1d3876eb",
+        "llama-quantize-impl.dll": "75929d917e4572e79b296124390a66d3941efbd2aed153fd1fea5b8f2f118565",
+        "llama-server-impl.dll": "b4ccdf8d62cce89bf7567e86d3676e17a411223f2fc90257dfec215eda57ec67",
+        "llama.dll": "c94ce9d354259f8bc94dda53b5dfe1325cae79ef3194d99b84b4ae1916c3d96e"
+      }
+    },
+    "graphs": {
+      "aeg_manifest": "0df59674edcb08a51942cbc4291045ea04e0d5254b049a7fa37e798219665ab3",
+      "files": {
+        "contract.json": "89a4b4f3bbb3521a935031509702e5ca635a315ea56bad5200f4594daf69ea84",
+        "prefill.onnx": "7fa5af2db427c9042d40d8b322e9de9ddfa04b5b73d8994922f6b56ca6bbffd7",
+        "decode.onnx": "87d46aad1c7cfe9e91357bd9b5f609bcd1f772893deb36cce8c0282c2d20e423",
+        "weights.data": "09ebba7810aac01ea8ef11437bc06c7f1c90a3846825da88cec1a760cf3364ca"
+      },
+      "seconds": 1.6915501999901608,
+      "rss": 73142272,
+      "peak_rss": 129966080,
+      "root": "<checkout>\\build\\universal-inference\\p14-graph"
+    },
+    "versions": {
+      "torch": "2.9.1+cpu",
+      "transformers": "4.57.3",
+      "numpy": "1.26.4"
+    },
+    "prompt": [
+      2374,
+      247,
+      2590,
+      1388,
+      13,
+      253,
+      8467,
+      4620,
+      4797,
+      281,
+      271,
+      19969,
+      6306,
+      327,
+      253,
+      3216,
+      15,
+      329,
+      1429,
+      2819,
+      598,
+      387,
+      253,
+      16173,
+      1537,
+      1642,
+      2139,
+      253,
+      23993,
+      2544,
+      3295,
+      347
+    ],
+    "labels": [
+      352,
+      11999,
+      949,
+      253,
+      10825,
+      15,
+      380,
+      8813
+    ],
+    "order": [
+      "native_packed",
+      "native",
+      "manual",
+      "transformers",
+      "onnxruntime",
+      "torch_packed",
+      "openvino",
+      "inductor",
+      "llama_cpp",
+      "torch_cpu"
+    ],
+    "threads": 2,
+    "rounds": 10,
+    "seed": 1234,
+    "reverse": true,
+    "inductor_cache_specified": true,
+    "decode_calibration_env": "1",
+    "batch": 1,
+    "dtype": "float32",
+    "affinity": [
+      0,
+      2
+    ],
+    "engines": {
+      "native_packed": {
+        "backend": {
+          "native_kernels": true,
+          "executor": "CPUExecutionEngine",
+          "packed": {
+            "kernel": "aether_column_half_gemv_f32",
+            "compute": "float32",
+            "weight_bytes_saved": 25755648,
+            "gemv_calls": 106,
+            "blas_probe_ms": 2.973850001581013,
+            "column_probe_ms": 1.9347500056028366
+          }
+        },
+        "returncode": 0
+      },
+      "native": {
+        "backend": {
+          "native_kernels": true,
+          "executor": "CPUExecutionEngine"
+        },
+        "returncode": 0
+      },
+      "manual": {
+        "backend": {
+          "generation": "manual",
+          "cache": "model default, fresh per request",
+          "precision": "float32",
+          "device": "cpu",
+          "model": "GPTNeoXForCausalLM",
+          "resolved_attention": "sdpa",
+          "last_only": true,
+          "explicit_positions": true,
+          "weight_bytes": 56270848
+        },
+        "returncode": 0
+      },
+      "transformers": {
+        "backend": {
+          "generation": "transformers",
+          "cache": "model default, fresh per request",
+          "precision": "float32",
+          "device": "cpu",
+          "model": "GPTNeoXForCausalLM",
+          "resolved_attention": "sdpa",
+          "last_only": true,
+          "explicit_positions": true,
+          "weight_bytes": 56270848
+        },
+        "returncode": 0
+      },
+      "onnxruntime": {
+        "backend": {
+          "provider": "onnxruntime",
+          "version": "1.23.2",
+          "device": "CPU",
+          "precision": "float32",
+          "graph": "cdd0acb030e2ef1fcc9c8b22c0ff76802b773a0ac9e015932250ba1799dacab6"
+        },
+        "returncode": 0
+      },
+      "torch_packed": {
+        "backend": {
+          "executor": "TorchAEGEngine",
+          "packed": {
+            "kernel": "aether_packed_half_gemv_f32",
+            "packer": "torch",
+            "storage": "lossless_float16",
+            "binary16_matrices": 1,
+            "compute": "float32",
+            "threads": 2,
+            "packed_matrices": 1,
+            "weight_bytes_saved": 25755648,
+            "embedding_bytes_saved": 12877824,
+            "prefill_workspace_bytes": 0,
+            "probe_mismatches": 0,
+            "gemv_calls": 106,
+            "expanded_calls": 0
+          }
+        },
+        "returncode": 0
+      },
+      "openvino": {
+        "backend": {
+          "provider": "openvino",
+          "version": "2025.4.0-20398-7a975177ff4-releases/2025/4",
+          "device": "CPU",
+          "precision": "float32",
+          "graph": "cdd0acb030e2ef1fcc9c8b22c0ff76802b773a0ac9e015932250ba1799dacab6"
+        },
+        "returncode": 0
+      },
+      "inductor": {
+        "backend": {
+          "generation": "inductor",
+          "cache": "static 40, reset to empty per request",
+          "precision": "float32",
+          "device": "cpu",
+          "model": "GPTNeoXForCausalLM",
+          "resolved_attention": "sdpa",
+          "last_only": true,
+          "explicit_positions": true,
+          "weight_bytes": 56270848
+        },
+        "warm_graphs": {
+          "backend": "inductor",
+          "dynamic": false,
+          "fullgraph": true,
+          "mode": "default",
+          "scope": "decode",
+          "static_capacity": 40,
+          "recompile_limit": 32,
+          "graphs": 1,
+          "breaks": 0,
+          "calls": 338
+        },
+        "timed_graphs": {
+          "backend": "inductor",
+          "dynamic": false,
+          "fullgraph": true,
+          "mode": "default",
+          "scope": "decode",
+          "static_capacity": 40,
+          "recompile_limit": 32,
+          "graphs": 1,
+          "breaks": 0,
+          "calls": 338
+        },
+        "returncode": 0
+      },
+      "llama_cpp": {
+        "backend": {
+          "executor": "llama.cpp",
+          "device": "cpu",
+          "threads": 2,
+          "weights": "F32",
+          "kv": "F32",
+          "gpu_layers": 0,
+          "flash_attention": false,
+          "context": 256,
+          "n_batch": 40,
+          "n_ubatch": 40,
+          "vocab": 50304,
+          "revision": "96585a55b40f7262bffabb0093e13ed3de24f4e7",
+          "gguf_sha256": "601ae5eda05e6d4d3a00f2c41872255e1a6b8046be6ed758c73f2e41a8d97198"
+        },
+        "returncode": 0
+      },
+      "torch_cpu": {
+        "backend": {
+          "native_kernels": false,
+          "executor": "TorchAEGEngine"
+        },
+        "returncode": 0
+      }
+    }
+  },
+  "tiny-b": {
+    "git": "e603f50c6379f77fa5e92605a9031f0ca104824b",
+    "runtime_sha256": "1d522d6e3136208a1d3e8c8b7ba9334f89cec8c593eda5c60c19b43751c0878a",
+    "benchmark_sha256": "9410a215241f886ba26c410ea121834cffe34aa8df03b49025b280de1b3402c5",
+    "runner_sha256": "f86191e2af0bff0d06ab7e41ee46232aaa2d0c3abf5510a8da0dcb90767b7db4",
+    "host": "Windows-10-10.0.26300-SP0",
+    "python": "3.10.11",
+    "source": "<checkout>\\build\\universal-inference\\hf\\b784a70a5e6908c9148820a245d60a3347279868",
+    "artifact": "<checkout>\\build\\universal-inference\\tiny-complete\\llama\\model.aeg",
+    "binding": {
+      "source": "sha256:1575417c5ba8062c7c8796e20fc47993de90e2d38b064edd09b3a47bf07a8374",
+      "manifest": "345fd5199f99a373dc55b6e178549e53e03b1fdbec2d251ce549e7a61cdc3de0"
+    },
+    "llama": {
+      "architecture": "llama",
+      "vocab": 32000,
+      "tensor_count": 12,
+      "revision": "96585a55b40f7262bffabb0093e13ed3de24f4e7",
+      "source": "sha256:1575417c5ba8062c7c8796e20fc47993de90e2d38b064edd09b3a47bf07a8374",
+      "seconds": 15.780999999988126,
+      "bytes": 52680928,
+      "gguf_sha256": "0d4c0781e03dbf91441d6a929e96bdf363a3a0d48d6c54cbc15bafb6e1cf9944",
+      "tokenizer_sha256": "e585abb411a262c7daf8cc89bff5af73fb6a8319a99e285a10d35dd0307e0c2f",
+      "bridge": "<checkout>\\build\\llama-study\\bin\\aether_llama.dll",
+      "model": "<checkout>\\build\\universal-inference\\tiny-gguf\\model.gguf",
+      "bridge_sha256": "175b57ca87c6e4a3391110c9f1087c6873e6ba82504085896bbaab7fe9aa280c",
+      "libraries": {
+        "ggml-base.dll": "65b83c8dbac700f8783e72c4776627e083cd76e0bfeb23218a20c3283e39ee54",
+        "ggml-cpu-alderlake.dll": "bc3ffd1e2ebcc927d30cdb57bf16da9bd2e31646febd2111a960c26309905f11",
+        "ggml-cpu-cannonlake.dll": "bc1f09246e8bc828bf67707d68666ea89985a5e8669eae3159ceb39204695a04",
+        "ggml-cpu-cascadelake.dll": "27110f1d9293d420922806221708cd26eeca4f712f14c0b72edd2781edffbc77",
+        "ggml-cpu-cooperlake.dll": "ab7774db4d16ba313049b9dbd5db2304764f30bb2dbcfa93151f39dfad4515ad",
+        "ggml-cpu-haswell.dll": "edbfabf6adac5ee066dcdf761e184967dc198175606eb0580923726b72669d6c",
+        "ggml-cpu-icelake.dll": "c02dfdcb8344ee93a3bc112ca4b5ec7d688c627d6e7898485226f4f5c133229e",
+        "ggml-cpu-ivybridge.dll": "57dae4b76d5ca9a8c780b57bd39adf8865b82a34d446441d9eb437481bf6d58a",
+        "ggml-cpu-piledriver.dll": "4e62895ed6a9c58d97859da1e1b202207b292bd8c2bfacd25a576158aadfd738",
+        "ggml-cpu-sandybridge.dll": "e34c588d491761bd275c3a5b02f2d3d67f37dcf858d1329b8bc3eb5919562eb0",
+        "ggml-cpu-sapphirerapids.dll": "1ecd1acfbaba1bfbd739910f3cef03dbd3b6195e924139ee762b7e690644dd89",
+        "ggml-cpu-skylakex.dll": "aacacabc394f0ba04d897ae5331ce35da5f60616c92cd19b79beb2bcfd2de521",
+        "ggml-cpu-sse42.dll": "53807f746ccaa7b2ae48b1263171268e7f77e7440d527fb2315b13e017ce23b3",
+        "ggml-cpu-x64.dll": "ab05ceaa40f8dbe78c363a2b1500a3598484d2c43e6600000b08d9ba684ee866",
+        "ggml-cpu-zen4.dll": "3d98bc65a04a276b84231e0ed940e45f90ce45efaea80db11807f719a11328cc",
+        "ggml-rpc.dll": "20c88c363c9a717beff6f17af9d855f22be9c9662b85a3bdcec7ccbb91ed6102",
+        "ggml.dll": "9e1ced54495e55c308368e4dc0e04da322b72460e6c5e86e4ad1e482a5c5efd8",
+        "llama-batched-bench-impl.dll": "9aadb3f5c55610e7ebe28677b21b6ad9e7e45f59753d622da7717181c3bfd6af",
+        "llama-bench-impl.dll": "2adb3f72a65455e2cd33d830d28f0092067b539de017f0d0605aa1f661d27b3e",
+        "llama-cli-impl.dll": "e786526fb53a3cf0e4b0998cc1884efc8da5b385157415793b73333adfb6fc9c",
+        "llama-common.dll": "8efd86caacb7b02f0de393d5e06ca3b300fc26a14605c4f803aed8e4c13eee56",
+        "llama-completion-impl.dll": "ad6ed6874e5d62437e77e0f861c6fbdae75fa34068265f2135734d7a65916678",
+        "llama-fit-params-impl.dll": "a7180b39b884089677acd0f07c1726cd69e3b48f1583947aaaf423871d154639",
+        "llama-perplexity-impl.dll": "2b2c49b86f5585db298e30bec1da297d0c3bc83a57dc94ff171e2a2d1d3876eb",
+        "llama-quantize-impl.dll": "75929d917e4572e79b296124390a66d3941efbd2aed153fd1fea5b8f2f118565",
+        "llama-server-impl.dll": "b4ccdf8d62cce89bf7567e86d3676e17a411223f2fc90257dfec215eda57ec67",
+        "llama.dll": "c94ce9d354259f8bc94dda53b5dfe1325cae79ef3194d99b84b4ae1916c3d96e"
+      }
+    },
+    "graphs": {
+      "aeg_manifest": "345fd5199f99a373dc55b6e178549e53e03b1fdbec2d251ce549e7a61cdc3de0",
+      "files": {
+        "contract.json": "571313492971ee414781b60bf6e150e46487ffcb5a6b68e29e0ff0d4b706d1fc",
+        "prefill.onnx": "e34320f655aabf109f20bc80b19bd95e1381fc5e20d7abb0abb235380041c161",
+        "decode.onnx": "3a98b3a80880418cc3a3b5a70b6b851ea5985ee4023b639235617acbdf93d374",
+        "weights.data": "7f36cbe487cf93e3af1578aaba4ba0404dba74ede1531de5bfdf2c3d3a1122fb"
+      },
+      "seconds": 1.1058711999794468,
+      "rss": 73175040,
+      "peak_rss": 126025728,
+      "root": "<checkout>\\build\\universal-inference\\tiny-graph"
+    },
+    "versions": {
+      "torch": "2.9.1+cpu",
+      "transformers": "4.57.3",
+      "numpy": "1.26.4"
+    },
+    "prompt": [
+      1551,
+      263,
+      2821,
+      2462,
+      29892,
+      278,
+      14744,
+      5692,
+      7254,
+      304,
+      385,
+      22944,
+      13407,
+      373,
+      278,
+      5962,
+      29889,
+      319,
+      2278,
+      3063,
+      701,
+      472,
+      278,
+      27091,
+      1795,
+      2244,
+      2020,
+      278,
+      6575,
+      4366,
+      3620,
+      2927
+    ],
+    "labels": [
+      408,
+      372,
+      14517,
+      1549,
+      278,
+      25005,
+      29889,
+      450
+    ],
+    "order": [
+      "native_packed",
+      "native",
+      "manual",
+      "transformers",
+      "onnxruntime",
+      "torch_packed",
+      "openvino",
+      "inductor",
+      "llama_cpp",
+      "torch_cpu"
+    ],
+    "threads": 2,
+    "rounds": 10,
+    "seed": 1234,
+    "reverse": true,
+    "inductor_cache_specified": true,
+    "decode_calibration_env": "1",
+    "batch": 1,
+    "dtype": "float32",
+    "affinity": [
+      0,
+      2
+    ],
+    "engines": {
+      "native_packed": {
+        "backend": {
+          "native_kernels": true,
+          "executor": "CPUExecutionEngine",
+          "packed": {
+            "kernel": "aether_column_half_gemv_f32",
+            "compute": "float32",
+            "weight_bytes_saved": 24576000,
+            "gemv_calls": 106,
+            "blas_probe_ms": 2.54395000229124,
+            "column_probe_ms": 1.1800499923992902
+          }
+        },
+        "returncode": 0
+      },
+      "native": {
+        "backend": {
+          "native_kernels": true,
+          "executor": "CPUExecutionEngine"
+        },
+        "returncode": 0
+      },
+      "manual": {
+        "backend": {
+          "generation": "manual",
+          "cache": "model default, fresh per request",
+          "precision": "float32",
+          "device": "cpu",
+          "model": "LlamaForCausalLM",
+          "resolved_attention": "sdpa",
+          "last_only": true,
+          "explicit_positions": true,
+          "weight_bytes": 51955968
+        },
+        "returncode": 0
+      },
+      "transformers": {
+        "backend": {
+          "generation": "transformers",
+          "cache": "model default, fresh per request",
+          "precision": "float32",
+          "device": "cpu",
+          "model": "LlamaForCausalLM",
+          "resolved_attention": "sdpa",
+          "last_only": true,
+          "explicit_positions": true,
+          "weight_bytes": 51955968
+        },
+        "returncode": 0
+      },
+      "onnxruntime": {
+        "backend": {
+          "provider": "onnxruntime",
+          "version": "1.23.2",
+          "device": "CPU",
+          "precision": "float32",
+          "graph": "fbe6e2e95d2fca4b7b85330d0537f490defb837fb8cc1c764d5b5982ff24a068"
+        },
+        "returncode": 0
+      },
+      "torch_packed": {
+        "backend": {
+          "executor": "TorchAEGEngine",
+          "packed": {
+            "kernel": "aether_packed_half_gemv_f32",
+            "packer": "torch",
+            "storage": "lossless_float16",
+            "binary16_matrices": 2,
+            "compute": "float32",
+            "threads": 2,
+            "packed_matrices": 2,
+            "weight_bytes_saved": 25362432,
+            "embedding_bytes_saved": 12288000,
+            "prefill_workspace_bytes": 1572864,
+            "probe_mismatches": 0,
+            "gemv_calls": 190,
+            "expanded_calls": 22
+          }
+        },
+        "returncode": 0
+      },
+      "openvino": {
+        "backend": {
+          "provider": "openvino",
+          "version": "2025.4.0-20398-7a975177ff4-releases/2025/4",
+          "device": "CPU",
+          "precision": "float32",
+          "graph": "fbe6e2e95d2fca4b7b85330d0537f490defb837fb8cc1c764d5b5982ff24a068"
+        },
+        "returncode": 0
+      },
+      "inductor": {
+        "backend": {
+          "generation": "inductor",
+          "cache": "static 40, reset to empty per request",
+          "precision": "float32",
+          "device": "cpu",
+          "model": "LlamaForCausalLM",
+          "resolved_attention": "sdpa",
+          "last_only": true,
+          "explicit_positions": true,
+          "weight_bytes": 51955968
+        },
+        "warm_graphs": {
+          "backend": "inductor",
+          "dynamic": false,
+          "fullgraph": true,
+          "mode": "default",
+          "scope": "decode",
+          "static_capacity": 40,
+          "recompile_limit": 32,
+          "graphs": 1,
+          "breaks": 0,
+          "calls": 126
+        },
+        "timed_graphs": {
+          "backend": "inductor",
+          "dynamic": false,
+          "fullgraph": true,
+          "mode": "default",
+          "scope": "decode",
+          "static_capacity": 40,
+          "recompile_limit": 32,
+          "graphs": 1,
+          "breaks": 0,
+          "calls": 126
+        },
+        "returncode": 0
+      },
+      "llama_cpp": {
+        "backend": {
+          "executor": "llama.cpp",
+          "device": "cpu",
+          "threads": 2,
+          "weights": "F32",
+          "kv": "F32",
+          "gpu_layers": 0,
+          "flash_attention": false,
+          "context": 256,
+          "n_batch": 40,
+          "n_ubatch": 40,
+          "vocab": 32000,
+          "revision": "96585a55b40f7262bffabb0093e13ed3de24f4e7",
+          "gguf_sha256": "0d4c0781e03dbf91441d6a929e96bdf363a3a0d48d6c54cbc15bafb6e1cf9944"
+        },
+        "returncode": 0
+      },
+      "torch_cpu": {
+        "backend": {
+          "native_kernels": false,
+          "executor": "TorchAEGEngine"
+        },
+        "returncode": 0
+      }
+    }
+  }
+}

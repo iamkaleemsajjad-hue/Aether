@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
@@ -22,6 +23,28 @@ CASES = [
     pytest.param({"with_bias": True, "large_silu": "gate"}, id="negative-gate"),
     pytest.param({"large_silu": "conv"}, id="negative-conv"),
 ]
+
+
+def test_short_ssd_reference_checks_all_cached_ids_against_hf(tmp_path: Path) -> None:
+    torch = pytest.importorskip("torch")
+    transformers = pytest.importorskip("transformers")
+    from aether.evaluation.admission_worker import _checked_ssd_greedy
+
+    source = tmp_path / "source"
+    config = write_checkpoint(source)
+    config["chunk_size"] = 32
+    (source / "config.json").write_text(json.dumps(config), encoding="utf-8")
+    model = transformers.AutoModelForCausalLM.from_pretrained(source, local_files_only=True).eval()
+    prefix = [1, 2, 3, 4]
+    expected: list[int] = []
+    with torch.inference_mode():
+        for _ in range(8):
+            logits = model(torch.tensor([prefix + expected]), use_cache=False).logits
+            expected.append(int(logits[0, -1].argmax()))
+        assert _checked_ssd_greedy(model, prefix, 8, config["vocab_size"]) == expected
+        assert _checked_ssd_greedy(model, prefix, 31, config["vocab_size"]) is None
+        model.lm_head.weight.zero_()
+        assert _checked_ssd_greedy(model, prefix, 8, config["vocab_size"]) is None
 
 
 @pytest.mark.parametrize("dtype", [np.float32, np.float64])

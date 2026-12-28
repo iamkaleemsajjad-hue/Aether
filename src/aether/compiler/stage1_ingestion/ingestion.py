@@ -528,6 +528,8 @@ class IngestionPipeline:
         lookup: dict[tuple[int | None, str | None], list[tuple[str, Any]]] = {}
         unresolvable: list[str] = []
         architecture = getattr(graph, "architecture", None)
+        if getattr(architecture, "is_encoder", False):
+            self._resolve_encoder_output(graph, tensors)
         shared = None
         if getattr(architecture, "encoder_group_count", None) is not None:
             from aether.core.encoder_layout import encoder_layer_sources
@@ -893,6 +895,31 @@ class IngestionPipeline:
         return int(index), prefix + suffix
 
     @staticmethod
+    def _resolve_encoder_output(graph: "AEGGraph", tensors: dict[str, Any]) -> None:
+        """A masked-LM backbone may have no trained sentence projection.
+
+        Require positive evidence of that head. A damaged bare encoder or a
+        partially serialized pooler must still fail ordinary weight checks.
+        """
+        from aether.core.graph import AEGGraphEdge
+
+        head = {
+            "bert_family": "cls.predictions.transform.dense.weight",
+            "roberta_family": "lm_head.dense.weight",
+            "albert_family": "predictions.dense.weight",
+        }.get(graph.architecture.family)
+        if not head or head not in tensors or any("pooler" in k.split(".") for k in tensors):
+            return
+        pooler, output = graph.get_node("pooler"), graph.get_node("output")
+        if pooler is None or output is None or output.inputs != ["pooler"]:
+            raise ValueError("masked encoder has an unexpected output topology")
+        graph.remove_node("pooler")
+        output.inputs = list(pooler.inputs)
+        output.name = "token_representations"
+        graph.add_edge(AEGGraphEdge(source=output.inputs[0], target=output.id))
+        graph.architecture.encoder_without_pooler = True
+
+    @staticmethod
     def _encoder_weight_key(name: str, architecture: Any) -> tuple[int | None, str] | None:
         """Resolve encoder-specific source names without changing decoder aliases."""
         import re
@@ -1127,6 +1154,12 @@ class IngestionPipeline:
         """
         import re
 
+        # Deterministic HF index buffers are not trainable embedding
+        # tables. The admission oracle checks their contents independently.
+        if re.fullmatch(r"(?:\w+\.)?embeddings\.(position_ids|token_type_ids)", name):
+            return None, None
+        if re.fullmatch(r"gpt_neox\.layers\.\d+\.attention\.(?:bias|masked_bias)", name):
+            return None, None
         lowered_placement = str(placement or "pre").lower()
         # ``sandwich_glm`` marks the GLM-4 spelling of the same four-norm block.
         glm_style = lowered_placement == "sandwich_glm"

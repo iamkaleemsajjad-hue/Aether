@@ -994,17 +994,20 @@ AETHER_EXPORT int aether_pack_exact_f32(
     return 1;
 }
 
-// Eight independent output rows. Each coefficient has zero low 16 bits in
-// FP32. Reconstruct those bits in registers, then do *FP32* fused multiply-add.
+// Eight independent output rows. Widen upper words or exact binary16 values
+// in registers, then do *FP32* fused multiply-add.
 // The eight lanes accumulate in column order. Pair adjacent lanes, add the
 // high half to the low half, then combine the two remaining partial sums.
 // This order is observable. The caller must qualify it against its own BLAS.
 // Keep the inner kernel serial. Starting a second OpenMP team for each
 // projection competes with the Torch workers running the surrounding graph.
-AETHER_EXPORT int aether_packed_gemv_f32(
+static inline int packed_dot_rows(
     const uint16_t* __restrict packed, const float* __restrict input,
-    float* __restrict output, int rows, int cols)
+    float* __restrict output, int rows, int cols, bool half)
 {
+#if !defined(__F16C__)
+    if (half) return 0;
+#endif
     if (!packed || !input || !output || rows <= 0 || cols <= 0 ||
         rows % 8 != 0 || cols % 8 != 0) return 0;
     for (int row = 0; row < rows; row += 8) {
@@ -1016,7 +1019,11 @@ AETHER_EXPORT int aether_packed_gemv_f32(
                 const size_t off = static_cast<size_t>(row + lane) * cols + col;
                 const __m128i bits = _mm_loadu_si128(
                     reinterpret_cast<const __m128i*>(packed + off));
-                const __m256 w = _mm256_castsi256_ps(
+                const __m256 w =
+#if defined(__F16C__)
+                    half ? _mm256_cvtph_ps(bits) :
+#endif
+                    _mm256_castsi256_ps(
                     _mm256_slli_epi32(_mm256_cvtepu16_epi32(bits), 16));
                 sums[lane] = _mm256_fmadd_ps(w, x, sums[lane]);
             }
@@ -1031,6 +1038,71 @@ AETHER_EXPORT int aether_packed_gemv_f32(
     }
     return 1;
 }
+
+AETHER_EXPORT int aether_packed_gemv_f32(
+    const uint16_t* packed, const float* input, float* output, int rows, int cols)
+{
+    return packed_dot_rows(packed, input, output, rows, cols, false);
+}
+
+#if defined(__F16C__)
+AETHER_EXPORT int aether_packed_half_gemv_f32(
+    const uint16_t* packed, const float* input, float* output, int rows, int cols)
+{
+    return packed_dot_rows(packed, input, output, rows, cols, true);
+}
+
+// Independent output channels share the same four input coefficients.
+// There is no horizontal reduction. Preserve the separately rounded product,
+// then the left-to-right sum of four terms, then the running FP32 subtotal.
+// Only eligible if an exact local BLAS comparison selects this order.
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC push_options
+#pragma GCC optimize ("fp-contract=off")
+#endif
+AETHER_EXPORT int aether_column_half_gemv_f32(
+    const uint16_t* __restrict matrix, const float* __restrict input,
+    float* __restrict output, int rows, int cols)
+{
+#if defined(__clang__)
+#pragma clang fp contract(off)
+#endif
+    if (!matrix || !input || !output || rows <= 0 || cols <= 0 ||
+        rows % 8 != 0 || cols % 4 != 0) return 0;
+    constexpr int tile = 2048;
+    const int count = 1 + (rows - 1) / tile;
+#if defined(_OPENMP)
+    #pragma omp parallel for schedule(static) if(use_team(count, (int64_t)rows * cols, 262144))
+#endif
+    for (int block = 0; block < count; ++block) {
+        const int begin = block * tile;
+        const int end = begin + std::min(tile, rows - begin);
+        std::fill(output + begin, output + end, 0.0f);
+        for (int col = 0; col < cols; col += 4) {
+            const __m256 x0 = _mm256_set1_ps(input[col]);
+            const __m256 x1 = _mm256_set1_ps(input[col+1]);
+            const __m256 x2 = _mm256_set1_ps(input[col+2]);
+            const __m256 x3 = _mm256_set1_ps(input[col+3]);
+            const uint16_t* p = matrix + static_cast<size_t>(col) * rows;
+            for (int i = begin; i < end; i += 8) {
+                const auto load = [&](size_t j) {
+                    return _mm256_cvtph_ps(_mm_loadu_si128(
+                        reinterpret_cast<const __m128i*>(p + i + j * rows)));
+                };
+                __m256 part = _mm256_mul_ps(load(0), x0);
+                part = _mm256_add_ps(part, _mm256_mul_ps(load(1), x1));
+                part = _mm256_add_ps(part, _mm256_mul_ps(load(2), x2));
+                part = _mm256_add_ps(part, _mm256_mul_ps(load(3), x3));
+                _mm256_storeu_ps(output + i, _mm256_add_ps(_mm256_loadu_ps(output + i), part));
+            }
+        }
+    }
+    return 1;
+}
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC pop_options
+#endif
+#endif
 #endif
 
 // Single-query attention. Each KV head serves a contiguous group of queries.
@@ -2366,6 +2438,19 @@ class NativeCPUKernels:
         pack.restype = ctypes.c_int
         pack.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_size_t]
         return func, pack
+
+    def _packed_half_gemv(self, *, column_major: bool = False) -> Any | None:
+        """Require process F16C support in addition to the existing AVX2/FMA checks."""
+        from aether.backends.capabilities import cpu_runtime_features
+
+        if not cpu_runtime_features().get("f16c") or self._packed_decode_f32() is None:
+            return None
+        name = "aether_column_half_gemv_f32" if column_major else "aether_packed_half_gemv_f32"
+        func = getattr(self._lib, name, None)
+        if func is not None:
+            func.restype = ctypes.c_int
+            func.argtypes = [ctypes.c_void_p] * 3 + [ctypes.c_int, ctypes.c_int]
+        return func
 
     def available_kernels(self) -> list[str]:
         """Names of the exported native kernels."""

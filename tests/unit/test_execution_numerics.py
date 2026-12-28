@@ -20,6 +20,37 @@ from aether.core.types import ModelArchitecture
 from aether.runtime.cpu_engine import CPUExecutionEngine, LayerWeights, ModelWeights
 
 
+@pytest.mark.parametrize("size", [1, 2048, 65535, 65536, 65539, 131091])
+def test_tiled_erf_gelu_preserves_owned_and_strided_inputs(size, monkeypatch):
+    """Preserve FP32 bits across tile boundaries and bound the polynomial workspace."""
+    from aether.runtime import cpu_engine
+
+    rng = np.random.default_rng(72)
+    original = cpu_engine._erf
+    spans = []
+
+    def observe(x):
+        spans.append(x.size)
+        return original(x)
+
+    monkeypatch.setattr(cpu_engine, "_erf", observe)
+    data = rng.standard_normal(size * 2, dtype=np.float32)
+    data[0] = -0.0
+    data.flags.writeable = False
+    for x in (data[:size].reshape(1, size), data[::2]):
+        spans.clear()
+        expected = 0.5 * x * (1.0 + original(x / np.float32(np.sqrt(2.0))))
+        actual = cpu_engine._erf_gelu(x)
+        assert not np.shares_memory(actual, x)
+        assert actual.shape == x.shape and actual.dtype == np.float32
+        np.testing.assert_array_equal(actual.view(np.uint32), expected.view(np.uint32))
+        assert sum(spans) == size
+        if x.flags.c_contiguous and size >= 65536:
+            assert max(spans) <= 16384
+        else:
+            assert spans == [size]
+
+
 def _detect(**config: object) -> ModelArchitecture:
     base = {
         "architectures": [config.pop("architecture", "LlamaForCausalLM")],

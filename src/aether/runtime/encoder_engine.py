@@ -141,7 +141,9 @@ class EncoderExecutionEngine:
         """Bound bidirectional scores while keeping the key reduction order."""
         batch, sequence, heads, dim = q.shape
         tile = max(1, self._SCORE_TILE_ELEMENTS // (batch * heads * sequence))
-        scale = np.sqrt(dim)
+        # NumPy 2 preserves the precision of NumPy scalar operands. Keep
+        # both the reduction and division in the FP32 execution contract.
+        scale = np.float32(np.sqrt(dim))
         if self.weights.scale_operand == "query":
             q /= scale
         elif self.weights.scale_operand == "key":
@@ -236,8 +238,8 @@ class EncoderExecutionEngine:
                     1.0 + np.tanh(np.sqrt(2.0 / np.pi) * (intermediate + 0.044715 * intermediate**3))
                 )
             else:
-                from .cpu_engine import _erf
-                intermediate = 0.5 * intermediate * (1.0 + _erf(intermediate / np.float32(np.sqrt(2.0))))
+                from .cpu_engine import _erf_gelu
+                intermediate = _erf_gelu(intermediate)
             output = self._linear(intermediate, layer.output_proj, layer.output_bias)
             hidden = self._layer_norm(hidden + output, layer.output_norm, layer.output_norm_bias)
         return hidden if mask is None else hidden * mask[:, :, None]

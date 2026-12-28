@@ -104,7 +104,10 @@ def test_blocked_encoder_preserves_dense_softmax_and_bounds_scratch(
     q, k, v = (rng.standard_normal((3, length, heads, dim)).astype(np.float32) for _ in range(3))
     mask = rng.random((3, 1, 1, length)) < 0.25
     mask[-1] = True
-    scores = np.einsum("bqhd,bkhd->bhqk", q, k) / np.sqrt(dim)
+    # NumPy 2 promotes an out-of-place division by np.float64 to FP64.
+    # Compare the tiled engine against the same dense FP32 computation.
+    scores = np.einsum("bqhd,bkhd->bhqk", q, k) / np.float32(np.sqrt(dim))
+    assert scores.dtype == np.float32
     np.copyto(scores, np.finfo(scores.dtype).min, where=mask)
     scores -= scores.max(-1, keepdims=True)
     np.exp(scores, out=scores)
@@ -125,6 +128,7 @@ def test_blocked_encoder_preserves_dense_softmax_and_bounds_scratch(
     monkeypatch.setattr(np, "einsum", observe)
     dense_v = np.ascontiguousarray(v.swapaxes(1, 2)).swapaxes(1, 2)
     actual = engine._attention(q, k, dense_v, mask)
+    assert actual.dtype == np.float32
     assert max(sizes) <= engine._SCORE_TILE_ELEMENTS
     assert sum(sizes) == scores.size
     np.testing.assert_array_equal(actual.reshape(expected.shape), expected)

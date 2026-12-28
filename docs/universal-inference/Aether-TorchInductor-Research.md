@@ -1,0 +1,9 @@
+# TorchInductor control
+
+[Torch compilation](https://docs.pytorch.org/docs/stable/generated/torch.compile.html) captures operations through Dynamo, lowers eligible graphs, specializes or guards shapes and caches generated code. The [CPU implementation overview](https://pytorch.org/blog/accelerated-cpu-inference/) describes loop vectorization and post-op fusion. The selected implementation depends on the installed build, graph and target. An available transformation is not proof that this particular model used it.
+
+The HF adapter in benchmark/research_t4/adapters.py uses a static-capacity cache for the CPU Inductor control and compiles the forward used for decode. Prefill is eager. The worker in benchmark/trained_cpu.py checks nonzero graph and capture counts, graph breaks, and stability before and after timed calls. The first request may reuse disk-compiled code. Report it as a first request within a process, not a guaranteed empty-cache build. Aether Torch is a different executor and does not invoke this control.
+
+Compiled graph scheduling can reduce interpreter transitions and reuse intermediates. A dense output matrix can still dominate time when an individual row causes a full read. The exact-storage experiment targets the bytes in that read. An eager prefix plus seven cached steps also weights prefill heavily, so the request ranking cannot establish a long-run decode ranking. Inspect the separate forward-step diagnostics in the raw records.
+
+For causal attribution, capture the generated C++ or Triton source, record the graph guards, use independent empty and populated cache directories, align kernel traces by phase and repeat after disabling one optimization at a time. This study does not attribute a win to a specific Inductor fusion, report GPU traces or claim a compiler-wide ranking.

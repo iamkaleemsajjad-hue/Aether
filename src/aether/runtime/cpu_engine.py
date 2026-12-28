@@ -86,6 +86,24 @@ def _erf(x: np.ndarray) -> np.ndarray:
     return (sign * (1.0 - poly * np.exp(-absolute * absolute))).astype(np.float32)
 
 
+def _erf_gelu(x: np.ndarray) -> np.ndarray:
+    """Apply the existing erf polynomial in bounded, independent FP32 tiles.
+
+    The operation order within an element is unchanged. Retain the original
+    expression for small inputs, strided views and non-FP32 callers.
+    """
+    divisor = np.float32(np.sqrt(2.0))
+    tile = 16_384
+    if x.size < 4 * tile or x.dtype != np.float32 or not x.flags.c_contiguous:
+        return 0.5 * x * (1.0 + _erf(x / divisor))
+    flat = x.reshape(-1)
+    result = np.empty_like(flat)
+    for start in range(0, flat.size, tile):
+        part = flat[start:start + tile]
+        result[start:start + tile] = 0.5 * part * (1.0 + _erf(part / divisor))
+    return result.reshape(x.shape)
+
+
 @dataclass
 class ExpertWeights:
     """One routed expert's SwiGLU projections.
@@ -743,7 +761,9 @@ class CPUExecutionEngine:
         ):
             return self.kernels.rope(x, cos, sin, position_offset=position_offset)
         arr = np.ascontiguousarray(x, dtype=np.float32)
-        out = arr.copy()
+        out = np.empty_like(arr)
+        if rotary < full:
+            out[..., rotary:] = arr[..., rotary:]
         half = rotary // 2
         c = cos[position_offset : position_offset + arr.shape[0], :half][:, None, :]
         s = sin[position_offset : position_offset + arr.shape[0], :half][:, None, :]
@@ -1163,7 +1183,14 @@ class CPUExecutionEngine:
                     f"linear bias has {bias_array.size} elements but output has "
                     f"{output.shape[-1]} features"
                 )
-            output = output + bias_array
+            # The built-in SGEMM returns an independent FP32 product.
+            # Keep the same broadcast and rounding without allocating a
+            # second sequence-by-width array. External kernels may lend us
+            # a view of their input or a reusable workspace.
+            if type(self.kernels) is NativeCPUKernels:
+                output += bias_array
+            else:
+                output = output + bias_array
         if self.active_lora_adapter is None or target is None:
             return output
         adapter = self.lora_adapters.get(self.active_lora_adapter)
@@ -1217,6 +1244,16 @@ class CPUExecutionEngine:
         if scale is None:
             return value
         return np.ascontiguousarray(value * np.float32(scale), dtype=np.float32)
+
+    def _vocabulary(self, hidden: np.ndarray) -> np.ndarray:
+        head = self.weights.lm_head
+        plan = getattr(self, "_column_head", None)
+        if plan is not None and head is plan.matrix:
+            if hidden.shape == (1, head.shape[1]):
+                return plan.project(np.require(hidden, dtype=np.float32, requirements=["C", "A"]))
+            # All-position requests preserve the original C-order FP32 GEMM.
+            head = np.ascontiguousarray(head, dtype=np.float32)
+        return self._linear(hidden, head)
 
     def _finalize_logits(self, logits: np.ndarray) -> np.ndarray:
         """Apply the output soft cap and logit scale declared by the source.
@@ -1275,8 +1312,7 @@ class CPUExecutionEngine:
             return (0.5 * arr * (1.0 + np.tanh(
                 np.sqrt(2.0 / np.pi) * (arr + 0.044715 * arr**3)
             ))).astype(np.float32)
-        # 0.5 * x * (1 + erf(x / sqrt(2))) — the exact Gaussian CDF form.
-        return (0.5 * arr * (1.0 + _erf(arr / np.float32(np.sqrt(2.0))))).astype(np.float32)
+        return _erf_gelu(arr)
 
     def _moe_ffn(self, hidden: np.ndarray, layer: LayerWeights) -> np.ndarray:
         """Execute top-k routed SwiGLU experts for a token batch.
@@ -1352,12 +1388,39 @@ class CPUExecutionEngine:
     # sees every key and the original positions, including compressed prefixes.
     _SCORE_TILE_ELEMENTS = 1 << 20
     # Only intermediate matrices owned by the current forward are candidates.
-    # Small decode operations take the existing path without ownership checks.
+    # Decode scores are private contractions. The thresholds below apply
+    # to longer prefill tiles and dense FFN outputs.
     reuse_prefill_buffers = True
     # Avoid the slower small prefill regime measured at 256 x 576 on CPU.
     # One full score tile (4 MiB) or a 2 MiB gate justifies destructive reuse.
     _MIN_SCRATCH_ELEMENTS = 1 << 20
     _MIN_GATE_ELEMENTS = 1 << 19
+    # Decode packs K by independent heads. Keep the original contraction
+    # layout for each head without transposing the entire history at once.
+    _KEY_PACK_BYTES = 512 * 1024
+
+    def _mha_decode_scores(self, query: np.ndarray, keys: np.ndarray) -> np.ndarray:
+        """Pack a bounded group of complete heads without splitting dot products."""
+        total, heads, width = keys.shape
+        step = max(1, self._KEY_PACK_BYTES // (total * width * keys.itemsize))
+        packed = np.empty((step, width, total), dtype=np.float32)
+        scores = np.empty((heads, 1, 1, total), dtype=np.float32)
+        q = np.ascontiguousarray(query.transpose(1, 0, 2), dtype=np.float32)[:, None]
+        source = keys.transpose(1, 2, 0)
+        # On wide, regularly spaced rows a column-wise transpose revisits
+        # the same cache sets for each channel. Copy short spans of positions
+        # before moving to the next span. Do not split the actual GEMV.
+        block_copy = total >= 128 and width >= 32 and keys.strides[0] % 2048 == 0
+        for first in range(0, heads, step):
+            current = packed[:heads - first]
+            group = source[first:first + step]
+            if block_copy:
+                for start in range(0, total, 64):
+                    current[..., start:start + 64] = group[..., start:start + 64]
+            else:
+                np.copyto(current, group)
+            np.matmul(q[first:first + step], current[:, None], out=scores[first:first + step])
+        return scores[:, 0]
 
     def _attention(
         self,
@@ -1435,18 +1498,28 @@ class CPUExecutionEngine:
             )
             keys_grouped = np.ascontiguousarray(keys, dtype=np.float32)
             scores_grouped = _grouped_decode(q_grouped, keys_grouped, context=False)
-            scores = scores_grouped.reshape(self.num_heads, 1, total) * scale
+            scores = scores_grouped.reshape(self.num_heads, 1, total)
+            del scores_grouped, q_grouped, keys_grouped
+        elif (decode and self.reuse_prefill_buffers and self.num_heads > 1
+              and keys.dtype == np.float32 and keys.flags.c_contiguous
+              and keys.nbytes >= 4 * self._KEY_PACK_BYTES):
+            scores = self._mha_decode_scores(query, keys)
         else:
             # (heads, seq, dim) @ (heads, dim, total) -> (heads, seq, total)
             q = np.ascontiguousarray(query.transpose(1, 0, 2), dtype=np.float32)
             k = layout[0] if layout is not None else np.ascontiguousarray(keys.transpose(1, 2, 0), dtype=np.float32)
             grouped = q.reshape(self.num_kv_heads, repeats, seq_len, self.head_dim)
             scores = np.matmul(grouped, k[:, None]).reshape(self.num_heads, seq_len, total)
-            if (self.reuse_prefill_buffers and (layout is not None or scores.size >= self._MIN_SCRATCH_ELEMENTS)
-                    and np.result_type(scores, scale) == scores.dtype):
-                scores *= scale
-            else:
-                scores = scores * scale
+            del grouped, q, k
+        # Both contractions return private scores. Recycle them through
+        # scaling and softmax when the original multiplication stays FP32.
+        reuse = self.reuse_prefill_buffers and (
+            decode or layout is not None or scores.size >= self._MIN_SCRATCH_ELEMENTS
+        )
+        if reuse and np.result_type(scores, scale) == scores.dtype:
+            scores *= scale
+        else:
+            scores = scores * scale
 
         if str(self.weights.position_type or "RoPE").lower() in {"alibi", "alibi_bias"}:
             # ALiBi's causal bias is slope * (key_position - query_position),
@@ -1462,30 +1535,31 @@ class CPUExecutionEngine:
             cap = np.float32(softcap)
             scores = (np.tanh(scores / cap) * cap).astype(np.float32)
 
-        # Causal mask uses original token positions, not compressed row indices.
-        allowed = key_positions[None, :] <= query_positions[:, None]
-        if window_size is not None and window_size > 0:
-            # A compacted cache can fit in the window but contain much older keys.
-            allowed &= key_positions[None, :] >= (query_positions[:, None] - int(window_size) + 1)
-        sparse_allowed = self._sparse_allowed_mask(
-            seq_len=seq_len,
-            total=total,
-            causal_offset=causal_offset,
-            heads=scores.shape[0],
-            key_positions=key_positions,
-            query_positions=query_positions,
-        )
-        if sparse_allowed is not None:
-            allowed = allowed[None, :, :] & sparse_allowed
-        else:
-            allowed = allowed[None, :, :]
-        np.copyto(scores, np.float32(-np.inf), where=~allowed)
+        # A one-row dense decode needs no mask when every cached key is
+        # visible. Check absolute positions, including unordered or compacted
+        # caches. Local and sparse policies still require explicit masking.
+        local = window_size is not None and window_size > 0
+        if not (decode and not local and self.sparse_attention_plan is None and total
+                and key_positions.max() <= query_positions[0]):
+            blocked = key_positions[None, :] > query_positions[:, None]
+            if window_size is not None and window_size > 0:
+                blocked |= key_positions[None, :] < (query_positions[:, None] - int(window_size) + 1)
+            if self.sparse_attention_plan is not None:
+                sparse_allowed = self._sparse_allowed_mask(
+                    seq_len=seq_len, total=total, causal_offset=causal_offset, heads=scores.shape[0],
+                    key_positions=key_positions, query_positions=query_positions,
+                )
+                if sparse_allowed is not None:
+                    blocked = blocked[None, :, :] | ~sparse_allowed
+                del sparse_allowed
+            np.copyto(scores, np.float32(-np.inf), where=blocked)
+            del blocked
 
-        if (self.reuse_prefill_buffers and (layout is not None or scores.size >= self._MIN_SCRATCH_ELEMENTS)
-                and hasattr(self.kernels, "softmax_owned")):
+        if reuse and hasattr(self.kernels, "softmax_owned"):
             weights = self.kernels.softmax_owned(scores)
         else:
             weights = self.kernels.softmax(scores.reshape(-1, total)).reshape(scores.shape)
+        del scores
         if decode and repeats > 1:
             weights_grouped = weights.reshape(self.num_kv_heads, repeats, 1, total)[:, :, 0, :]
             context_grouped = _grouped_decode(
@@ -1848,7 +1922,7 @@ class CPUExecutionEngine:
         hidden = self._norm(hidden, self.weights.final_norm, self.weights.final_norm_bias)
         if cache._retain_outputs:
             cache.last_hidden = np.asarray(hidden[-1], dtype=np.float32).copy()
-        logits = self._finalize_logits(self._linear(hidden, self.weights.lm_head))
+        logits = self._finalize_logits(self._vocabulary(hidden))
         cache.advance(seq_len)
         if cache._retain_outputs:
             cache.last_logits = np.asarray(logits[-1], dtype=np.float32).copy()
@@ -2065,7 +2139,7 @@ class CPUExecutionEngine:
         if last_only:
             hidden = hidden[-1:]
         hidden = self._norm(hidden, self.weights.final_norm, self.weights.final_norm_bias)
-        return self._finalize_logits(self._linear(hidden, self.weights.lm_head))
+        return self._finalize_logits(self._vocabulary(hidden))
 
     def generate_paged(
         self,

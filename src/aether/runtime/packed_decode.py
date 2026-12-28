@@ -1,7 +1,7 @@
 """Lossless storage for single-row CPU projections, explicitly opted in at load.
 
 The execution dtype stays FP32. A matrix is eligible only if widening the
-stored upper words restores every original FP32 bit and its native dot product
+stored upper words or binary16 values restores every original FP32 bit and its native dot product
 matches the installed linear operator on signed probes. No weight rounding,
 new artifact format, or global thread settings are required.
 """
@@ -52,11 +52,11 @@ def _eligible(w: Any, torch: Any) -> bool:
     )
 
 
-def _pack_exact(w: Any, torch: Any, pack: Any = None) -> Any | None:
+def _pack_exact(w: Any, torch: Any, pack: Any = None, *, half: bool = False) -> Any | None:
     """No tolerance. Also check the sign of zero and reject nonfinite weights."""
     if not _eligible(w, torch):
         return None
-    if pack is not None:
+    if pack is not None and not half:
         # Reject ordinary full-precision checkpoints before reserving a
         # vocabulary-sized destination. The full scan still checks every
         # bit, even for a matrix with an all-zero prefix.
@@ -73,13 +73,13 @@ def _pack_exact(w: Any, torch: Any, pack: Any = None) -> Any | None:
     block = 256 * 1024
     for start in range(0, flat.numel(), block):
         slab = flat[start : start + block]
-        encoded = slab.bfloat16()
+        encoded = slab.half() if half else slab.bfloat16()
         if not torch.equal(encoded.float().view(torch.int32), slab.view(torch.int32)):
             return None
         if not torch.isfinite(slab).all().item():
             return None
         if packed is None:
-            packed = torch.empty_like(flat, dtype=torch.bfloat16)
+            packed = torch.empty_like(flat, dtype=encoded.dtype)
         packed[start : start + block].copy_(encoded)
     return packed.view(w.shape)
 
@@ -87,10 +87,20 @@ def _pack_exact(w: Any, torch: Any, pack: Any = None) -> Any | None:
 class PackedDecode:
     """One FP32 executor's optional, CPU-only matrix-vector plan."""
 
-    def __init__(self, torch: Any, kernel: Any, pack: Any = None) -> None:
+    def __init__(
+        self,
+        torch: Any,
+        kernel: Any,
+        pack: Any = None,
+        *,
+        half_kernel: Any = None,
+    ) -> None:
         self.torch = torch
         self.kernel = kernel
         self.pack = pack
+        self.half_kernel = half_kernel
+        self.half_matrices = 0
+        self.embedding_bytes_saved = 0
         self.threads = torch.get_num_threads()
         self.packed = 0
         self.saved_bytes = 0
@@ -104,7 +114,11 @@ class PackedDecode:
         out = x.new_empty((*x.shape[:-1], rows))
         # Keep all three owning tensors alive across the native call. No
         # raw address is retained, including on a cache or process handoff.
-        if self.kernel(weight.data_ptr(), x.data_ptr(), out.data_ptr(), rows, cols) != 1:
+        kernel = self.half_kernel if weight.dtype == self.torch.float16 else self.kernel
+        if (
+            kernel is None
+            or kernel(weight.data_ptr(), x.data_ptr(), out.data_ptr(), rows, cols) != 1
+        ):
             raise RuntimeError("packed FP32 GEMV refused a qualified matrix")
         return out
 
@@ -112,6 +126,8 @@ class PackedDecode:
         """Keep the unmodified source whenever the storage or compute test fails."""
         torch = self.torch
         packed = _pack_exact(weight, torch, self.pack)
+        if packed is None and self.half_kernel is not None:
+            packed = _pack_exact(weight, torch, half=True)
         if packed is None:
             return weight
         # Unlike a constant vector, full-precision inputs exercise the FMA
@@ -128,6 +144,7 @@ class PackedDecode:
                 self.mismatches += 1
                 return weight
         self.packed += 1
+        self.half_matrices += int(packed.dtype == torch.float16)
         self.saved_bytes += weight.numel() * 2
         return packed
 
@@ -140,7 +157,7 @@ class PackedDecode:
 
         def expand(x: Any, weight: Any, bias: Any | None = None) -> Any:
             nonlocal scratch
-            if weight.dtype != torch.bfloat16:
+            if weight.dtype not in (torch.bfloat16, torch.float16):
                 return torch.nn.functional.linear(x, weight, bias)
             if not torch.is_inference_mode_enabled() or weight.numel() > self.workspace_elements:
                 return self.project(x, weight, bias)
@@ -156,7 +173,7 @@ class PackedDecode:
     def project(self, x: Any, weight: Any, bias: Any | None = None) -> Any:
         """Run an admitted projection, preserving full-matrix semantics on fallback."""
         torch = self.torch
-        if weight.dtype != torch.bfloat16:
+        if weight.dtype not in (torch.bfloat16, torch.float16):
             return torch.nn.functional.linear(x, weight, bias)
         # Revalidate tensor layout before crossing the raw-pointer boundary.
         # In particular, a sliced view may have a nontrivial leading stride.
@@ -191,13 +208,21 @@ class PackedDecode:
     def report(self) -> dict[str, Any]:
         """Separate calls to the native kernel from FP32 expansions."""
         return {
-            "kernel": "aether_packed_gemv_f32",
-            "packer": "aether_pack_exact_f32" if self.pack is not None else "torch",
-            "storage": "lossless_bfloat16",
+            "kernel": "aether_packed_gemv_f32"
+            if not self.half_matrices
+            else ("aether_packed_half_gemv_f32" if self.half_matrices == self.packed else "mixed"),
+            "packer": "aether_pack_exact_f32"
+            if self.pack is not None and not self.half_matrices
+            else "torch",
+            "storage": "lossless_bfloat16"
+            if not self.half_matrices
+            else ("lossless_float16" if self.half_matrices == self.packed else "lossless_mixed"),
+            "binary16_matrices": self.half_matrices,
             "compute": "float32",
             "threads": self.threads,
             "packed_matrices": self.packed,
             "weight_bytes_saved": self.saved_bytes,
+            "embedding_bytes_saved": self.embedding_bytes_saved,
             "prefill_workspace_bytes": 4 * self.workspace_elements,
             "probe_mismatches": self.mismatches,
             "gemv_calls": self.calls,
@@ -226,10 +251,11 @@ def prepare_owned_cpu_decoder(engine: Any) -> str | None:
         return "requires FP32, AVX2 MKL, one or two Torch threads and ordinary execution"
     if torch.is_autocast_enabled("cpu"):
         return "CPU autocast is active"
-    native = get_native_kernels()._packed_decode_f32()
+    provider = get_native_kernels()
+    native = provider._packed_decode_f32()
     if native is None:
         return "native AVX2/FMA kernel unavailable"
-    plan = PackedDecode(torch, *native)
+    plan = PackedDecode(torch, *native, half_kernel=provider._packed_half_gemv())
     generator = torch.Generator(device="cpu").manual_seed(5127)
     with torch.no_grad():
         for layer, source in zip(engine.layers, engine.weights.layers, strict=True):
@@ -248,6 +274,25 @@ def prepare_owned_cpu_decoder(engine: Any) -> str | None:
             engine.lm_head = plan.qualify(engine.lm_head, generator)
             if tied:
                 engine.embedding = engine.lm_head
+            elif plan.packed:
+                # This private loader has already qualified and replaced the
+                # output tensor. Free its untied host owner before allocating
+                # the input table, counting it exactly once during release.
+                if engine.lm_head.dtype != torch.float32:
+                    source_head = engine.weights.lm_head
+                    if source_head is not None and source_head is not engine.weights.embedding:
+                        engine.host_bytes_streamed += source_head.nbytes
+                        engine.weights.lm_head = None
+                        del source_head
+                # Only looked-up rows are widened. An untied input table is
+                # never used as a GEMM operand and needs no new math kernel.
+                table = _pack_exact(engine.embedding, torch, plan.pack)
+                if table is None and plan.half_kernel is not None:
+                    table = _pack_exact(engine.embedding, torch, half=True)
+                if table is not None:
+                    engine.embedding = table
+                    plan.embedding_bytes_saved = table.numel() * 2
+                    plan.saved_bytes += plan.embedding_bytes_saved
     if not plan.packed:
         return f"no eligible exact projections ({plan.mismatches} failed kernel probes)"
     engine._packed_decode = plan
