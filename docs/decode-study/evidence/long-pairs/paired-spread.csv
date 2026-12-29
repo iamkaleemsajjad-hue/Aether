@@ -1,0 +1,7 @@
+schedule,model,candidate,control,pairs,lower_latency_pairs,median_throughput_change_pct,resample_p025_pct,resample_p975_pct
+final/long-revision,Pythia-14M,torch_packed,before-torch_packed,20,13,2.48,0.74,47.25
+final/long-revision,Tiny-LLM,torch_packed,before-torch_packed,20,12,3.74,-6.82,14.72
+final/long-revision,Pythia-70M,torch_packed,before-torch_packed,20,16,8.66,-16.43,22.03
+final/long-paced,Pythia-14M,torch_packed,llama_cpp,20,10,-0.11,-24.9,31.82
+final/long-paced,Tiny-LLM,torch_packed,llama_cpp,20,12,1.1,-5.56,10.77
+final/long-paced,Pythia-70M,torch_packed,llama_cpp,20,16,13.73,3.34,39.49

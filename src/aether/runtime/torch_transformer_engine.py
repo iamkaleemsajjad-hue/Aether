@@ -11,9 +11,10 @@ from typing import Any, Iterator
 
 import numpy as np
 
-from aether.runtime.torch_engine import _resolve_device
 from aether.runtime.sampling import _mask_device_logits
+from aether.runtime.seq2seq_engine import _cross_projection_slots
 from aether.runtime.stopping import stop_token_set
+from aether.runtime.torch_engine import _greedy_token_ids, _resolve_device
 
 
 class TorchEncoderAEGEngine:
@@ -318,7 +319,10 @@ class TorchSeq2SeqAEGEngine:
             hidden = hidden + self._ffn(self._norm(hidden, layer["norm2"]), layer)
         return self._norm(hidden.to(self.device), self.encoder_final_norm)
 
-    def _decode(self, ids: Any, encoder_hidden: Any) -> Any:
+    def _decode(
+        self, ids: Any, encoder_hidden: Any,
+        cross_cache: list[tuple[Any, Any] | None] | None = None,
+    ) -> Any:
         hidden = self.embedding.index_select(0, ids)
         positions, bands = {}, {}
         decoder_offset = len(self.encoder_layers)
@@ -339,10 +343,17 @@ class TorchSeq2SeqAEGEngine:
             )
             hidden = hidden + self._linear(context, layer["self_o"])
             normed = self._norm(hidden, layer["cross_norm"])
-            cross = self._attention(
-                self._linear(normed, layer["cross_q"]), self._linear(encoder_hidden, layer["cross_k"]),
-                self._linear(encoder_hidden, layer["cross_v"]),
-            )
+            query = self._linear(normed, layer["cross_q"])
+            pair = cross_cache[index] if cross_cache and index < len(cross_cache) else None
+            if pair is None:
+                pair = (
+                    self._linear(encoder_hidden, layer["cross_k"]),
+                    self._linear(encoder_hidden, layer["cross_v"]),
+                )
+                if cross_cache and index < len(cross_cache):
+                    cross_cache[index] = pair
+            cross = self._attention(query, *pair)
+            del query, pair
             hidden = hidden + self._linear(cross, layer["cross_o"])
             hidden = hidden + self._ffn(self._norm(hidden, layer["ffn_norm"]), layer)
         hidden = self._norm(hidden.to(self.device), self.final_norm)
@@ -376,13 +387,38 @@ class TorchSeq2SeqAEGEngine:
             encoded = self._encode(prompt)
             decoder_ids = [0]
             generated: list[int] = []
+            # The tensor list belongs to this call, not the engine. Keep
+            # accelerator, autocast and externally overridden paths unchanged.
+            slots = 0
+            if (
+                self.device.type == "cpu"
+                and all(device.type == "cpu" for device in self.devices)
+                and encoded.dtype == self.torch.float32
+                and not self.torch.is_autocast_enabled("cpu")
+                and getattr(self._decode, "__func__", None) is TorchSeq2SeqAEGEngine._decode
+            ):
+                slots = _cross_projection_slots(
+                    encoded.shape[0], self.num_heads, self.head_dim,
+                    len(self.decoder_layers), max_tokens,
+                )
+            cross_cache: list[tuple[Any, Any] | None] = [None] * slots
             for _ in range(int(max_tokens)):
-                logits = self._decode(self.torch.as_tensor(decoder_ids, dtype=self.torch.long, device=self.device), encoded)[-1]
+                prefix = self.torch.as_tensor(decoder_ids, dtype=self.torch.long, device=self.device)
+                if cross_cache:
+                    logits = self._decode(prefix, encoded, cross_cache)[-1]
+                else:
+                    logits = self._decode(prefix, encoded)[-1]
                 if grammar_session is not None:
                     logits = _mask_device_logits(
                         logits, grammar_session, self.torch, -self.torch.finfo(logits.dtype).max
                     )
-                token = int(self.torch.argmax(logits).item()) if temperature <= 0 else int(self.torch.multinomial(self.torch.softmax(logits / float(temperature), dim=-1), 1).item())
+                if temperature <= 0:
+                    token = int(_greedy_token_ids(self.torch, logits).item())
+                else:
+                    probs = self.torch.softmax(logits / float(temperature), dim=-1)
+                    token = int(self.torch.multinomial(probs, 1).item())
+                    del probs
+                del logits  # Do not keep the full previous prefix alive during the next step.
                 if grammar_session is not None and grammar_session.advance(token) < 0:
                     raise ValueError("the portable seq2seq executor produced a token rejected by the grammar FSM")
                 generated.append(token)

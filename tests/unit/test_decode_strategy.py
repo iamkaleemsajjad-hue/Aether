@@ -526,6 +526,29 @@ def test_a_windowed_decode_step_stops_growing_with_context() -> None:
     )
 
 
+@pytest.mark.parametrize("history", [64, 512, 2048])
+def test_single_step_sdpa_reads_only_the_window(monkeypatch, history):
+    model = engine(window=32)
+    q = torch.randn(1, model.num_heads, model.head_dim)
+    keys = torch.randn(history, model.num_kv_heads, model.head_dim)
+    values = torch.randn_like(keys)
+    seen = []
+    sdpa = torch.nn.functional.scaled_dot_product_attention
+
+    def observe(query, key, value, **kwargs):
+        seen.append((key, value, kwargs["attn_mask"]))
+        return sdpa(query, key, value, **kwargs)
+
+    monkeypatch.setattr(torch.nn.functional, "scaled_dot_product_attention", observe)
+    model._attention(q, keys, values, torch.tensor([history - 1]), torch.arange(history), 32)
+    assert len(seen) == 1
+    key, value, mask = seen[0]
+    assert mask is None
+    for actual, source in ((key, keys), (value, values)):
+        assert actual.shape[-2] == 32
+        assert actual.data_ptr() == source[-32:].data_ptr()
+
+
 def test_a_ragged_batch_still_uses_the_mask() -> None:
     """With per-row pad counts one slice cannot express the window, so it must not try."""
     eng = engine(window=8)
@@ -703,6 +726,63 @@ def test_rotary_span_matches_gathered_logits_and_cache_exactly(batch):
         end = view_cache.length
         assert torch.equal(view_cache.keys[0][:, :end], gather_cache.keys[0][:, :end])
         assert torch.equal(view_cache.values[0][:, :end], gather_cache.values[0][:, :end])
+
+
+@pytest.mark.parametrize("width", [8, 32])
+def test_signed_half_rotation_preserves_bits_and_packed_value_rows(width):
+    model = engine()
+    model.rotary_dim = width
+    generator = torch.Generator().manual_seed(53)
+    qkv = torch.randn((4, 1, 8, 32), generator=generator)
+    qkv[..., ::3] = -0.0
+    before = qkv.clone()
+    qk = qkv[..., :6, :]
+    angle = torch.randn((4, 1, 1, width), generator=generator)
+    angle[0] = -0.0
+    cos, sin = angle.cos(), angle.sin()
+    factors = sin.clone()
+    factors[..., : width // 2].neg_()
+    expected = model._rope(qk, cos, sin)
+    result = model._signed_half_rope(qk, cos, factors)
+    assert torch.equal(result.view(torch.int32), expected.view(torch.int32))
+    assert torch.equal(qkv.view(torch.int32), before.view(torch.int32))
+
+
+@pytest.mark.parametrize("prompts", [[[5, 1, 7]], [[1, 4], [3, 6]], [[2, 3, 4], [7]]])
+def test_decode_rotation_and_cache_match_original_at_every_layer(monkeypatch, prompts):
+    from aether.runtime.batch import pack_left_padded
+
+    model, ref = engine(), engine()
+    original = ref._rope
+    # A custom rotary definition must be respected by the execution planner.
+    monkeypatch.setattr(ref, "_rope", lambda *args: original(*args))
+    calls = []
+    fast = model._signed_half_rope
+
+    def observed(x, cos, sin):
+        calls.append(sin)
+        return fast(x, cos, sin)
+
+    monkeypatch.setattr(model, "_signed_half_rope", observed)
+    batch = pack_left_padded(prompts)
+    current = model._new_batched_cache(packed=batch, reserve=6)
+    control = ref._new_batched_cache(packed=batch, reserve=6)
+    for step, ids in enumerate((batch.token_ids, np.full((len(prompts), 1), 9),
+                                np.full((len(prompts), 1), 11))):
+        calls.clear()
+        actual, current = model._forward_device(ids, current, batched=True, reserve=6)
+        expected, control = ref._forward_device(ids, control, batched=True, reserve=6)
+        if step == 0:
+            assert not calls
+        else:
+            assert len(calls) == model.num_layers
+            assert all(s is calls[0] for s in calls)
+        assert torch.equal(model._sin, ref._sin)
+        assert torch.equal(actual.view(torch.int32), expected.view(torch.int32))
+        assert current.length == control.length
+        for a, b in zip(current.keys + current.values, control.keys + control.values, strict=True):
+            assert torch.equal(a[:, :current.length].view(torch.int32),
+                               b[:, :control.length].view(torch.int32))
 
 
 def test_missing_rotary_tables_fail_before_device_indexing():

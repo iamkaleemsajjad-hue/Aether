@@ -15,7 +15,7 @@ from typing import Any
 import numpy as np
 
 
-def _encode(matrix: np.ndarray, order: str) -> np.ndarray | None:
+def _encode(matrix: np.ndarray, order: str, pack: Any = None) -> np.ndarray | None:
     """Compare the bit representation, including negative zero, in bounded slabs."""
     if (
         matrix.dtype != np.float32
@@ -27,13 +27,23 @@ def _encode(matrix: np.ndarray, order: str) -> np.ndarray | None:
         return None
     result = None
     rows = max(1, 262144 // matrix.shape[1])
+    # The row-major scratch slab is reused while assigning into either
+    # destination order. Non-aligned widths still use the NumPy check.
+    scratch = None
+    if pack is not None and matrix.shape[1] % 8 == 0 and matrix.flags.aligned:
+        scratch = np.empty((min(rows, len(matrix)), matrix.shape[1]), dtype=np.float16)
     for offset in range(0, len(matrix), rows):
         block = matrix[offset : offset + rows]
-        with np.errstate(over="ignore", under="ignore", invalid="ignore"):
-            narrow = block.astype(np.float16)
-            wide = narrow.astype(np.float32)
-        if not np.isfinite(wide).all() or not np.array_equal(wide.view("u4"), block.view("u4")):
-            return None
+        if scratch is not None:
+            narrow = scratch[:len(block)]
+            if pack(block.ctypes.data, narrow.ctypes.data, block.size) != 1:
+                return None
+        else:
+            with np.errstate(over="ignore", under="ignore", invalid="ignore"):
+                narrow = block.astype(np.float16)
+                wide = narrow.astype(np.float32)
+            if not np.isfinite(wide).all() or not np.array_equal(wide.view("u4"), block.view("u4")):
+                return None
         if result is None:
             result = np.empty(matrix.shape, order=order, dtype=np.float16)
         result[offset : offset + rows] = narrow
@@ -99,10 +109,12 @@ def prepare_native_head(engine: Any) -> str | None:
     rows, cols = head.shape
     if rows % 8 or cols % 4 or head.size < 262144 or engine.active_lora_adapter is not None:
         return "ineligible output layout or active adapter"
-    kernel = get_native_kernels()._packed_half_gemv(column_major=True)
+    provider = get_native_kernels()
+    kernel = provider._packed_half_gemv(column_major=True)
     if kernel is None:
         return "no compatible AVX2, FMA and F16C kernel"
-    packed = _encode(head, "F")
+    pack = provider._exact_half_packer()
+    packed = _encode(head, "F", pack)
     if packed is None:
         return "vocabulary is not exactly representable"
     candidate = ColumnHead(packed, kernel, head.nbytes - packed.nbytes)
@@ -138,7 +150,7 @@ def prepare_native_head(engine: Any) -> str | None:
         # second packed table so their conversion peaks do not accumulate.
         weights.lm_head = packed
         del head
-        table = _encode(weights.embedding, "C")
+        table = _encode(weights.embedding, "C", pack)
         if table is not None:
             candidate.saved_bytes += weights.embedding.nbytes - table.nbytes
             weights.embedding = table

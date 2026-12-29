@@ -55,6 +55,70 @@ def test_half_kernel_does_not_load_without_f16c(monkeypatch):
     monkeypatch.setattr(NativeCPUKernels, "ensure_compiled", _unexpected)
     assert NativeCPUKernels()._packed_half_gemv() is None
     assert NativeCPUKernels()._packed_half_gemv(column_major=True) is None
+    assert NativeCPUKernels()._exact_half_packer() is None
+
+
+def test_exact_half_packer_all_finite_patterns_and_late_rejections():
+    """Cover every finite binary16 value, including negative zero and subnormals."""
+    from aether.kernels.native_cpu import get_native_kernels
+
+    pack = get_native_kernels()._exact_half_packer()
+    if pack is None:
+        pytest.skip("native F16C kernel unavailable")
+    words = np.arange(65536, dtype=np.uint16)
+    words = words[words & 0x7C00 != 0x7C00]
+    x = words.view(np.float16).astype(np.float32)
+    dest = np.empty_like(words)
+    assert pack(x.ctypes.data, dest.ctypes.data, x.size) == 1
+    np.testing.assert_array_equal(words, dest)
+    assert pack(x.ctypes.data, dest.ctypes.data, x.size - 1) == 0
+    for lane, invalid in enumerate([np.nan, np.inf, -np.inf, 1e-40, -1e-11, 0.1, 65536, -1e30]):
+        x[-8 + lane] = invalid
+        assert pack(x.ctypes.data, dest.ctypes.data, x.size) == 0
+        x[-8 + lane] = 0.0
+
+
+def test_bias_requires_its_own_kernel_equivalence_probe(torch, monkeypatch):
+    """An exact dot alone cannot qualify an incompatible addmm order."""
+    weight = _exact_weight(torch)
+    bias = torch.ones(512)
+    plan = pd.PackedDecode(torch, _unexpected)
+    linear = torch.nn.functional.linear
+    monkeypatch.setattr(plan, "_gemv", lambda x, w: linear(x, w.float()))
+
+    def reordered(x, w, b=None):
+        result = linear(x, w, b)
+        if b is not None and x.ndim == 3:
+            result[..., -1] += 1.0
+        return result
+
+    monkeypatch.setattr(torch.nn.functional, "linear", reordered)
+    assert plan.qualify(weight, torch.Generator().manual_seed(1), bias) is weight
+    assert plan.mismatches == 1 and plan.report()["biased_matrices"] == 0
+
+
+def test_qualified_bias_matches_prefill_decode_and_rejects_changed_pair(torch, native):
+    rng = torch.Generator().manual_seed(42)
+    weight = _exact_weight(torch)
+    bias = torch.randn(512, generator=rng)
+    plan = pd.PackedDecode(torch, *native)
+    packed = plan.qualify(weight, rng, bias)
+    if packed is weight:
+        assert plan.mismatches == 1
+        pytest.skip("installed BLAS uses a different dot or bias order")
+    assert plan.report()["biased_matrices"] == 1
+    plan.workspace_elements = weight.numel()
+    with torch.inference_mode():
+        for shape in [(1, 512), (1, 1, 512), (1, 9, 512), (4, 1, 512)]:
+            x = torch.randn(shape, generator=rng)
+            expected = torch.nn.functional.linear(x, weight, bias)
+            y = plan.for_rows(x.numel() // 512)(x, packed, bias)
+            assert torch.equal(y.view(torch.int32), expected.view(torch.int32))
+        x = torch.randn((1, 512), generator=rng)
+        changed = bias.neg()
+        assert torch.equal(plan.project(x, packed, changed),
+                           torch.nn.functional.linear(x, weight, changed))
+    assert plan.calls == 2 and plan.expansions == 3
 
 
 def test_binary16_reduction_matches_local_torch_when_qualified(torch, native):
@@ -313,6 +377,33 @@ def test_backend_respects_artifact_and_ownership_constraints(tmp_path, monkeypat
     )
     assert handle.engine is (packed if option == "on" else default)
     assert attempts == ([tmp_path] if option in {"on", "declined"} else [])
+
+
+def test_head_only_packing_bypasses_block_dispatch(torch, native, monkeypatch):
+    """Keep the packed vocabulary kernel active while ordinary layers use linear."""
+    packed, reference = _engine(2), _engine(2)
+    qualify = pd.PackedDecode.qualify
+
+    def head_only(plan, weight, generator, bias=None):
+        if weight is packed.lm_head:
+            return qualify(plan, weight, generator, bias)
+        return weight
+
+    monkeypatch.setattr(pd.PackedDecode, "qualify", head_only)
+    reason = pd.prepare_owned_cpu_decoder(packed)
+    if reason:
+        assert "failed kernel probes" in reason
+        pytest.skip(reason)
+    plan = packed._packed_decode
+    assert plan.packed == 1 and plan.workspace_elements == 0
+    monkeypatch.setattr(plan, "for_rows", _unexpected)
+    assert packed._pass_projection(1) is torch.nn.functional.linear
+    assert packed._pass_projection(8) is torch.nn.functional.linear
+    for batch in ([[1, 2, 3]], [[1, 2, 3], [5]]):
+        assert packed.generate_batch(batch, max_tokens=4) == reference.generate_batch(
+            batch, max_tokens=4
+        )
+    assert plan.calls == 4 and plan.expansions == 4
 
 
 @pytest.mark.parametrize("kv_heads", [1, 2, 8], ids=["mqa", "gqa", "mha"])

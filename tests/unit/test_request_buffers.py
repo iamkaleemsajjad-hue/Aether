@@ -74,6 +74,80 @@ def _seq2seq():
     )
 
 
+def test_cross_projection_budget_caps_complete_pairs():
+    from aether.runtime.seq2seq_engine import _cross_projection_slots
+
+    assert _cross_projection_slots(64, 8, 64, 12, 12) == 0
+    assert _cross_projection_slots(256, 8, 64, 12, 12) == 2
+    assert _cross_projection_slots(256, 8, 64, 1, 12) == 1
+    assert _cross_projection_slots(256, 8, 64, 12, 1) == 0
+    assert _cross_projection_slots(2048, 8, 64, 12, 12) == 1
+    assert _cross_projection_slots(2049, 8, 64, 12, 12) == 0
+
+
+@pytest.mark.parametrize("torch_backend", [True, False])
+@pytest.mark.parametrize("length,retained", [(4, 0), (16, 2), (32, 3)])
+def test_seq2seq_projection_reuse_is_per_request_and_bit_exact(
+    monkeypatch, torch_backend, length, retained
+):
+    import weakref
+
+    engine = _seq2seq()
+    if torch_backend:
+        torch = pytest.importorskip("torch")
+        from aether.runtime.torch_transformer_engine import TorchSeq2SeqAEGEngine
+
+        engine = TorchSeq2SeqAEGEngine(engine, "cpu")
+    weight_ids = {
+        id(layer[name] if torch_backend else getattr(layer, name))
+        for layer in engine.decoder_layers
+        for name in ("cross_k", "cross_v")
+    }
+    outputs, projections = [], []
+    original = engine._linear
+
+    def observe(x, weight):
+        value = original(x, weight)
+        if id(weight) in weight_ids:
+            projections.append(weakref.ref(value))
+        if weight is engine.lm_head:
+            outputs.append((value.numpy() if torch_backend else value).copy())
+        return value
+
+    monkeypatch.setattr(engine, "_linear", observe)
+    for offset in (0, 7):
+        prompt = np.arange(length) + offset
+        outputs.clear()
+        projections.clear()
+        ids = engine.generate(prompt, max_tokens=6)
+        assert len(ids) == 6
+        assert len(projections) == 2 * (retained + (3 - retained) * len(ids))
+        assert all(ref() is None for ref in projections)
+        actual = outputs.copy()
+        outputs.clear()
+        projections.clear()
+        # Force the original two-argument decoder contract on the same engine.
+        method = "_decode" if torch_backend else "decode"
+        decode = getattr(engine, method)
+        with monkeypatch.context() as control:
+            control.setattr(engine, method, lambda x, y: decode(x, y))
+            assert engine.generate(prompt, max_tokens=6) == ids
+            assert len(projections) == 2 * 3 * len(ids)
+        assert len(outputs) == len(ids)
+        for first, second in zip(actual, outputs, strict=True):
+            np.testing.assert_array_equal(first.view(np.int32), second.view(np.int32))
+        assert engine.generate(prompt, max_tokens=6, eos_token_id=ids[0]) == ids[:1]
+
+
+def test_seq2seq_interleaved_iterators_do_not_share_cross_attention():
+    engine = _seq2seq()
+    prompts = [np.arange(42), np.arange(15, 53)]
+    expected = [engine.generate(prompt, max_tokens=5) for prompt in prompts]
+    a, b = (engine.generate_iter(prompt, max_tokens=5) for prompt in prompts)
+    pairs = list(zip(a, b, strict=True))
+    assert [list(seq) for seq in zip(*pairs)] == expected
+
+
 @pytest.mark.parametrize("torch_backend", [True, False])
 def test_relative_buckets_are_linear_in_sequence_length(monkeypatch, torch_backend):
     engine = _seq2seq()

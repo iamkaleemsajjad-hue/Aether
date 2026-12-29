@@ -19,6 +19,14 @@ from aether.placement.model_profile import (
 HIDDEN, HEADS, KV_HEADS, INTERMEDIATE, VOCAB = 32, 4, 4, 64, 40
 HEAD_DIM = 8
 
+# The accelerator placement profile counts the portable rotation. FP32
+# single-token CPU decode can build a shared signed table instead. A clone,
+# slice and negation per table replace split, negation and cat with one roll
+# per layer. This fixture has exactly one table and rotates every layer.
+SIGNED_TABLE_OPS = 3
+SIGNED_LAYER_DELTA = -2
+
+
 def _matrix(rng, out: int, inn: int) -> np.ndarray:
     return rng.normal(0.0, 0.05, (out, inn)).astype(np.float32)
 
@@ -117,11 +125,12 @@ def _decode_ops(engine, *, sample: bool = False) -> int:
     return counter.count
 
 
-def _measure(**kw) -> tuple[int, int]:
-    """``(per_block, fixed)``, differenced so the two separate cleanly."""
-    one, three = _decode_ops(_engine(1, **kw)), _decode_ops(_engine(3, **kw))
-    per_block = (three - one) // 2
-    return per_block, one - per_block
+def _measure(first: int, **kw) -> tuple[int, int]:
+    """Difference adjacent depths within one schedule, never across its boundary."""
+    left = _decode_ops(_engine(first, **kw))
+    right = _decode_ops(_engine(first + 1, **kw))
+    per_block = right - left
+    return per_block, left - first * per_block
 
 
 @pytest.fixture(autouse=True)
@@ -130,23 +139,27 @@ def _no_kernel_calibration(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("AETHER_DECODE_CALIBRATION", "0")
 
 
-def test_the_block_count_is_the_one_the_executor_dispatches() -> None:
-    per_block, _ = _measure()
-    assert per_block == DECODE_OPS_PER_BLOCK
+@pytest.mark.parametrize("first", [1, 3])
+def test_the_block_count_is_the_one_the_executor_dispatches(first: int) -> None:
+    per_block, _ = _measure(first)
+    assert per_block == DECODE_OPS_PER_BLOCK + (SIGNED_LAYER_DELTA if first == 3 else 0)
 
 
-def test_the_fixed_count_covers_the_graph_and_the_token_handoff() -> None:
+@pytest.mark.parametrize("first", [1, 3])
+def test_the_fixed_count_covers_the_graph_and_the_token_handoff(first: int) -> None:
     """A token costs the host the graph plus sampling plus the readback.
 
     All three are per-token host launches on the same critical path, so all three
     belong to the roof.
     """
-    per_block, graph_fixed = _measure()
-    with_sampling = _decode_ops(_engine(1), sample=True)
-    assert with_sampling - per_block == DECODE_OPS_FIXED
-    assert graph_fixed < DECODE_OPS_FIXED
+    per_block, graph_fixed = _measure(first)
+    with_sampling = _decode_ops(_engine(first), sample=True)
+    expected = DECODE_OPS_FIXED + (SIGNED_TABLE_OPS if first == 3 else 0)
+    assert with_sampling - first * per_block == expected
+    assert graph_fixed < expected
 
 
+@pytest.mark.parametrize("first", [1, 3])
 @pytest.mark.parametrize(
     ("feature", "kwargs"),
     [
@@ -161,7 +174,7 @@ def test_the_fixed_count_covers_the_graph_and_the_token_handoff() -> None:
     ],
 )
 def test_every_structural_adjustment_matches_a_measured_difference(
-    feature: str, kwargs: dict
+    first: int, feature: str, kwargs: dict
 ) -> None:
     """Each addend is a measurement, so none of them can be a guess.
 
@@ -170,7 +183,7 @@ def test_every_structural_adjustment_matches_a_measured_difference(
     executor does not, and asserting the zero is what keeps a plausible-sounding
     deduction from coming back.
     """
-    per_block, _ = _measure(**kwargs)
+    per_block, _ = _measure(first, **kwargs)
     predicted = _ops_per_layer(
         gated_ffn=kwargs.get("gated", True),
         qk_norm=kwargs.get("qk_norm", False),
@@ -179,7 +192,7 @@ def test_every_structural_adjustment_matches_a_measured_difference(
         is_moe=bool(kwargs.get("experts", 0)),
         experts_per_token=kwargs.get("top_k", 0),
     )
-    assert per_block == predicted, feature
+    assert per_block == predicted + (SIGNED_LAYER_DELTA if first == 3 else 0), feature
 
 
 def test_complete_decode_step_matches_the_placement_estimate() -> None:
@@ -196,7 +209,17 @@ def test_complete_decode_step_matches_the_placement_estimate() -> None:
         ops_fixed=DECODE_OPS_FIXED,
     )
     assert profile.ops_per_token == 32 * DECODE_OPS_PER_BLOCK + DECODE_OPS_FIXED
-    assert profile.ops_per_token == _decode_ops(_engine(32), sample=True)
+    engine = _engine(32)
+    assert _decode_ops(engine, sample=True) == (
+        profile.ops_per_token + SIGNED_TABLE_OPS + 32 * SIGNED_LAYER_DELTA
+    )
+
+    # The sharding planner runs before constructing an accelerator executor.
+    # Exercise that same portable split rotation on CPU through the executor's
+    # custom rotation hook. All operations including the rotation still run.
+    rotate = engine._rotate
+    engine._rotate = lambda x: rotate(x)
+    assert _decode_ops(engine, sample=True) == profile.ops_per_token
 
 
 def test_a_routed_expert_is_gated_whatever_the_dense_ffn_declares() -> None:

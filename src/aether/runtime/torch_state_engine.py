@@ -14,6 +14,7 @@ import numpy as np
 
 from aether.runtime.torch_engine import (
     _cache_last_logits,
+    _greedy_token_ids,
     _host_logits,
     _resolve_device,
     _torch_layer_norm,
@@ -101,7 +102,7 @@ class _TorchStateBase:
 
     def _sample(self, logits: Any, temperature: float, top_k: int, top_p: float) -> int:
         if temperature <= 0:
-            return int(self.torch.argmax(logits).item())
+            return int(_greedy_token_ids(self.torch, logits).item())
         values = logits.float() / float(temperature)
         if top_k > 0:
             k = min(int(top_k), int(values.numel()))
@@ -511,7 +512,7 @@ class TorchMLAAEGEngine:
 
     def _sample(self, logits: Any, temperature: float, top_k: int, top_p: float) -> int:
         if temperature <= 0:
-            return int(self.torch.argmax(logits).item())
+            return int(_greedy_token_ids(self.torch, logits).item())
         values = logits.float() / float(temperature)
         if top_k > 0:
             k = min(int(top_k), int(values.numel()))

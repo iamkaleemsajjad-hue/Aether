@@ -16,6 +16,7 @@ special cases.
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 import re
 from typing import TYPE_CHECKING, Any
@@ -1154,14 +1155,12 @@ def _runtime_cross_layer_kv_plan(metadata: Any, num_layers: int) -> dict[str, An
 
 
 def _prepare_native_kernels(package: Any) -> NativeCPUKernels:
-    # Artifact-local loading must not replace the compiler/emitter singleton's
-    # library path or build identity with a removable package's executable.
-    kernels = get_native_kernels().independent()
-    _load_packaged_native_kernels(package, kernels)
-    return kernels
+    # Delay discovery until a compatible package has actually failed to load.
+    # Never attach an artifact's handle to the compiler/emitter singleton.
+    return _load_packaged_native_kernels(package, None)
 
 
-def _load_packaged_native_kernels(package: Any, kernels: Any) -> None:
+def _load_packaged_native_kernels(package: Any, kernels: Any) -> NativeCPUKernels:
     """Load the authenticated native CPU library embedded in an AEG, if any.
 
     Three-tier fallback chain (Compile-Once, Run-Anywhere):
@@ -1204,7 +1203,7 @@ def _load_packaged_native_kernels(package: Any, kernels: Any) -> None:
             if not path.is_relative_to(Path(package.root).resolve()):
                 raise AEGLoadError("AEG packaged kernel escapes package root")
             expected = descriptor.get("sha256")
-            if not isinstance(expected, str):
+            if not isinstance(expected, str) or not expected:
                 raise AEGLoadError(
                     f"AEG packaged kernel {relative_path!r} has no SHA-256 digest"
                 )
@@ -1224,22 +1223,35 @@ def _load_packaged_native_kernels(package: Any, kernels: Any) -> None:
                     relative_path, incompatibility,
                 )
                 continue
-            if kernels.load_library(path, expected_sha256=expected, build_identity=identity):
+            # The reference provider starts without a compiler. load_library
+            # checks the bytes, resolves dependencies and binds the full ABI.
+            candidate = kernels if kernels is not None else NativeCPUKernels.reference()
+            if candidate.load_library(path, expected_sha256=expected, build_identity=identity):
                 logger.info(
                     "Loaded bundled native CPU kernel from AEG package (%s) — "
                     "no host compiler required",
                     path.name,
                 )
-                return  # ✓ Tier 1 succeeded
-            # load_library sets kernels.build_error on failure
+                return candidate
+            if kernels is None and os.name == "nt":
+                # A different host toolchain may supply the missing OpenMP DLL.
+                # POSIX uses the same search path with or without a compiler.
+                kernels = get_native_kernels().independent()
+                if kernels.toolchain is not None and kernels.load_library(
+                    path, expected_sha256=expected, build_identity=identity
+                ):
+                    logger.info("Loaded bundled native CPU kernel with host DLL search path")
+                    return kernels
             logger.warning(
                 "Bundled native kernel %r failed to load (%s); falling back to host recompile",
                 relative_path,
-                kernels.build_error,
+                candidate.build_error,
             )
             break  # fall through to Tier 2
 
     # ── Tier 2: host recompile ─────────────────────────────────────────────
+    if kernels is None:
+        kernels = get_native_kernels().independent()
     if kernels.ensure_compiled():
         if descriptors:
             logger.info(
@@ -1252,7 +1264,7 @@ def _load_packaged_native_kernels(package: Any, kernels: Any) -> None:
                 "No bundled kernel in AEG (pre-v1.1); compiled from host toolchain: %s",
                 kernels.library_path,
             )
-        return  # ✓ Tier 2 succeeded
+        return kernels
 
     # ── Tier 3: NumPy reference path (always available) ───────────────────
     logger.warning(
@@ -1262,6 +1274,7 @@ def _load_packaged_native_kernels(package: Any, kernels: Any) -> None:
         getattr(kernels, "build_error", None) or "no compatible packaged or locally compiled library",
     )
     # kernels.is_native == False → engine uses kernels.rmsnorm_ref etc. automatically
+    return kernels
 
 
 

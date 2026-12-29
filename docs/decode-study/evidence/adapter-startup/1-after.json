@@ -1,0 +1,102 @@
+{
+  "status": "PASS",
+  "engine": "torch_packed",
+  "affinity": [
+    0,
+    2
+  ],
+  "tree": "391fbbb5a3e3402d942d1e9df4a9b17ac4dd41cf1f3fea2cbcae3262da8177bb",
+  "initial": {
+    "rss": 55484416,
+    "peak_rss": 57344000,
+    "private_commit": 75300864,
+    "available": 1100750848
+  },
+  "backend": {
+    "executor": "TorchAEGEngine",
+    "packed": {
+      "kernel": "aether_packed_half_gemv_f32",
+      "packer": "aether_pack_exact_half_f32",
+      "biased_matrices": 24,
+      "storage": "lossless_float16",
+      "binary16_matrices": 25,
+      "compute": "float32",
+      "threads": 2,
+      "packed_matrices": 25,
+      "weight_bytes_saved": 140771328,
+      "embedding_bytes_saved": 51511296,
+      "prefill_workspace_bytes": 4194304,
+      "probe_mismatches": 0,
+      "gemv_calls": 0,
+      "expanded_calls": 0
+    }
+  },
+  "load_s": 8.042590799974278,
+  "loaded": {
+    "rss": 377184256,
+    "peak_rss": 531689472,
+    "private_commit": 448299008,
+    "available": 920858624
+  },
+  "stages": [
+    {
+      "file": "aeg_loader.py",
+      "method": "load_engine_from_path",
+      "calls": 1,
+      "self_s": 6.14e-05,
+      "inclusive_s": 1.4510407
+    },
+    {
+      "file": "packed_decode.py",
+      "method": "_pack_exact",
+      "calls": 52,
+      "self_s": 0.1659006,
+      "inclusive_s": 0.17244330000000002
+    },
+    {
+      "file": "packed_decode.py",
+      "method": "_gemv",
+      "calls": 50,
+      "self_s": 0.029183700000000003,
+      "inclusive_s": 0.0324309
+    },
+    {
+      "file": "packed_decode.py",
+      "method": "qualify",
+      "calls": 25,
+      "self_s": 0.009049,
+      "inclusive_s": 0.3018379
+    },
+    {
+      "file": "packed_decode.py",
+      "method": "prepare_owned_cpu_decoder",
+      "calls": 1,
+      "self_s": 0.019539,
+      "inclusive_s": 1.5882481000000002
+    },
+    {
+      "file": "packed_decode.py",
+      "method": "load_packed_decoder",
+      "calls": 1,
+      "self_s": 0.00038730000000000004,
+      "inclusive_s": 3.6095935000000003
+    },
+    {
+      "file": "torch_engine.py",
+      "method": "__init__",
+      "calls": 1,
+      "self_s": 0.0001394,
+      "inclusive_s": 0.46136790000000005
+    }
+  ],
+  "ids": [
+    253,
+    8467,
+    310,
+    4797,
+    15,
+    187,
+    187,
+    3
+  ]
+}

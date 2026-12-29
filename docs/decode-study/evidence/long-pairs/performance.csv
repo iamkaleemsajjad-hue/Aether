@@ -1,0 +1,13 @@
+schedule,model,arm,gap_ms,n,median_tps,median_ms,mean_ms,sd_ms,p95_ms,exact_arrays_vs_before
+final/long-revision,Pythia-14M,torch_packed,250,20,299.032,53.5059,63.7947,23.1389,110.0019,48
+final/long-revision,Pythia-14M,before-torch_packed,250,20,291.793,54.8333,69.2559,25.6979,116.5969,
+final/long-revision,Tiny-LLM,torch_packed,250,20,449.966,35.5583,37.7266,10.4779,53.1278,48
+final/long-revision,Tiny-LLM,before-torch_packed,250,20,433.755,36.8872,40.68,11.2498,61.8586,
+final/long-revision,Pythia-70M,torch_packed,250,20,64.845,246.7439,291.6852,78.002,425.3168,48
+final/long-revision,Pythia-70M,before-torch_packed,250,20,59.679,268.1002,305.0254,84.7209,484.4912,
+final/long-paced,Pythia-14M,torch_packed,250,20,278.223,57.5078,74.5454,30.4095,131.0574,
+final/long-paced,Pythia-14M,llama_cpp,250,20,278.527,57.445,73.1794,30.7702,124.0197,
+final/long-paced,Tiny-LLM,torch_packed,250,20,453.199,35.3046,39.3276,11.8741,64.1517,
+final/long-paced,Tiny-LLM,llama_cpp,250,20,448.26,35.6936,41.1012,12.5119,66.2257,
+final/long-paced,Pythia-70M,torch_packed,250,20,65.913,242.7457,285.788,98.6306,484.9574,
+final/long-paced,Pythia-70M,llama_cpp,250,20,57.954,276.0796,313.702,67.2188,438.9713,

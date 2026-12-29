@@ -160,6 +160,35 @@ def _configure_linker_policy(toolchain: CompilerToolchain) -> CompilerToolchain:
     return toolchain
 
 
+def _packaged_windows_dependency_hint(identity: dict[str, Any]) -> CompilerToolchain | None:
+    """Find the same local MinGW runtime without compiling a probe program.
+
+    Only a host-resolved compiler can supply a DLL search directory. Never
+    dereference a path or run a command supplied in the artifact. This hint
+    is local to a load attempt and cannot qualify the compiler for builds.
+    """
+    recorded = identity.get("compiler")
+    if not isinstance(recorded, dict) or recorded.get("name") != "g++":
+        return None
+    try:
+        local = _find_executable("g++")
+        if not local or not Path(local).is_absolute():
+            return None
+        executable = Path(local).resolve(strict=True)
+        if executable.parent == Path.cwd() or not executable.is_file():
+            return None
+        info = executable.stat()
+        if (
+            str(executable) == recorded.get("executable")
+            and info.st_size == recorded.get("size_bytes")
+            and info.st_mtime_ns == recorded.get("modified_ns")
+        ):
+            return CompilerToolchain("g++", str(executable))
+    except (OSError, RuntimeError):
+        pass
+    return None
+
+
 def _open_shared_library(path: Path, toolchain: "CompilerToolchain | None" = None) -> ctypes.CDLL:
     """Load a compiled kernel library, resolving its transitive dependencies.
 
@@ -1046,6 +1075,27 @@ AETHER_EXPORT int aether_packed_gemv_f32(
 }
 
 #if defined(__F16C__)
+// Encode only when an immediate widen reproduces the original FP32 bits.
+// Compare integers so negative zero survives and flush-to-zero modes cannot
+// turn a tiny discarded input into a successful floating-point comparison.
+AETHER_EXPORT int aether_pack_exact_half_f32(
+    const float* __restrict src, uint16_t* __restrict dest, size_t count)
+{
+    if (!src || !dest || !count || count % 8 != 0) return 0;
+    const __m256i exp = _mm256_set1_epi32(0x7f800000);
+    for (size_t i = 0; i < count; i += 8) {
+        const __m256 value = _mm256_loadu_ps(src + i);
+        const __m256i bits = _mm256_castps_si256(value);
+        const __m256i invalid = _mm256_cmpeq_epi32(_mm256_and_si256(bits, exp), exp);
+        const __m128i encoded = _mm256_cvtps_ph(value, _MM_FROUND_TO_NEAREST_INT);
+        const __m256i restored = _mm256_castps_si256(_mm256_cvtph_ps(encoded));
+        const __m256i diff = _mm256_or_si256(invalid, _mm256_xor_si256(bits, restored));
+        if (!_mm256_testz_si256(diff, diff)) return 0;
+        _mm_storeu_si128(reinterpret_cast<__m128i*>(dest + i), encoded);
+    }
+    return 1;
+}
+
 AETHER_EXPORT int aether_packed_half_gemv_f32(
     const uint16_t* packed, const float* input, float* output, int rows, int cols)
 {
@@ -1810,7 +1860,10 @@ class NativeCPUKernels:
             # emitters still need live executable bytes for later compilation.
             # Windows additionally requires this copy to leave the AEG removable.
             loaded_path = _cache_packaged_library(payload, path.suffix, build_identity)
-            library = _open_shared_library(loaded_path, self.toolchain)
+            dependencies = self.toolchain
+            if dependencies is None and os.name == "nt":
+                dependencies = _packaged_windows_dependency_hint(build_identity)
+            library = _open_shared_library(loaded_path, dependencies)
             previous = self._lib
             self._lib = library
             try:
@@ -2450,6 +2503,16 @@ class NativeCPUKernels:
         if func is not None:
             func.restype = ctypes.c_int
             func.argtypes = [ctypes.c_void_p] * 3 + [ctypes.c_int, ctypes.c_int]
+        return func
+
+    def _exact_half_packer(self) -> Any | None:
+        """The optional encoder has the same ISA and build guards as its reader."""
+        if self._packed_half_gemv() is None:
+            return None
+        func = getattr(self._lib, "aether_pack_exact_half_f32", None)
+        if func is not None:
+            func.restype = ctypes.c_int
+            func.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_size_t]
         return func
 
     def available_kernels(self) -> list[str]:

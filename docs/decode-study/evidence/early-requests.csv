@@ -1,0 +1,1537 @@
+model,block,arm,tag,ms,ids
+Pythia-14M,0,before-native_packed,first,580.9015000122599,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,before-native_packed,warmup,456.6700999857858,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,before-native_packed,timed,155.03300001728348,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,before-native_packed,timed,307.74899999960326,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,before-native_packed,timed,214.30550000513904,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,before-native_packed,timed,435.352900007274,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,before-native_packed,timed,580.4894999891985,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,before-native_packed,timed,509.5648000133224,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,before-native_packed,timed,607.7996000240091,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,before-native_packed,timed,384.2376999964472,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,before-native_packed,timed,97.99379998003133,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,before-native_packed,timed,133.4175999800209,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,before-native_packed,timed,147.28869998361915,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,before-native_packed,timed,69.76719998056069,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,before-native_packed,timed,59.26139999064617,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,before-native_packed,timed,70.70429998566397,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,before-native_packed,timed,88.04270002292469,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,before-native_packed,one,32.728100020904094,[352]
+Pythia-14M,0,before-native_packed,one,23.906300019007176,[352]
+Pythia-14M,0,before-native_packed,one,21.057600009953603,[352]
+Pythia-14M,0,before-native_packed,one,19.142700009979308,[352]
+Pythia-14M,0,before-native_packed,one,25.752400018973276,[352]
+Pythia-14M,0,before-native_packed,one,29.42639999673702,[352]
+Pythia-14M,0,before-native_packed,one,25.96530001028441,[352]
+Pythia-14M,0,before-native_packed,one,19.30509999510832,[352]
+Pythia-14M,0,before-native_packed,one,20.58830001624301,[352]
+Pythia-14M,0,before-native_packed,one,22.250200010603294,[352]
+Pythia-14M,0,before-native_packed,one,26.92950001801364,[352]
+Pythia-14M,0,before-native_packed,one,18.348599987803027,[352]
+Pythia-14M,0,before-native_packed,one,15.449200000148267,[352]
+Pythia-14M,0,before-native_packed,one,14.81589998002164,[352]
+Pythia-14M,0,before-native_packed,one,17.799199995351955,[352]
+Pythia-14M,0,after-native_packed,first,56.54980000690557,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,after-native_packed,warmup,38.29910000786185,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,after-native_packed,timed,38.95170000032522,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,after-native_packed,timed,62.22710001748055,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,after-native_packed,timed,53.92479998408817,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,after-native_packed,timed,56.92030000500381,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,after-native_packed,timed,58.79490001825616,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,after-native_packed,timed,52.506000007269904,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,after-native_packed,timed,30.494699982227758,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,after-native_packed,timed,31.994499993743375,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,after-native_packed,timed,38.37940000812523,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,after-native_packed,timed,31.73160000005737,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,after-native_packed,timed,33.83359999861568,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,after-native_packed,timed,33.04429998388514,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,after-native_packed,timed,30.24710001773201,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,after-native_packed,timed,32.78510001837276,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,after-native_packed,timed,32.784400013042614,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,after-native_packed,one,7.075000001350418,[352]
+Pythia-14M,0,after-native_packed,one,7.5240000151097775,[352]
+Pythia-14M,0,after-native_packed,one,7.37839998328127,[352]
+Pythia-14M,0,after-native_packed,one,7.105500000761822,[352]
+Pythia-14M,0,after-native_packed,one,7.480200001737103,[352]
+Pythia-14M,0,after-native_packed,one,7.407700002659112,[352]
+Pythia-14M,0,after-native_packed,one,7.065499987220392,[352]
+Pythia-14M,0,after-native_packed,one,6.67170001543127,[352]
+Pythia-14M,0,after-native_packed,one,7.564200001070276,[352]
+Pythia-14M,0,after-native_packed,one,8.051299984799698,[352]
+Pythia-14M,0,after-native_packed,one,7.576700008939952,[352]
+Pythia-14M,0,after-native_packed,one,7.9910000204108655,[352]
+Pythia-14M,0,after-native_packed,one,7.144100003642961,[352]
+Pythia-14M,0,after-native_packed,one,18.343300005653873,[352]
+Pythia-14M,0,after-native_packed,one,8.211800013668835,[352]
+Pythia-14M,0,control-llama_cpp,first,53.045299981022254,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,control-llama_cpp,warmup,21.56769999419339,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,control-llama_cpp,timed,22.64499999000691,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,control-llama_cpp,timed,24.788199982140213,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,control-llama_cpp,timed,26.128600002266467,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,control-llama_cpp,timed,24.47299999766983,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,control-llama_cpp,timed,24.648399994475767,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,control-llama_cpp,timed,23.195500019937754,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,control-llama_cpp,timed,25.867999996989965,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,control-llama_cpp,timed,24.365999997826293,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,control-llama_cpp,timed,24.90119999856688,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,control-llama_cpp,timed,25.398300000233576,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,control-llama_cpp,timed,25.476799986790866,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,control-llama_cpp,timed,21.64600000833161,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,control-llama_cpp,timed,27.942700020503253,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,control-llama_cpp,timed,27.050200005760416,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,control-llama_cpp,timed,26.524200016865507,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,control-llama_cpp,one,5.482499982463196,[352]
+Pythia-14M,0,control-llama_cpp,one,4.810100013855845,[352]
+Pythia-14M,0,control-llama_cpp,one,4.888900002697483,[352]
+Pythia-14M,0,control-llama_cpp,one,5.0845999794546515,[352]
+Pythia-14M,0,control-llama_cpp,one,4.92189999204129,[352]
+Pythia-14M,0,control-llama_cpp,one,5.008999985875562,[352]
+Pythia-14M,0,control-llama_cpp,one,5.005400016671047,[352]
+Pythia-14M,0,control-llama_cpp,one,5.824899999424815,[352]
+Pythia-14M,0,control-llama_cpp,one,5.343600001651794,[352]
+Pythia-14M,0,control-llama_cpp,one,5.2903000032529235,[352]
+Pythia-14M,0,control-llama_cpp,one,5.503699998371303,[352]
+Pythia-14M,0,control-llama_cpp,one,5.688700010068715,[352]
+Pythia-14M,0,control-llama_cpp,one,4.983899998478591,[352]
+Pythia-14M,0,control-llama_cpp,one,5.182499997317791,[352]
+Pythia-14M,0,control-llama_cpp,one,5.2247999992687255,[352]
+Pythia-14M,0,before-torch_packed,first,67.60229999781586,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,before-torch_packed,warmup,28.238500002771616,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,before-torch_packed,timed,27.866500022355467,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,before-torch_packed,timed,26.75160000217147,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,before-torch_packed,timed,30.493899976136163,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,before-torch_packed,timed,29.087900009471923,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,before-torch_packed,timed,31.62190000875853,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,before-torch_packed,timed,29.748100001597777,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,before-torch_packed,timed,28.535200020996854,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,before-torch_packed,timed,29.278300004079938,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,before-torch_packed,timed,29.39209999749437,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,before-torch_packed,timed,30.918600008590147,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,before-torch_packed,timed,29.231199994683266,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,before-torch_packed,timed,27.526299993041903,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,before-torch_packed,timed,30.736599990632385,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,before-torch_packed,timed,32.12590000475757,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,before-torch_packed,timed,31.748500012326986,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,before-torch_packed,one,5.548800021642819,[352]
+Pythia-14M,0,before-torch_packed,one,5.124999996041879,[352]
+Pythia-14M,0,before-torch_packed,one,5.182399996556342,[352]
+Pythia-14M,0,before-torch_packed,one,5.699100001947954,[352]
+Pythia-14M,0,before-torch_packed,one,6.112400005804375,[352]
+Pythia-14M,0,before-torch_packed,one,6.4974999986588955,[352]
+Pythia-14M,0,before-torch_packed,one,5.706199997803196,[352]
+Pythia-14M,0,before-torch_packed,one,5.4558999836444855,[352]
+Pythia-14M,0,before-torch_packed,one,5.5850000062491745,[352]
+Pythia-14M,0,before-torch_packed,one,5.6204999855253845,[352]
+Pythia-14M,0,before-torch_packed,one,5.796400015242398,[352]
+Pythia-14M,0,before-torch_packed,one,5.573100002948195,[352]
+Pythia-14M,0,before-torch_packed,one,5.447400006232783,[352]
+Pythia-14M,0,before-torch_packed,one,7.69239998771809,[352]
+Pythia-14M,0,before-torch_packed,one,7.756700011668727,[352]
+Pythia-14M,0,after-torch_packed,first,107.83439999795519,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,after-torch_packed,warmup,39.186200010590255,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,after-torch_packed,timed,33.02589998929761,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,after-torch_packed,timed,31.74510001554154,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,after-torch_packed,timed,31.68980000191368,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,after-torch_packed,timed,30.22310000960715,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,after-torch_packed,timed,31.27509998739697,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,after-torch_packed,timed,39.064599986886606,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,after-torch_packed,timed,34.85359999467619,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,after-torch_packed,timed,36.587299982784316,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,after-torch_packed,timed,30.087699997238815,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,after-torch_packed,timed,42.86250000586733,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,after-torch_packed,timed,31.91810002317652,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,after-torch_packed,timed,32.971099979477,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,after-torch_packed,timed,31.281700008548796,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,after-torch_packed,timed,32.03380000195466,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,after-torch_packed,timed,31.524899997748435,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,after-torch_packed,one,5.358100024750456,[352]
+Pythia-14M,0,after-torch_packed,one,5.3465000237338245,[352]
+Pythia-14M,0,after-torch_packed,one,6.673600000794977,[352]
+Pythia-14M,0,after-torch_packed,one,5.134500010171905,[352]
+Pythia-14M,0,after-torch_packed,one,5.271100002573803,[352]
+Pythia-14M,0,after-torch_packed,one,5.29230001848191,[352]
+Pythia-14M,0,after-torch_packed,one,5.4635999840684235,[352]
+Pythia-14M,0,after-torch_packed,one,5.339199997251853,[352]
+Pythia-14M,0,after-torch_packed,one,5.938699992839247,[352]
+Pythia-14M,0,after-torch_packed,one,5.834500014316291,[352]
+Pythia-14M,0,after-torch_packed,one,5.657200003042817,[352]
+Pythia-14M,0,after-torch_packed,one,5.936000001383945,[352]
+Pythia-14M,0,after-torch_packed,one,7.729700009804219,[352]
+Pythia-14M,0,after-torch_packed,one,6.582200003322214,[352]
+Pythia-14M,0,after-torch_packed,one,7.365400000708178,[352]
+Pythia-14M,0,after-torch_cpu,first,34.17040000203997,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,after-torch_cpu,warmup,28.908300009788945,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,after-torch_cpu,timed,27.336300001479685,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,after-torch_cpu,timed,27.825400000438094,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,after-torch_cpu,timed,32.97000000020489,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,after-torch_cpu,timed,30.582399980630726,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,after-torch_cpu,timed,32.26819998235442,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,after-torch_cpu,timed,31.05460002552718,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,after-torch_cpu,timed,29.015399981290102,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,after-torch_cpu,timed,29.290800011949614,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,after-torch_cpu,timed,29.3979000125546,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,after-torch_cpu,timed,32.25910000037402,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,after-torch_cpu,timed,30.88549998938106,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,after-torch_cpu,timed,27.87910000188276,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,after-torch_cpu,timed,30.914000002667308,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,after-torch_cpu,timed,27.367500006221235,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,after-torch_cpu,timed,27.459700009785593,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,after-torch_cpu,one,5.602500023087487,[352]
+Pythia-14M,0,after-torch_cpu,one,4.80329999118112,[352]
+Pythia-14M,0,after-torch_cpu,one,4.714900016551837,[352]
+Pythia-14M,0,after-torch_cpu,one,4.790200007846579,[352]
+Pythia-14M,0,after-torch_cpu,one,6.036799983121455,[352]
+Pythia-14M,0,after-torch_cpu,one,5.267500004265457,[352]
+Pythia-14M,0,after-torch_cpu,one,5.25670000934042,[352]
+Pythia-14M,0,after-torch_cpu,one,4.910199990263209,[352]
+Pythia-14M,0,after-torch_cpu,one,4.998599993996322,[352]
+Pythia-14M,0,after-torch_cpu,one,5.11890000780113,[352]
+Pythia-14M,0,after-torch_cpu,one,4.795599990757182,[352]
+Pythia-14M,0,after-torch_cpu,one,4.927600006340072,[352]
+Pythia-14M,0,after-torch_cpu,one,4.728400002932176,[352]
+Pythia-14M,0,after-torch_cpu,one,4.721300007076934,[352]
+Pythia-14M,0,after-torch_cpu,one,5.3632000053767115,[352]
+Pythia-14M,0,reference-manual,first,51.17019999306649,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,reference-manual,warmup,42.45099998661317,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,reference-manual,timed,39.174099976662546,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,reference-manual,timed,41.94579998147674,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,reference-manual,timed,38.90569999930449,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,reference-manual,timed,40.29710000031628,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,reference-manual,timed,44.779399991966784,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,reference-manual,timed,61.5076000103727,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,reference-manual,timed,67.0518999977503,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,reference-manual,timed,53.611100011039525,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,reference-manual,timed,45.93089999980293,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,reference-manual,timed,43.63510000985116,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,reference-manual,timed,45.94010001164861,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,reference-manual,timed,43.054499983554706,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,reference-manual,timed,44.31769999791868,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,reference-manual,timed,49.86970001482405,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,reference-manual,timed,49.65629999060184,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,reference-manual,one,8.084900007816032,[352]
+Pythia-14M,0,reference-manual,one,8.274299994809553,[352]
+Pythia-14M,0,reference-manual,one,7.897900009993464,[352]
+Pythia-14M,0,reference-manual,one,7.753100013360381,[352]
+Pythia-14M,0,reference-manual,one,8.271599974250421,[352]
+Pythia-14M,0,reference-manual,one,7.805000001098961,[352]
+Pythia-14M,0,reference-manual,one,8.346900023752823,[352]
+Pythia-14M,0,reference-manual,one,10.501299984753132,[352]
+Pythia-14M,0,reference-manual,one,9.368900005938485,[352]
+Pythia-14M,0,reference-manual,one,9.662000025855377,[352]
+Pythia-14M,0,reference-manual,one,9.901800018269569,[352]
+Pythia-14M,0,reference-manual,one,15.012899995781481,[352]
+Pythia-14M,0,reference-manual,one,14.505400002235547,[352]
+Pythia-14M,0,reference-manual,one,16.37020002817735,[352]
+Pythia-14M,0,reference-manual,one,14.525400009006262,[352]
+Pythia-14M,0,before-torch_cpu,first,38.36619999492541,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,before-torch_cpu,warmup,45.35049997502938,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,before-torch_cpu,timed,31.080300017492846,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,before-torch_cpu,timed,30.79649998107925,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,before-torch_cpu,timed,44.56069998559542,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,before-torch_cpu,timed,34.13030001684092,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,before-torch_cpu,timed,33.26480000396259,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,before-torch_cpu,timed,35.40570000768639,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,before-torch_cpu,timed,37.67459999653511,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,before-torch_cpu,timed,37.57680000853725,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,before-torch_cpu,timed,37.38999998313375,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,before-torch_cpu,timed,39.35760000604205,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,before-torch_cpu,timed,41.29059999831952,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,before-torch_cpu,timed,42.06099998555146,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,before-torch_cpu,timed,40.52350000711158,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,before-torch_cpu,timed,42.75459999917075,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,before-torch_cpu,timed,45.52430001785979,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,0,before-torch_cpu,one,7.529599999543279,[352]
+Pythia-14M,0,before-torch_cpu,one,6.2646000005770475,[352]
+Pythia-14M,0,before-torch_cpu,one,6.687699991744012,[352]
+Pythia-14M,0,before-torch_cpu,one,8.306700008688495,[352]
+Pythia-14M,0,before-torch_cpu,one,6.894199992530048,[352]
+Pythia-14M,0,before-torch_cpu,one,6.747500010533258,[352]
+Pythia-14M,0,before-torch_cpu,one,8.008400007383898,[352]
+Pythia-14M,0,before-torch_cpu,one,8.804399985820055,[352]
+Pythia-14M,0,before-torch_cpu,one,6.757399998605251,[352]
+Pythia-14M,0,before-torch_cpu,one,6.981899990933016,[352]
+Pythia-14M,0,before-torch_cpu,one,7.234999997308478,[352]
+Pythia-14M,0,before-torch_cpu,one,9.399799979291856,[352]
+Pythia-14M,0,before-torch_cpu,one,7.355499983532354,[352]
+Pythia-14M,0,before-torch_cpu,one,7.291299989446998,[352]
+Pythia-14M,0,before-torch_cpu,one,7.082299998728558,[352]
+Pythia-14M,1,before-torch_cpu,first,56.69070000294596,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,before-torch_cpu,warmup,47.27040001307614,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,before-torch_cpu,timed,32.98530000029132,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,before-torch_cpu,timed,53.45320000196807,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,before-torch_cpu,timed,35.97590001299977,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,before-torch_cpu,timed,32.901300000958145,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,before-torch_cpu,timed,36.166800011415035,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,before-torch_cpu,timed,38.13640002044849,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,before-torch_cpu,timed,34.67090000049211,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,before-torch_cpu,timed,39.12970001692884,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,before-torch_cpu,timed,36.63590000360273,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,before-torch_cpu,timed,40.26889998931438,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,before-torch_cpu,timed,40.3781000059098,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,before-torch_cpu,timed,37.53319999668747,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,before-torch_cpu,timed,69.37710000784136,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,before-torch_cpu,timed,36.665799998445436,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,before-torch_cpu,timed,40.350700000999495,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,before-torch_cpu,one,7.38279998768121,[352]
+Pythia-14M,1,before-torch_cpu,one,7.43769999826327,[352]
+Pythia-14M,1,before-torch_cpu,one,7.25990001228638,[352]
+Pythia-14M,1,before-torch_cpu,one,6.359899998642504,[352]
+Pythia-14M,1,before-torch_cpu,one,7.577799988212064,[352]
+Pythia-14M,1,before-torch_cpu,one,8.223800017731264,[352]
+Pythia-14M,1,before-torch_cpu,one,8.619800006272271,[352]
+Pythia-14M,1,before-torch_cpu,one,8.162400015862659,[352]
+Pythia-14M,1,before-torch_cpu,one,7.626300008269027,[352]
+Pythia-14M,1,before-torch_cpu,one,8.997299999464303,[352]
+Pythia-14M,1,before-torch_cpu,one,7.030299981124699,[352]
+Pythia-14M,1,before-torch_cpu,one,7.2465999983251095,[352]
+Pythia-14M,1,before-torch_cpu,one,8.542800002032891,[352]
+Pythia-14M,1,before-torch_cpu,one,7.800999999744818,[352]
+Pythia-14M,1,before-torch_cpu,one,8.493599976645783,[352]
+Pythia-14M,1,reference-manual,first,62.85879999632016,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,reference-manual,warmup,53.94509999314323,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,reference-manual,timed,52.89920000359416,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,reference-manual,timed,53.29889999120496,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,reference-manual,timed,59.23869999242015,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,reference-manual,timed,60.88920001639053,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,reference-manual,timed,54.90279998048209,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,reference-manual,timed,52.977099985582754,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,reference-manual,timed,228.5310000006575,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,reference-manual,timed,93.80530001362786,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,reference-manual,timed,256.8613000039477,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,reference-manual,timed,188.12099998467602,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,reference-manual,timed,70.31660000211559,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,reference-manual,timed,68.3022000011988,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,reference-manual,timed,73.22589997784235,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,reference-manual,timed,110.48229999141768,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,reference-manual,timed,81.72850002301857,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,reference-manual,one,10.837199981324375,[352]
+Pythia-14M,1,reference-manual,one,12.856300018029287,[352]
+Pythia-14M,1,reference-manual,one,12.365700007649139,[352]
+Pythia-14M,1,reference-manual,one,12.856200017267838,[352]
+Pythia-14M,1,reference-manual,one,14.495199982775375,[352]
+Pythia-14M,1,reference-manual,one,15.714300010586157,[352]
+Pythia-14M,1,reference-manual,one,12.984200002392754,[352]
+Pythia-14M,1,reference-manual,one,11.959199997363612,[352]
+Pythia-14M,1,reference-manual,one,13.905700005125254,[352]
+Pythia-14M,1,reference-manual,one,15.497000014875084,[352]
+Pythia-14M,1,reference-manual,one,11.465100018540397,[352]
+Pythia-14M,1,reference-manual,one,12.585699994815513,[352]
+Pythia-14M,1,reference-manual,one,11.818200000561774,[352]
+Pythia-14M,1,reference-manual,one,12.103999993996695,[352]
+Pythia-14M,1,reference-manual,one,11.24530000379309,[352]
+Pythia-14M,1,after-torch_cpu,first,50.26690001250245,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,after-torch_cpu,warmup,43.752600002335384,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,after-torch_cpu,timed,47.064100013813004,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,after-torch_cpu,timed,59.04610001016408,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,after-torch_cpu,timed,39.291299995966256,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,after-torch_cpu,timed,38.34150001057424,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,after-torch_cpu,timed,37.54409999237396,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,after-torch_cpu,timed,35.487999994074926,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,after-torch_cpu,timed,38.60899998107925,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,after-torch_cpu,timed,39.63449998991564,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,after-torch_cpu,timed,35.071799997240305,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,after-torch_cpu,timed,36.45070001948625,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,after-torch_cpu,timed,34.76839998620562,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,after-torch_cpu,timed,43.513799988431856,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,after-torch_cpu,timed,44.11600000457838,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,after-torch_cpu,timed,41.4394999970682,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,after-torch_cpu,timed,40.56520000449382,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,after-torch_cpu,one,7.922699995106086,[352]
+Pythia-14M,1,after-torch_cpu,one,8.640899992315099,[352]
+Pythia-14M,1,after-torch_cpu,one,7.598700001835823,[352]
+Pythia-14M,1,after-torch_cpu,one,7.671100000152364,[352]
+Pythia-14M,1,after-torch_cpu,one,6.992200011154637,[352]
+Pythia-14M,1,after-torch_cpu,one,8.155699993949383,[352]
+Pythia-14M,1,after-torch_cpu,one,7.867900014389306,[352]
+Pythia-14M,1,after-torch_cpu,one,7.968299993081018,[352]
+Pythia-14M,1,after-torch_cpu,one,7.940199982840568,[352]
+Pythia-14M,1,after-torch_cpu,one,8.44370000413619,[352]
+Pythia-14M,1,after-torch_cpu,one,8.5356000054162,[352]
+Pythia-14M,1,after-torch_cpu,one,9.607599989976734,[352]
+Pythia-14M,1,after-torch_cpu,one,7.755800004815683,[352]
+Pythia-14M,1,after-torch_cpu,one,7.280099991476163,[352]
+Pythia-14M,1,after-torch_cpu,one,8.22590000461787,[352]
+Pythia-14M,1,after-torch_packed,first,46.50409999885596,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,after-torch_packed,warmup,36.28139998181723,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,after-torch_packed,timed,37.74129998055287,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,after-torch_packed,timed,36.11970000201836,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,after-torch_packed,timed,36.12929998780601,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,after-torch_packed,timed,35.72119999444112,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,after-torch_packed,timed,34.206700016511604,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,after-torch_packed,timed,28.43629999551922,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,after-torch_packed,timed,36.535599996568635,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,after-torch_packed,timed,35.834800015436485,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,after-torch_packed,timed,33.03109999978915,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,after-torch_packed,timed,60.04400001256727,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,after-torch_packed,timed,31.82480001123622,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,after-torch_packed,timed,38.765000004787,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,after-torch_packed,timed,34.38789999927394,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,after-torch_packed,timed,33.46980002243072,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,after-torch_packed,timed,42.436999996425584,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,after-torch_packed,one,6.018200016114861,[352]
+Pythia-14M,1,after-torch_packed,one,7.840200007194653,[352]
+Pythia-14M,1,after-torch_packed,one,4.40629999502562,[352]
+Pythia-14M,1,after-torch_packed,one,6.624100002227351,[352]
+Pythia-14M,1,after-torch_packed,one,7.276799995452166,[352]
+Pythia-14M,1,after-torch_packed,one,5.823899991810322,[352]
+Pythia-14M,1,after-torch_packed,one,4.308200004743412,[352]
+Pythia-14M,1,after-torch_packed,one,6.161099998280406,[352]
+Pythia-14M,1,after-torch_packed,one,8.37399999727495,[352]
+Pythia-14M,1,after-torch_packed,one,8.046400005696341,[352]
+Pythia-14M,1,after-torch_packed,one,7.8449000138789415,[352]
+Pythia-14M,1,after-torch_packed,one,8.229800005210564,[352]
+Pythia-14M,1,after-torch_packed,one,5.552400019951165,[352]
+Pythia-14M,1,after-torch_packed,one,7.364499993855134,[352]
+Pythia-14M,1,after-torch_packed,one,7.192700024461374,[352]
+Pythia-14M,1,before-torch_packed,first,34.91889999713749,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,before-torch_packed,warmup,33.82330000749789,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,before-torch_packed,timed,33.24959997553378,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,before-torch_packed,timed,36.87109999009408,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,before-torch_packed,timed,36.362299986649305,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,before-torch_packed,timed,31.76109999185428,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,before-torch_packed,timed,36.475000000791624,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,before-torch_packed,timed,36.19119999348186,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,before-torch_packed,timed,32.34689999953844,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,before-torch_packed,timed,34.49180000461638,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,before-torch_packed,timed,35.30099999625236,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,before-torch_packed,timed,35.90230000554584,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,before-torch_packed,timed,34.431900014169514,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,before-torch_packed,timed,55.134299997007474,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,before-torch_packed,timed,36.46669999579899,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,before-torch_packed,timed,32.97270002076402,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,before-torch_packed,timed,30.154000007314608,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,before-torch_packed,one,4.466000013053417,[352]
+Pythia-14M,1,before-torch_packed,one,5.583899997873232,[352]
+Pythia-14M,1,before-torch_packed,one,6.221099989488721,[352]
+Pythia-14M,1,before-torch_packed,one,4.3710000172723085,[352]
+Pythia-14M,1,before-torch_packed,one,5.206500005442649,[352]
+Pythia-14M,1,before-torch_packed,one,7.817499979864806,[352]
+Pythia-14M,1,before-torch_packed,one,4.496499983360991,[352]
+Pythia-14M,1,before-torch_packed,one,5.3081999940332025,[352]
+Pythia-14M,1,before-torch_packed,one,5.374999978812411,[352]
+Pythia-14M,1,before-torch_packed,one,6.441199977416545,[352]
+Pythia-14M,1,before-torch_packed,one,8.00049997633323,[352]
+Pythia-14M,1,before-torch_packed,one,5.9621999971568584,[352]
+Pythia-14M,1,before-torch_packed,one,6.09829998575151,[352]
+Pythia-14M,1,before-torch_packed,one,5.213900003582239,[352]
+Pythia-14M,1,before-torch_packed,one,5.565600004047155,[352]
+Pythia-14M,1,control-llama_cpp,first,35.97339999396354,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,control-llama_cpp,warmup,20.329900027718395,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,control-llama_cpp,timed,20.813199982512742,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,control-llama_cpp,timed,23.181800002930686,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,control-llama_cpp,timed,22.633900021901354,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,control-llama_cpp,timed,19.37619998352602,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,control-llama_cpp,timed,19.548600015696138,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,control-llama_cpp,timed,20.62270001624711,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,control-llama_cpp,timed,28.314600000157952,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,control-llama_cpp,timed,26.859300007345155,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,control-llama_cpp,timed,23.867499985499308,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,control-llama_cpp,timed,22.891900007380173,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,control-llama_cpp,timed,22.023700003046542,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,control-llama_cpp,timed,23.539399990113452,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,control-llama_cpp,timed,22.270599991315976,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,control-llama_cpp,timed,22.285700018983334,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,control-llama_cpp,timed,23.102000006474555,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,control-llama_cpp,one,5.7292000274173915,[352]
+Pythia-14M,1,control-llama_cpp,one,6.586400006199256,[352]
+Pythia-14M,1,control-llama_cpp,one,5.273099988698959,[352]
+Pythia-14M,1,control-llama_cpp,one,5.475699988892302,[352]
+Pythia-14M,1,control-llama_cpp,one,5.346199992345646,[352]
+Pythia-14M,1,control-llama_cpp,one,6.047299975762144,[352]
+Pythia-14M,1,control-llama_cpp,one,5.6112999736797065,[352]
+Pythia-14M,1,control-llama_cpp,one,5.450700002256781,[352]
+Pythia-14M,1,control-llama_cpp,one,4.797700006747618,[352]
+Pythia-14M,1,control-llama_cpp,one,4.949699999997392,[352]
+Pythia-14M,1,control-llama_cpp,one,4.973900009645149,[352]
+Pythia-14M,1,control-llama_cpp,one,4.722999990917742,[352]
+Pythia-14M,1,control-llama_cpp,one,4.869700002018362,[352]
+Pythia-14M,1,control-llama_cpp,one,4.809400008525699,[352]
+Pythia-14M,1,control-llama_cpp,one,4.742999997688457,[352]
+Pythia-14M,1,after-native_packed,first,51.42499998328276,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,after-native_packed,warmup,43.36040001362562,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,after-native_packed,timed,41.177600010996684,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,after-native_packed,timed,57.72079998860136,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,after-native_packed,timed,45.57749998639338,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,after-native_packed,timed,38.00149998278357,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,after-native_packed,timed,36.87140002148226,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,after-native_packed,timed,42.04369999933988,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,after-native_packed,timed,40.213000000221655,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,after-native_packed,timed,33.191700000315905,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,after-native_packed,timed,37.54119999939576,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,after-native_packed,timed,37.85379999317229,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,after-native_packed,timed,42.11459998623468,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,after-native_packed,timed,42.24350000731647,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,after-native_packed,timed,41.95920002530329,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,after-native_packed,timed,44.29970000637695,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,after-native_packed,timed,40.816099994117394,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,after-native_packed,one,13.533099991036579,[352]
+Pythia-14M,1,after-native_packed,one,9.355999995023012,[352]
+Pythia-14M,1,after-native_packed,one,10.032299993326887,[352]
+Pythia-14M,1,after-native_packed,one,11.279199999989942,[352]
+Pythia-14M,1,after-native_packed,one,11.736299988115206,[352]
+Pythia-14M,1,after-native_packed,one,9.190899989334866,[352]
+Pythia-14M,1,after-native_packed,one,8.559600013541058,[352]
+Pythia-14M,1,after-native_packed,one,9.019699995405972,[352]
+Pythia-14M,1,after-native_packed,one,8.959400001913309,[352]
+Pythia-14M,1,after-native_packed,one,11.422099982155487,[352]
+Pythia-14M,1,after-native_packed,one,9.182400011923164,[352]
+Pythia-14M,1,after-native_packed,one,9.477000014157966,[352]
+Pythia-14M,1,after-native_packed,one,9.104700002353638,[352]
+Pythia-14M,1,after-native_packed,one,8.604700007708743,[352]
+Pythia-14M,1,after-native_packed,one,13.101099990308285,[352]
+Pythia-14M,1,before-native_packed,first,153.78790002432652,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,before-native_packed,warmup,101.86190000968054,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,before-native_packed,timed,72.3852000082843,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,before-native_packed,timed,58.181100001093,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,before-native_packed,timed,97.240300005069,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,before-native_packed,timed,193.38260000222363,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,before-native_packed,timed,75.58350000181235,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,before-native_packed,timed,95.79640001174994,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,before-native_packed,timed,249.22779999906197,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,before-native_packed,timed,231.4741000009235,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,before-native_packed,timed,199.17790000909008,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,before-native_packed,timed,198.75570002477616,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,before-native_packed,timed,335.4057999968063,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,before-native_packed,timed,248.23249998735264,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,before-native_packed,timed,131.77259999793023,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,before-native_packed,timed,181.0723999806214,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,before-native_packed,timed,144.2696000158321,"[352, 9727, 15, 187, 187, 510, 5101, 310]"
+Pythia-14M,1,before-native_packed,one,22.970499994698912,[352]
+Pythia-14M,1,before-native_packed,one,22.369999991497025,[352]
+Pythia-14M,1,before-native_packed,one,22.92039999156259,[352]
+Pythia-14M,1,before-native_packed,one,22.216100012883544,[352]
+Pythia-14M,1,before-native_packed,one,19.956100004492328,[352]
+Pythia-14M,1,before-native_packed,one,22.26989998598583,[352]
+Pythia-14M,1,before-native_packed,one,24.320900003658608,[352]
+Pythia-14M,1,before-native_packed,one,20.182100008241832,[352]
+Pythia-14M,1,before-native_packed,one,19.402300007641315,[352]
+Pythia-14M,1,before-native_packed,one,18.943500006571412,[352]
+Pythia-14M,1,before-native_packed,one,37.60459998738952,[352]
+Pythia-14M,1,before-native_packed,one,66.74169999314472,[352]
+Pythia-14M,1,before-native_packed,one,48.97760000312701,[352]
+Pythia-14M,1,before-native_packed,one,52.30209999717772,[352]
+Pythia-14M,1,before-native_packed,one,84.02169999317266,[352]
+Tiny-LLM,0,before-native_packed,first,17.09030001075007,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,before-native_packed,warmup,15.847500006202608,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,before-native_packed,timed,14.902700000675395,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,before-native_packed,timed,14.574999979231507,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,before-native_packed,timed,16.033299994887784,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,before-native_packed,timed,17.710699990857393,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,before-native_packed,timed,20.056799985468388,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,before-native_packed,timed,16.969999996945262,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,before-native_packed,timed,19.073699979344383,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,before-native_packed,timed,17.17639999696985,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,before-native_packed,timed,18.015600013313815,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,before-native_packed,timed,17.863999994006008,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,before-native_packed,timed,18.098500004271045,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,before-native_packed,timed,16.52460001059808,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,before-native_packed,timed,16.92429999820888,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,before-native_packed,timed,17.089900007704273,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,before-native_packed,timed,19.761300005484372,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,before-native_packed,one,2.604400011477992,[29892]
+Tiny-LLM,0,before-native_packed,one,5.814900010591373,[29892]
+Tiny-LLM,0,before-native_packed,one,2.7711000002454966,[29892]
+Tiny-LLM,0,before-native_packed,one,4.0126999956555665,[29892]
+Tiny-LLM,0,before-native_packed,one,3.2408999977633357,[29892]
+Tiny-LLM,0,before-native_packed,one,17.116100003477186,[29892]
+Tiny-LLM,0,before-native_packed,one,4.270600009476766,[29892]
+Tiny-LLM,0,before-native_packed,one,4.575300001306459,[29892]
+Tiny-LLM,0,before-native_packed,one,2.715500013437122,[29892]
+Tiny-LLM,0,before-native_packed,one,4.43440000526607,[29892]
+Tiny-LLM,0,before-native_packed,one,2.9544999997597188,[29892]
+Tiny-LLM,0,before-native_packed,one,2.3351999989245087,[29892]
+Tiny-LLM,0,before-native_packed,one,4.025100002763793,[29892]
+Tiny-LLM,0,before-native_packed,one,2.8668000013567507,[29892]
+Tiny-LLM,0,before-native_packed,one,3.5118000232614577,[29892]
+Tiny-LLM,0,after-native_packed,first,29.651799995917827,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,after-native_packed,warmup,21.82280001579784,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,after-native_packed,timed,22.344700002577156,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,after-native_packed,timed,23.077399993781,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,after-native_packed,timed,24.43010002025403,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,after-native_packed,timed,20.240600017132238,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,after-native_packed,timed,24.170400021830574,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,after-native_packed,timed,19.190299994079396,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,after-native_packed,timed,19.500599999446422,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,after-native_packed,timed,20.21940000122413,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,after-native_packed,timed,21.494100015843287,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,after-native_packed,timed,20.153600024059415,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,after-native_packed,timed,25.312400015536696,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,after-native_packed,timed,46.70609999448061,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,after-native_packed,timed,23.025999980745837,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,after-native_packed,timed,19.729799998458475,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,after-native_packed,timed,19.400799996219575,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,after-native_packed,one,6.338800012599677,[29892]
+Tiny-LLM,0,after-native_packed,one,6.330800009891391,[29892]
+Tiny-LLM,0,after-native_packed,one,3.050200000870973,[29892]
+Tiny-LLM,0,after-native_packed,one,6.863999995402992,[29892]
+Tiny-LLM,0,after-native_packed,one,5.518699996173382,[29892]
+Tiny-LLM,0,after-native_packed,one,4.102000006241724,[29892]
+Tiny-LLM,0,after-native_packed,one,6.522899988340214,[29892]
+Tiny-LLM,0,after-native_packed,one,3.8265000039245933,[29892]
+Tiny-LLM,0,after-native_packed,one,5.022500001359731,[29892]
+Tiny-LLM,0,after-native_packed,one,5.996000021696091,[29892]
+Tiny-LLM,0,after-native_packed,one,3.089699981501326,[29892]
+Tiny-LLM,0,after-native_packed,one,6.438699987484142,[29892]
+Tiny-LLM,0,after-native_packed,one,3.172400000039488,[29892]
+Tiny-LLM,0,after-native_packed,one,5.479099985677749,[29892]
+Tiny-LLM,0,after-native_packed,one,3.723100002389401,[29892]
+Tiny-LLM,0,control-llama_cpp,first,37.786000000778586,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,control-llama_cpp,warmup,17.944199993507937,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,control-llama_cpp,timed,18.301100004464388,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,control-llama_cpp,timed,19.496200024150312,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,control-llama_cpp,timed,17.618199985008687,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,control-llama_cpp,timed,21.799500013003126,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,control-llama_cpp,timed,19.717499992111698,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,control-llama_cpp,timed,19.8476999939885,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,control-llama_cpp,timed,18.550400011008605,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,control-llama_cpp,timed,17.98219999182038,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,control-llama_cpp,timed,18.20280001265928,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,control-llama_cpp,timed,17.434799985494465,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,control-llama_cpp,timed,19.470699975499883,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,control-llama_cpp,timed,19.852700002957135,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,control-llama_cpp,timed,17.87110001896508,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,control-llama_cpp,timed,17.394800001056865,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,control-llama_cpp,timed,16.62360000773333,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,control-llama_cpp,one,2.5972000148613006,[29892]
+Tiny-LLM,0,control-llama_cpp,one,2.7632999990601093,[29892]
+Tiny-LLM,0,control-llama_cpp,one,2.3682000173721462,[29892]
+Tiny-LLM,0,control-llama_cpp,one,2.5206999853253365,[29892]
+Tiny-LLM,0,control-llama_cpp,one,2.522700000554323,[29892]
+Tiny-LLM,0,control-llama_cpp,one,2.0975999941583723,[29892]
+Tiny-LLM,0,control-llama_cpp,one,1.9253999926149845,[29892]
+Tiny-LLM,0,control-llama_cpp,one,2.9024999821558595,[29892]
+Tiny-LLM,0,control-llama_cpp,one,2.140299999155104,[29892]
+Tiny-LLM,0,control-llama_cpp,one,2.01500000548549,[29892]
+Tiny-LLM,0,control-llama_cpp,one,2.1108999790158123,[29892]
+Tiny-LLM,0,control-llama_cpp,one,2.3782000062055886,[29892]
+Tiny-LLM,0,control-llama_cpp,one,2.0281999895814806,[29892]
+Tiny-LLM,0,control-llama_cpp,one,2.0924999844282866,[29892]
+Tiny-LLM,0,control-llama_cpp,one,2.6860999932978302,[29892]
+Tiny-LLM,0,before-torch_packed,first,83.88190000550821,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,before-torch_packed,warmup,32.004900014726445,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,before-torch_packed,timed,28.07189998566173,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,before-torch_packed,timed,27.78909998596646,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,before-torch_packed,timed,26.699100009864196,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,before-torch_packed,timed,28.099400020437315,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,before-torch_packed,timed,26.69400000013411,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,before-torch_packed,timed,28.36240001488477,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,before-torch_packed,timed,29.164899984607473,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,before-torch_packed,timed,29.038599983323365,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,before-torch_packed,timed,27.68229998764582,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,before-torch_packed,timed,26.885500003118068,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,before-torch_packed,timed,40.85329998633824,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,before-torch_packed,timed,26.599800010444596,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,before-torch_packed,timed,26.17519997875206,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,before-torch_packed,timed,26.8377999891527,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,before-torch_packed,timed,33.22519999346696,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,before-torch_packed,one,5.4429000010713935,[29892]
+Tiny-LLM,0,before-torch_packed,one,5.320600001141429,[29892]
+Tiny-LLM,0,before-torch_packed,one,4.010299977380782,[29892]
+Tiny-LLM,0,before-torch_packed,one,5.921400006627664,[29892]
+Tiny-LLM,0,before-torch_packed,one,6.17390000843443,[29892]
+Tiny-LLM,0,before-torch_packed,one,3.9342000090982765,[29892]
+Tiny-LLM,0,before-torch_packed,one,5.844200000865385,[29892]
+Tiny-LLM,0,before-torch_packed,one,5.754999991040677,[29892]
+Tiny-LLM,0,before-torch_packed,one,4.390199988847598,[29892]
+Tiny-LLM,0,before-torch_packed,one,5.583799997111782,[29892]
+Tiny-LLM,0,before-torch_packed,one,5.720199987990782,[29892]
+Tiny-LLM,0,before-torch_packed,one,4.9922000034712255,[29892]
+Tiny-LLM,0,before-torch_packed,one,6.297999992966652,[29892]
+Tiny-LLM,0,before-torch_packed,one,5.735800019465387,[29892]
+Tiny-LLM,0,before-torch_packed,one,4.27740000304766,[29892]
+Tiny-LLM,0,after-torch_packed,first,216.93059999961406,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,after-torch_packed,warmup,193.05359999998473,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,after-torch_packed,timed,61.26099999528378,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,after-torch_packed,timed,228.6454999994021,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,after-torch_packed,timed,98.6888000043109,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,after-torch_packed,timed,33.48919999552891,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,after-torch_packed,timed,49.69179999898188,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,after-torch_packed,timed,34.83820002293214,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,after-torch_packed,timed,35.49889998976141,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,after-torch_packed,timed,111.45490000490099,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,after-torch_packed,timed,68.27540000085719,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,after-torch_packed,timed,60.05590001586825,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,after-torch_packed,timed,85.29640000779182,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,after-torch_packed,timed,177.01539999688976,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,after-torch_packed,timed,261.50330001837574,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,after-torch_packed,timed,83.97300000069663,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,after-torch_packed,timed,196.02229999145493,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,after-torch_packed,one,44.29589997744188,[29892]
+Tiny-LLM,0,after-torch_packed,one,34.25719999358989,[29892]
+Tiny-LLM,0,after-torch_packed,one,29.90789999603294,[29892]
+Tiny-LLM,0,after-torch_packed,one,112.84049999085255,[29892]
+Tiny-LLM,0,after-torch_packed,one,75.29500001692213,[29892]
+Tiny-LLM,0,after-torch_packed,one,45.437099994160235,[29892]
+Tiny-LLM,0,after-torch_packed,one,53.64860000554472,[29892]
+Tiny-LLM,0,after-torch_packed,one,10.076700011268258,[29892]
+Tiny-LLM,0,after-torch_packed,one,11.279600003035739,[29892]
+Tiny-LLM,0,after-torch_packed,one,13.470100006088614,[29892]
+Tiny-LLM,0,after-torch_packed,one,12.526400008937344,[29892]
+Tiny-LLM,0,after-torch_packed,one,16.088000003946945,[29892]
+Tiny-LLM,0,after-torch_packed,one,14.262999990023673,[29892]
+Tiny-LLM,0,after-torch_packed,one,11.66899999952875,[29892]
+Tiny-LLM,0,after-torch_packed,one,34.10099999746308,[29892]
+Tiny-LLM,0,after-torch_cpu,first,234.89429999608546,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,after-torch_cpu,warmup,66.7189999949187,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,after-torch_cpu,timed,92.82449999591336,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,after-torch_cpu,timed,88.68730001267977,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,after-torch_cpu,timed,59.379100013757125,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,after-torch_cpu,timed,67.07960000494495,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,after-torch_cpu,timed,67.99909999244846,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,after-torch_cpu,timed,73.73090001055971,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,after-torch_cpu,timed,75.99729998037219,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,after-torch_cpu,timed,67.10119999479502,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,after-torch_cpu,timed,166.1770999780856,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,after-torch_cpu,timed,76.63659998797812,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,after-torch_cpu,timed,51.32269999012351,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,after-torch_cpu,timed,85.14479998848401,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,after-torch_cpu,timed,112.52419999800622,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,after-torch_cpu,timed,111.58769999747165,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,after-torch_cpu,timed,116.98440002510324,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,after-torch_cpu,one,12.395300000207499,[29892]
+Tiny-LLM,0,after-torch_cpu,one,15.331999980844557,[29892]
+Tiny-LLM,0,after-torch_cpu,one,15.802000008989125,[29892]
+Tiny-LLM,0,after-torch_cpu,one,12.541999982204288,[29892]
+Tiny-LLM,0,after-torch_cpu,one,13.500100001692772,[29892]
+Tiny-LLM,0,after-torch_cpu,one,16.935799998464063,[29892]
+Tiny-LLM,0,after-torch_cpu,one,16.34339999873191,[29892]
+Tiny-LLM,0,after-torch_cpu,one,13.601399987237528,[29892]
+Tiny-LLM,0,after-torch_cpu,one,11.848900001496077,[29892]
+Tiny-LLM,0,after-torch_cpu,one,13.70040001347661,[29892]
+Tiny-LLM,0,after-torch_cpu,one,15.039499994600192,[29892]
+Tiny-LLM,0,after-torch_cpu,one,13.257800019346178,[29892]
+Tiny-LLM,0,after-torch_cpu,one,22.778700018534437,[29892]
+Tiny-LLM,0,after-torch_cpu,one,19.080800004303455,[29892]
+Tiny-LLM,0,after-torch_cpu,one,16.385999973863363,[29892]
+Tiny-LLM,0,reference-manual,first,51.5601999941282,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,reference-manual,warmup,29.633199999807402,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,reference-manual,timed,31.686400005128235,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,reference-manual,timed,35.39120001369156,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,reference-manual,timed,30.24230001028627,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,reference-manual,timed,30.157700006384403,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,reference-manual,timed,30.408999999053776,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,reference-manual,timed,32.76869998080656,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,reference-manual,timed,30.804899986833334,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,reference-manual,timed,31.116900005145,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,reference-manual,timed,33.47059999941848,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,reference-manual,timed,30.40679998230189,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,reference-manual,timed,30.885799991665408,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,reference-manual,timed,32.3389999975916,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,reference-manual,timed,31.2899999844376,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,reference-manual,timed,30.452300008619204,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,reference-manual,timed,50.409299990860745,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,reference-manual,one,5.172900011530146,[29892]
+Tiny-LLM,0,reference-manual,one,5.069300008472055,[29892]
+Tiny-LLM,0,reference-manual,one,10.190300003159791,[29892]
+Tiny-LLM,0,reference-manual,one,5.524400010472164,[29892]
+Tiny-LLM,0,reference-manual,one,5.710199999157339,[29892]
+Tiny-LLM,0,reference-manual,one,4.713800008175895,[29892]
+Tiny-LLM,0,reference-manual,one,4.581700020935386,[29892]
+Tiny-LLM,0,reference-manual,one,4.1068999853450805,[29892]
+Tiny-LLM,0,reference-manual,one,5.628000013530254,[29892]
+Tiny-LLM,0,reference-manual,one,5.2355999941937625,[29892]
+Tiny-LLM,0,reference-manual,one,4.30699999560602,[29892]
+Tiny-LLM,0,reference-manual,one,4.626200010534376,[29892]
+Tiny-LLM,0,reference-manual,one,4.13960000150837,[29892]
+Tiny-LLM,0,reference-manual,one,4.682900005718693,[29892]
+Tiny-LLM,0,reference-manual,one,5.313600006047636,[29892]
+Tiny-LLM,0,before-torch_cpu,first,731.5378000203054,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,before-torch_cpu,warmup,43.524299981072545,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,before-torch_cpu,timed,46.206200000597164,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,before-torch_cpu,timed,34.376800002064556,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,before-torch_cpu,timed,35.13769997516647,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,before-torch_cpu,timed,69.62610001210123,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,before-torch_cpu,timed,149.87319998908788,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,before-torch_cpu,timed,329.763699992327,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,before-torch_cpu,timed,235.89440001524054,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,before-torch_cpu,timed,65.73390000266954,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,before-torch_cpu,timed,64.03869998757727,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,before-torch_cpu,timed,125.6643999950029,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,before-torch_cpu,timed,62.894800008507445,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,before-torch_cpu,timed,40.7095999980811,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,before-torch_cpu,timed,34.608100017067045,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,before-torch_cpu,timed,42.20490000443533,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,before-torch_cpu,timed,93.18500000517815,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,0,before-torch_cpu,one,192.748000001302,[29892]
+Tiny-LLM,0,before-torch_cpu,one,6.452200002968311,[29892]
+Tiny-LLM,0,before-torch_cpu,one,5.657100002281368,[29892]
+Tiny-LLM,0,before-torch_cpu,one,4.370199982076883,[29892]
+Tiny-LLM,0,before-torch_cpu,one,7.42880001780577,[29892]
+Tiny-LLM,0,before-torch_cpu,one,4.013199999462813,[29892]
+Tiny-LLM,0,before-torch_cpu,one,151.7394999973476,[29892]
+Tiny-LLM,0,before-torch_cpu,one,122.18750000465661,[29892]
+Tiny-LLM,0,before-torch_cpu,one,6.360800005495548,[29892]
+Tiny-LLM,0,before-torch_cpu,one,5.623300006845966,[29892]
+Tiny-LLM,0,before-torch_cpu,one,6.030699994880706,[29892]
+Tiny-LLM,0,before-torch_cpu,one,4.980400000931695,[29892]
+Tiny-LLM,0,before-torch_cpu,one,4.309400013880804,[29892]
+Tiny-LLM,0,before-torch_cpu,one,4.532699997071177,[29892]
+Tiny-LLM,0,before-torch_cpu,one,6.53100002091378,[29892]
+Tiny-LLM,1,before-torch_cpu,first,168.34039997775108,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,before-torch_cpu,warmup,40.670600021258,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,before-torch_cpu,timed,31.67369999573566,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,before-torch_cpu,timed,34.64860000531189,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,before-torch_cpu,timed,36.77979999338277,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,before-torch_cpu,timed,94.43929998087697,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,before-torch_cpu,timed,39.32369998074137,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,before-torch_cpu,timed,31.98780000093393,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,before-torch_cpu,timed,42.93060000054538,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,before-torch_cpu,timed,46.23639999772422,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,before-torch_cpu,timed,30.63349999138154,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,before-torch_cpu,timed,24.254899995867163,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,before-torch_cpu,timed,26.783900015288964,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,before-torch_cpu,timed,35.488299996359274,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,before-torch_cpu,timed,39.52890000073239,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,before-torch_cpu,timed,43.40640001464635,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,before-torch_cpu,timed,39.36070000054315,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,before-torch_cpu,one,7.530600007157773,[29892]
+Tiny-LLM,1,before-torch_cpu,one,7.152899983339012,[29892]
+Tiny-LLM,1,before-torch_cpu,one,6.299700005911291,[29892]
+Tiny-LLM,1,before-torch_cpu,one,5.3598000085912645,[29892]
+Tiny-LLM,1,before-torch_cpu,one,5.8357999951113015,[29892]
+Tiny-LLM,1,before-torch_cpu,one,4.284599999664351,[29892]
+Tiny-LLM,1,before-torch_cpu,one,4.4015999883413315,[29892]
+Tiny-LLM,1,before-torch_cpu,one,7.711999991443008,[29892]
+Tiny-LLM,1,before-torch_cpu,one,6.166799983475357,[29892]
+Tiny-LLM,1,before-torch_cpu,one,6.077099998947233,[29892]
+Tiny-LLM,1,before-torch_cpu,one,5.481000000145286,[29892]
+Tiny-LLM,1,before-torch_cpu,one,7.500699983211234,[29892]
+Tiny-LLM,1,before-torch_cpu,one,5.318499985150993,[29892]
+Tiny-LLM,1,before-torch_cpu,one,7.341599994106218,[29892]
+Tiny-LLM,1,before-torch_cpu,one,5.51749998703599,[29892]
+Tiny-LLM,1,reference-manual,first,290.81869998481125,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,reference-manual,warmup,694.5298999780789,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,reference-manual,timed,46.886299998732284,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,reference-manual,timed,42.153799993684515,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,reference-manual,timed,37.14509998098947,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,reference-manual,timed,153.49739999510348,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,reference-manual,timed,190.45609998283908,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,reference-manual,timed,330.2827999868896,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,reference-manual,timed,267.5855999987107,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,reference-manual,timed,145.12299999478273,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,reference-manual,timed,181.76580002182163,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,reference-manual,timed,294.3774000159465,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,reference-manual,timed,219.05060001881793,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,reference-manual,timed,203.86670000152662,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,reference-manual,timed,82.1544999780599,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,reference-manual,timed,207.0088000036776,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,reference-manual,timed,109.6850999747403,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,reference-manual,one,4.800900002010167,[29892]
+Tiny-LLM,1,reference-manual,one,8.653099997900426,[29892]
+Tiny-LLM,1,reference-manual,one,28.420799993909895,[29892]
+Tiny-LLM,1,reference-manual,one,16.97609998518601,[29892]
+Tiny-LLM,1,reference-manual,one,23.26280000852421,[29892]
+Tiny-LLM,1,reference-manual,one,7.580100005725399,[29892]
+Tiny-LLM,1,reference-manual,one,6.785999983549118,[29892]
+Tiny-LLM,1,reference-manual,one,10.485800012247637,[29892]
+Tiny-LLM,1,reference-manual,one,41.408500022953376,[29892]
+Tiny-LLM,1,reference-manual,one,14.474800002062693,[29892]
+Tiny-LLM,1,reference-manual,one,16.146799986017868,[29892]
+Tiny-LLM,1,reference-manual,one,50.684899993939325,[29892]
+Tiny-LLM,1,reference-manual,one,12.106699985451996,[29892]
+Tiny-LLM,1,reference-manual,one,9.874000010313466,[29892]
+Tiny-LLM,1,reference-manual,one,16.23079998535104,[29892]
+Tiny-LLM,1,after-torch_cpu,first,99.68670000671409,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,after-torch_cpu,warmup,36.46220001974143,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,after-torch_cpu,timed,33.25029998086393,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,after-torch_cpu,timed,102.56659999140538,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,after-torch_cpu,timed,210.14670000295155,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,after-torch_cpu,timed,64.98049999936484,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,after-torch_cpu,timed,48.51849999977276,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,after-torch_cpu,timed,39.17899998486973,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,after-torch_cpu,timed,31.300000002374873,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,after-torch_cpu,timed,27.871099999174476,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,after-torch_cpu,timed,29.903999995440245,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,after-torch_cpu,timed,32.15949999867007,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,after-torch_cpu,timed,35.434699995676056,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,after-torch_cpu,timed,33.1642999954056,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,after-torch_cpu,timed,38.11700001824647,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,after-torch_cpu,timed,71.49309999658726,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,after-torch_cpu,timed,132.00660000438802,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,after-torch_cpu,one,9.747999982209876,[29892]
+Tiny-LLM,1,after-torch_cpu,one,8.646500005852431,[29892]
+Tiny-LLM,1,after-torch_cpu,one,31.0143000097014,[29892]
+Tiny-LLM,1,after-torch_cpu,one,15.928000007988885,[29892]
+Tiny-LLM,1,after-torch_cpu,one,9.147200005827472,[29892]
+Tiny-LLM,1,after-torch_cpu,one,5.551400012336671,[29892]
+Tiny-LLM,1,after-torch_cpu,one,8.864100003847852,[29892]
+Tiny-LLM,1,after-torch_cpu,one,5.6508000125177205,[29892]
+Tiny-LLM,1,after-torch_cpu,one,5.939199996646494,[29892]
+Tiny-LLM,1,after-torch_cpu,one,5.117199994856492,[29892]
+Tiny-LLM,1,after-torch_cpu,one,3.627900005085394,[29892]
+Tiny-LLM,1,after-torch_cpu,one,5.539900012081489,[29892]
+Tiny-LLM,1,after-torch_cpu,one,4.597799998009577,[29892]
+Tiny-LLM,1,after-torch_cpu,one,4.691999987699091,[29892]
+Tiny-LLM,1,after-torch_cpu,one,5.343600001651794,[29892]
+Tiny-LLM,1,after-torch_packed,first,38.134200003696606,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,after-torch_packed,warmup,25.030700024217367,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,after-torch_packed,timed,23.114100011298433,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,after-torch_packed,timed,29.859800008125603,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,after-torch_packed,timed,100.06659998907708,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,after-torch_packed,timed,33.59679999994114,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,after-torch_packed,timed,25.856099993688986,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,after-torch_packed,timed,79.19550000224262,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,after-torch_packed,timed,25.995399977546185,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,after-torch_packed,timed,24.94850000948645,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,after-torch_packed,timed,20.99279998219572,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,after-torch_packed,timed,29.865499993320554,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,after-torch_packed,timed,26.370000006863847,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,after-torch_packed,timed,26.46020002430305,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,after-torch_packed,timed,23.251900012837723,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,after-torch_packed,timed,26.449200027855113,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,after-torch_packed,timed,22.196500009158626,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,after-torch_packed,one,2.5714999937918037,[29892]
+Tiny-LLM,1,after-torch_packed,one,8.282700000563636,[29892]
+Tiny-LLM,1,after-torch_packed,one,10.353999998187646,[29892]
+Tiny-LLM,1,after-torch_packed,one,4.581599991070107,[29892]
+Tiny-LLM,1,after-torch_packed,one,2.9104000132065266,[29892]
+Tiny-LLM,1,after-torch_packed,one,4.963500017765909,[29892]
+Tiny-LLM,1,after-torch_packed,one,2.5050999829545617,[29892]
+Tiny-LLM,1,after-torch_packed,one,7.2342000203207135,[29892]
+Tiny-LLM,1,after-torch_packed,one,7.503800006816164,[29892]
+Tiny-LLM,1,after-torch_packed,one,7.651699997950345,[29892]
+Tiny-LLM,1,after-torch_packed,one,3.8059999933466315,[29892]
+Tiny-LLM,1,after-torch_packed,one,12.61730000260286,[29892]
+Tiny-LLM,1,after-torch_packed,one,3.8166000158526003,[29892]
+Tiny-LLM,1,after-torch_packed,one,6.081400002585724,[29892]
+Tiny-LLM,1,after-torch_packed,one,5.430000019259751,[29892]
+Tiny-LLM,1,before-torch_packed,first,91.37990002636798,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,before-torch_packed,warmup,27.962899999693036,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,before-torch_packed,timed,34.081899997545406,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,before-torch_packed,timed,29.46469999733381,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,before-torch_packed,timed,29.093300021486357,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,before-torch_packed,timed,32.880399987334386,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,before-torch_packed,timed,32.86439998191781,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,before-torch_packed,timed,26.922999997623265,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,before-torch_packed,timed,28.108200000133365,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,before-torch_packed,timed,29.09450000151992,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,before-torch_packed,timed,45.75039999326691,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,before-torch_packed,timed,28.1505000020843,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,before-torch_packed,timed,31.230299995513633,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,before-torch_packed,timed,26.13699997891672,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,before-torch_packed,timed,59.78889999096282,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,before-torch_packed,timed,24.973099993076175,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,before-torch_packed,timed,26.18160002748482,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,before-torch_packed,one,7.534900010796264,[29892]
+Tiny-LLM,1,before-torch_packed,one,6.4359999960288405,[29892]
+Tiny-LLM,1,before-torch_packed,one,6.585600000107661,[29892]
+Tiny-LLM,1,before-torch_packed,one,3.8407999963965267,[29892]
+Tiny-LLM,1,before-torch_packed,one,5.125800002133474,[29892]
+Tiny-LLM,1,before-torch_packed,one,4.11890001851134,[29892]
+Tiny-LLM,1,before-torch_packed,one,6.952299998374656,[29892]
+Tiny-LLM,1,before-torch_packed,one,5.521099985344335,[29892]
+Tiny-LLM,1,before-torch_packed,one,8.032000012462959,[29892]
+Tiny-LLM,1,before-torch_packed,one,4.806700017070398,[29892]
+Tiny-LLM,1,before-torch_packed,one,6.0255000134930015,[29892]
+Tiny-LLM,1,before-torch_packed,one,7.432100013829768,[29892]
+Tiny-LLM,1,before-torch_packed,one,6.298599997535348,[29892]
+Tiny-LLM,1,before-torch_packed,one,3.4112999856006354,[29892]
+Tiny-LLM,1,before-torch_packed,one,6.646199995884672,[29892]
+Tiny-LLM,1,control-llama_cpp,first,137.86330001312308,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,control-llama_cpp,warmup,34.024299995508045,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,control-llama_cpp,timed,70.21169998915866,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,control-llama_cpp,timed,58.12090000836179,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,control-llama_cpp,timed,93.60180000658147,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,control-llama_cpp,timed,40.21629999624565,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,control-llama_cpp,timed,35.66659998614341,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,control-llama_cpp,timed,72.78270000824705,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,control-llama_cpp,timed,29.375500016612932,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,control-llama_cpp,timed,45.742099988274276,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,control-llama_cpp,timed,39.22069998225197,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,control-llama_cpp,timed,69.07460000365973,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,control-llama_cpp,timed,54.249799984972924,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,control-llama_cpp,timed,38.43720001168549,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,control-llama_cpp,timed,48.88250000658445,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,control-llama_cpp,timed,90.39660001872107,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,control-llama_cpp,timed,42.38709999481216,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,control-llama_cpp,one,5.6656000087969005,[29892]
+Tiny-LLM,1,control-llama_cpp,one,6.067899987101555,[29892]
+Tiny-LLM,1,control-llama_cpp,one,5.889100022614002,[29892]
+Tiny-LLM,1,control-llama_cpp,one,8.686000015586615,[29892]
+Tiny-LLM,1,control-llama_cpp,one,6.92059998982586,[29892]
+Tiny-LLM,1,control-llama_cpp,one,23.278100008610636,[29892]
+Tiny-LLM,1,control-llama_cpp,one,12.767900014296174,[29892]
+Tiny-LLM,1,control-llama_cpp,one,8.491499989759177,[29892]
+Tiny-LLM,1,control-llama_cpp,one,4.274600010830909,[29892]
+Tiny-LLM,1,control-llama_cpp,one,41.84970000642352,[29892]
+Tiny-LLM,1,control-llama_cpp,one,6.69690000358969,[29892]
+Tiny-LLM,1,control-llama_cpp,one,3.1534000008832663,[29892]
+Tiny-LLM,1,control-llama_cpp,one,5.639300012262538,[29892]
+Tiny-LLM,1,control-llama_cpp,one,4.696399992099032,[29892]
+Tiny-LLM,1,control-llama_cpp,one,3.770799987250939,[29892]
+Tiny-LLM,1,after-native_packed,first,95.84300001733936,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,after-native_packed,warmup,44.12860001320951,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,after-native_packed,timed,48.729400004958734,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,after-native_packed,timed,31.166000000666827,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,after-native_packed,timed,119.07509999582544,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,after-native_packed,timed,33.3595999982208,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,after-native_packed,timed,23.030599986668676,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,after-native_packed,timed,22.203700005775318,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,after-native_packed,timed,18.322400021133944,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,after-native_packed,timed,20.92460001586005,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,after-native_packed,timed,23.623700020834804,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,after-native_packed,timed,25.384900014614686,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,after-native_packed,timed,20.589200023096055,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,after-native_packed,timed,21.81090001249686,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,after-native_packed,timed,16.307599988067523,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,after-native_packed,timed,13.717699999688193,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,after-native_packed,timed,14.803800004301593,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,after-native_packed,one,112.43850001483224,[29892]
+Tiny-LLM,1,after-native_packed,one,52.667500014649704,[29892]
+Tiny-LLM,1,after-native_packed,one,3.653400024631992,[29892]
+Tiny-LLM,1,after-native_packed,one,2.9747999797109514,[29892]
+Tiny-LLM,1,after-native_packed,one,2.869699994334951,[29892]
+Tiny-LLM,1,after-native_packed,one,3.1891000107862055,[29892]
+Tiny-LLM,1,after-native_packed,one,3.246800013585016,[29892]
+Tiny-LLM,1,after-native_packed,one,4.508899990469217,[29892]
+Tiny-LLM,1,after-native_packed,one,3.5066999844275415,[29892]
+Tiny-LLM,1,after-native_packed,one,3.9032999775372446,[29892]
+Tiny-LLM,1,after-native_packed,one,4.267800017260015,[29892]
+Tiny-LLM,1,after-native_packed,one,4.6734000206924975,[29892]
+Tiny-LLM,1,after-native_packed,one,4.755100002512336,[29892]
+Tiny-LLM,1,after-native_packed,one,4.47010001516901,[29892]
+Tiny-LLM,1,after-native_packed,one,4.618799983290955,[29892]
+Tiny-LLM,1,before-native_packed,first,17.892400006530806,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,before-native_packed,warmup,20.29960000072606,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,before-native_packed,timed,26.740800007246435,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,before-native_packed,timed,21.925100008957088,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,before-native_packed,timed,15.85170000907965,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,before-native_packed,timed,17.138199997134507,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,before-native_packed,timed,17.624600004637614,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,before-native_packed,timed,14.833199995337054,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,before-native_packed,timed,20.992300007492304,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,before-native_packed,timed,23.13539999886416,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,before-native_packed,timed,21.015500009525567,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,before-native_packed,timed,18.984900001669303,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,before-native_packed,timed,17.539699998451397,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,before-native_packed,timed,21.146499988390133,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,before-native_packed,timed,16.652699996484444,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,before-native_packed,timed,21.328900009393692,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,before-native_packed,timed,24.4805000256747,"[29892, 322, 278, 6575, 4366, 29889, 13, 1576]"
+Tiny-LLM,1,before-native_packed,one,2.956300013465807,[29892]
+Tiny-LLM,1,before-native_packed,one,4.716399998869747,[29892]
+Tiny-LLM,1,before-native_packed,one,3.3488999761175364,[29892]
+Tiny-LLM,1,before-native_packed,one,3.295299975434318,[29892]
+Tiny-LLM,1,before-native_packed,one,3.843399987090379,[29892]
+Tiny-LLM,1,before-native_packed,one,3.564399987226352,[29892]
+Tiny-LLM,1,before-native_packed,one,4.246099997544661,[29892]
+Tiny-LLM,1,before-native_packed,one,4.3166000104974955,[29892]
+Tiny-LLM,1,before-native_packed,one,3.488099988317117,[29892]
+Tiny-LLM,1,before-native_packed,one,3.0379000236280262,[29892]
+Tiny-LLM,1,before-native_packed,one,3.7521999911405146,[29892]
+Tiny-LLM,1,before-native_packed,one,2.729900006670505,[29892]
+Tiny-LLM,1,before-native_packed,one,3.116600011708215,[29892]
+Tiny-LLM,1,before-native_packed,one,4.1914999892469496,[29892]
+Tiny-LLM,1,before-native_packed,one,3.089600009843707,[29892]
+Pythia-70M,0,before-native_packed,first,209.49940002174117,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,before-native_packed,warmup,255.67620000219904,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,before-native_packed,timed,288.309700001264,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,before-native_packed,timed,296.22489999746904,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,before-native_packed,timed,245.62750000040978,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,before-native_packed,timed,191.8870999943465,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,before-native_packed,timed,179.81529998360202,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,before-native_packed,timed,187.21669999649748,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,before-native_packed,timed,274.75170002435334,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,before-native_packed,timed,350.27199998148717,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,before-native_packed,timed,208.04759999737144,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,before-native_packed,timed,216.4182999986224,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,before-native_packed,timed,205.06800001021475,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,before-native_packed,timed,184.94450001162477,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,before-native_packed,timed,176.519400003599,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,before-native_packed,timed,168.7581999867689,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,before-native_packed,timed,162.55969999474473,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,before-native_packed,one,76.34230001713149,[253]
+Pythia-70M,0,before-native_packed,one,48.87939998297952,[253]
+Pythia-70M,0,before-native_packed,one,47.59800000465475,[253]
+Pythia-70M,0,before-native_packed,one,49.72570002428256,[253]
+Pythia-70M,0,before-native_packed,one,53.15429999609478,[253]
+Pythia-70M,0,before-native_packed,one,51.78749997867271,[253]
+Pythia-70M,0,before-native_packed,one,49.381299992091954,[253]
+Pythia-70M,0,before-native_packed,one,53.52009998750873,[253]
+Pythia-70M,0,before-native_packed,one,57.17410001670942,[253]
+Pythia-70M,0,before-native_packed,one,70.34350000321865,[253]
+Pythia-70M,0,before-native_packed,one,66.61030001123436,[253]
+Pythia-70M,0,before-native_packed,one,89.58899998106062,[253]
+Pythia-70M,0,before-native_packed,one,51.267199974972755,[253]
+Pythia-70M,0,before-native_packed,one,51.59960000310093,[253]
+Pythia-70M,0,before-native_packed,one,50.090899982023984,[253]
+Pythia-70M,0,after-native_packed,first,286.0121999983676,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,after-native_packed,warmup,270.70339999045245,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,after-native_packed,timed,313.162900012685,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,after-native_packed,timed,311.2544000032358,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,after-native_packed,timed,220.3243000258226,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,after-native_packed,timed,190.54910002159886,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,after-native_packed,timed,192.6771999860648,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,after-native_packed,timed,221.26590000698343,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,after-native_packed,timed,209.56099999602884,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,after-native_packed,timed,200.43329999316484,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,after-native_packed,timed,210.2100999909453,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,after-native_packed,timed,228.59399998560548,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,after-native_packed,timed,235.1399000035599,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,after-native_packed,timed,196.609599981457,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,after-native_packed,timed,206.20300000882708,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,after-native_packed,timed,219.9014000070747,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,after-native_packed,timed,203.34310000180267,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,after-native_packed,one,66.85360000119545,[253]
+Pythia-70M,0,after-native_packed,one,68.47800000105053,[253]
+Pythia-70M,0,after-native_packed,one,57.584800000768155,[253]
+Pythia-70M,0,after-native_packed,one,64.77180001093075,[253]
+Pythia-70M,0,after-native_packed,one,46.98949999874458,[253]
+Pythia-70M,0,after-native_packed,one,47.63400001684204,[253]
+Pythia-70M,0,after-native_packed,one,50.75130000477657,[253]
+Pythia-70M,0,after-native_packed,one,48.2901000068523,[253]
+Pythia-70M,0,after-native_packed,one,55.978799995500594,[253]
+Pythia-70M,0,after-native_packed,one,64.85699999029748,[253]
+Pythia-70M,0,after-native_packed,one,62.02330000814982,[253]
+Pythia-70M,0,after-native_packed,one,62.88319997838698,[253]
+Pythia-70M,0,after-native_packed,one,66.93800000357442,[253]
+Pythia-70M,0,after-native_packed,one,78.02369998535141,[253]
+Pythia-70M,0,after-native_packed,one,58.66899999091402,[253]
+Pythia-70M,0,control-llama_cpp,first,203.2908999826759,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,control-llama_cpp,warmup,124.06750000081956,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,control-llama_cpp,timed,128.33629999659024,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,control-llama_cpp,timed,132.76049998239614,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,control-llama_cpp,timed,145.44530000421219,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,control-llama_cpp,timed,173.07160000200383,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,control-llama_cpp,timed,203.84470000863075,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,control-llama_cpp,timed,150.36279999185354,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,control-llama_cpp,timed,145.3482999932021,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,control-llama_cpp,timed,141.28129999153316,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,control-llama_cpp,timed,150.04619999672286,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,control-llama_cpp,timed,173.32890001125634,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,control-llama_cpp,timed,167.5734000164084,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,control-llama_cpp,timed,141.4830000139773,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,control-llama_cpp,timed,136.58680001390167,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,control-llama_cpp,timed,137.54739999421872,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,control-llama_cpp,timed,144.1941999946721,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,control-llama_cpp,one,24.047600018093362,[253]
+Pythia-70M,0,control-llama_cpp,one,22.475500009022653,[253]
+Pythia-70M,0,control-llama_cpp,one,22.64049998484552,[253]
+Pythia-70M,0,control-llama_cpp,one,24.925499979872257,[253]
+Pythia-70M,0,control-llama_cpp,one,22.431899997172877,[253]
+Pythia-70M,0,control-llama_cpp,one,21.734099980676547,[253]
+Pythia-70M,0,control-llama_cpp,one,26.20089999982156,[253]
+Pythia-70M,0,control-llama_cpp,one,26.828000001842156,[253]
+Pythia-70M,0,control-llama_cpp,one,26.747800002340227,[253]
+Pythia-70M,0,control-llama_cpp,one,24.210500007029623,[253]
+Pythia-70M,0,control-llama_cpp,one,24.213600001530722,[253]
+Pythia-70M,0,control-llama_cpp,one,22.599699994316325,[253]
+Pythia-70M,0,control-llama_cpp,one,24.886800005333498,[253]
+Pythia-70M,0,control-llama_cpp,one,22.6492999936454,[253]
+Pythia-70M,0,control-llama_cpp,one,24.417799984803423,[253]
+Pythia-70M,0,before-torch_packed,first,262.6120999921113,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,before-torch_packed,warmup,151.5128999890294,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,before-torch_packed,timed,150.7757999934256,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,before-torch_packed,timed,134.40879998961464,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,before-torch_packed,timed,120.89679998462088,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,before-torch_packed,timed,111.62129999138415,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,before-torch_packed,timed,120.03930000355467,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,before-torch_packed,timed,111.58700002124533,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,before-torch_packed,timed,115.0484999816399,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,before-torch_packed,timed,108.14969998318702,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,before-torch_packed,timed,117.2124000149779,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,before-torch_packed,timed,107.92639999999665,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,before-torch_packed,timed,102.15120000066236,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,before-torch_packed,timed,102.83489999710582,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,before-torch_packed,timed,105.99320000619628,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,before-torch_packed,timed,104.75609998684376,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,before-torch_packed,timed,106.41860001487657,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,before-torch_packed,one,20.47750001656823,[253]
+Pythia-70M,0,before-torch_packed,one,19.161100004566833,[253]
+Pythia-70M,0,before-torch_packed,one,20.156499987933785,[253]
+Pythia-70M,0,before-torch_packed,one,20.550499990349635,[253]
+Pythia-70M,0,before-torch_packed,one,18.42959999339655,[253]
+Pythia-70M,0,before-torch_packed,one,20.15269998810254,[253]
+Pythia-70M,0,before-torch_packed,one,18.853799992939457,[253]
+Pythia-70M,0,before-torch_packed,one,18.61510000890121,[253]
+Pythia-70M,0,before-torch_packed,one,22.52190001308918,[253]
+Pythia-70M,0,before-torch_packed,one,18.397999985609204,[253]
+Pythia-70M,0,before-torch_packed,one,19.302700005937368,[253]
+Pythia-70M,0,before-torch_packed,one,20.40899998974055,[253]
+Pythia-70M,0,before-torch_packed,one,18.561000004410744,[253]
+Pythia-70M,0,before-torch_packed,one,23.098700010450557,[253]
+Pythia-70M,0,before-torch_packed,one,18.45220001996495,[253]
+Pythia-70M,0,after-torch_packed,first,178.28449999797158,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,after-torch_packed,warmup,122.5245000096038,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,after-torch_packed,timed,119.91819998365827,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,after-torch_packed,timed,97.46170000289567,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,after-torch_packed,timed,96.95330000249669,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,after-torch_packed,timed,92.8037999838125,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,after-torch_packed,timed,87.90990000125021,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,after-torch_packed,timed,94.35040000244044,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,after-torch_packed,timed,89.81639999547042,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,after-torch_packed,timed,86.37220002128743,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,after-torch_packed,timed,111.1838000069838,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,after-torch_packed,timed,93.11129999696277,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,after-torch_packed,timed,87.37890000338666,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,after-torch_packed,timed,88.77360000042245,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,after-torch_packed,timed,90.07259999634698,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,after-torch_packed,timed,94.16789998067543,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,after-torch_packed,timed,99.70729998894967,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,after-torch_packed,one,20.92469998751767,[253]
+Pythia-70M,0,after-torch_packed,one,20.448800001759082,[253]
+Pythia-70M,0,after-torch_packed,one,22.30979999876581,[253]
+Pythia-70M,0,after-torch_packed,one,21.425200015073642,[253]
+Pythia-70M,0,after-torch_packed,one,19.748599996091798,[253]
+Pythia-70M,0,after-torch_packed,one,19.949299981817603,[253]
+Pythia-70M,0,after-torch_packed,one,22.611199994571507,[253]
+Pythia-70M,0,after-torch_packed,one,20.754900004249066,[253]
+Pythia-70M,0,after-torch_packed,one,19.993099995190278,[253]
+Pythia-70M,0,after-torch_packed,one,20.264999999199063,[253]
+Pythia-70M,0,after-torch_packed,one,20.079400012036785,[253]
+Pythia-70M,0,after-torch_packed,one,19.44610002101399,[253]
+Pythia-70M,0,after-torch_packed,one,20.419000007677823,[253]
+Pythia-70M,0,after-torch_packed,one,19.085300009464845,[253]
+Pythia-70M,0,after-torch_packed,one,19.547300005797297,[253]
+Pythia-70M,0,after-torch_cpu,first,172.66579999704845,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,after-torch_cpu,warmup,119.57619999884628,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,after-torch_cpu,timed,691.0537999938242,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,after-torch_cpu,timed,160.97719999379478,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,after-torch_cpu,timed,156.31459999713115,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,after-torch_cpu,timed,261.97220000904053,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,after-torch_cpu,timed,154.03999999398366,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,after-torch_cpu,timed,153.20329999667592,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,after-torch_cpu,timed,151.01030000369065,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,after-torch_cpu,timed,149.76349999778904,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,after-torch_cpu,timed,195.03649999387562,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,after-torch_cpu,timed,153.35809998214245,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,after-torch_cpu,timed,172.64860001159832,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,after-torch_cpu,timed,196.41090001096018,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,after-torch_cpu,timed,181.95890000788495,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,after-torch_cpu,timed,165.57439998723567,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,after-torch_cpu,timed,323.30809999257326,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,after-torch_cpu,one,28.041499987011775,[253]
+Pythia-70M,0,after-torch_cpu,one,30.75239999452606,[253]
+Pythia-70M,0,after-torch_cpu,one,31.827099999645725,[253]
+Pythia-70M,0,after-torch_cpu,one,31.00710001308471,[253]
+Pythia-70M,0,after-torch_cpu,one,31.32999999797903,[253]
+Pythia-70M,0,after-torch_cpu,one,32.30900000198744,[253]
+Pythia-70M,0,after-torch_cpu,one,27.435700001660734,[253]
+Pythia-70M,0,after-torch_cpu,one,29.62190000107512,[253]
+Pythia-70M,0,after-torch_cpu,one,33.71230000630021,[253]
+Pythia-70M,0,after-torch_cpu,one,31.310099991969764,[253]
+Pythia-70M,0,after-torch_cpu,one,31.459499994525686,[253]
+Pythia-70M,0,after-torch_cpu,one,31.30329999839887,[253]
+Pythia-70M,0,after-torch_cpu,one,32.152799976756796,[253]
+Pythia-70M,0,after-torch_cpu,one,31.75829999963753,[253]
+Pythia-70M,0,after-torch_cpu,one,30.138000001898035,[253]
+Pythia-70M,0,reference-manual,first,1024.1986000037286,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,reference-manual,warmup,204.59690000279807,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,reference-manual,timed,210.508199990727,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,reference-manual,timed,215.37960000569,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,reference-manual,timed,186.4287000207696,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,reference-manual,timed,183.73379998956807,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,reference-manual,timed,180.04149998887442,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,reference-manual,timed,160.36449998500757,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,reference-manual,timed,172.58500002208166,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,reference-manual,timed,161.9451000005938,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,reference-manual,timed,171.7748999944888,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,reference-manual,timed,160.36670000175945,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,reference-manual,timed,163.62219999427907,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,reference-manual,timed,175.8440999838058,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,reference-manual,timed,203.43389999470674,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,reference-manual,timed,170.9197000018321,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,reference-manual,timed,162.78879999299534,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,reference-manual,one,31.502500001806766,[253]
+Pythia-70M,0,reference-manual,one,27.616299979854375,[253]
+Pythia-70M,0,reference-manual,one,27.905199996894225,[253]
+Pythia-70M,0,reference-manual,one,29.117400001268834,[253]
+Pythia-70M,0,reference-manual,one,29.620999994222075,[253]
+Pythia-70M,0,reference-manual,one,26.47020001313649,[253]
+Pythia-70M,0,reference-manual,one,26.358899980550632,[253]
+Pythia-70M,0,reference-manual,one,32.806300005177036,[253]
+Pythia-70M,0,reference-manual,one,29.200100019806996,[253]
+Pythia-70M,0,reference-manual,one,31.783799990080297,[253]
+Pythia-70M,0,reference-manual,one,32.78770000906661,[253]
+Pythia-70M,0,reference-manual,one,43.73099998338148,[253]
+Pythia-70M,0,reference-manual,one,28.75810000114143,[253]
+Pythia-70M,0,reference-manual,one,26.99199999915436,[253]
+Pythia-70M,0,reference-manual,one,30.02449998166412,[253]
+Pythia-70M,0,before-torch_cpu,first,152.75900001870468,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,before-torch_cpu,warmup,199.10910000908189,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,before-torch_cpu,timed,120.30559999402612,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,before-torch_cpu,timed,118.3642000250984,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,before-torch_cpu,timed,124.42629999713972,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,before-torch_cpu,timed,121.39330001082271,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,before-torch_cpu,timed,128.96220001857728,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,before-torch_cpu,timed,125.85529999341816,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,before-torch_cpu,timed,166.5954999916721,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,before-torch_cpu,timed,134.94079999509268,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,before-torch_cpu,timed,120.03330001607537,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,before-torch_cpu,timed,128.60930000897497,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,before-torch_cpu,timed,186.5931000211276,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,before-torch_cpu,timed,146.56240001204424,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,before-torch_cpu,timed,130.82719998783432,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,before-torch_cpu,timed,167.24210002576,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,before-torch_cpu,timed,139.87980000092648,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,0,before-torch_cpu,one,24.78900001733564,[253]
+Pythia-70M,0,before-torch_cpu,one,26.256000011926517,[253]
+Pythia-70M,0,before-torch_cpu,one,20.652500010328367,[253]
+Pythia-70M,0,before-torch_cpu,one,21.4327999856323,[253]
+Pythia-70M,0,before-torch_cpu,one,21.39440001337789,[253]
+Pythia-70M,0,before-torch_cpu,one,22.019299998646602,[253]
+Pythia-70M,0,before-torch_cpu,one,25.693499977933243,[253]
+Pythia-70M,0,before-torch_cpu,one,21.341700019547716,[253]
+Pythia-70M,0,before-torch_cpu,one,20.903500000713393,[253]
+Pythia-70M,0,before-torch_cpu,one,21.44199999747798,[253]
+Pythia-70M,0,before-torch_cpu,one,26.334700000006706,[253]
+Pythia-70M,0,before-torch_cpu,one,22.72459998494014,[253]
+Pythia-70M,0,before-torch_cpu,one,22.826500004157424,[253]
+Pythia-70M,0,before-torch_cpu,one,22.15430000796914,[253]
+Pythia-70M,0,before-torch_cpu,one,23.99319998221472,[253]
+Pythia-70M,1,before-torch_cpu,first,373.188300000038,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,before-torch_cpu,warmup,156.02700001909398,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,before-torch_cpu,timed,143.09730002423748,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,before-torch_cpu,timed,153.04679999826476,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,before-torch_cpu,timed,139.60920000681654,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,before-torch_cpu,timed,213.97820001584478,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,before-torch_cpu,timed,141.75700000487268,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,before-torch_cpu,timed,157.66079997410998,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,before-torch_cpu,timed,149.41319997888058,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,before-torch_cpu,timed,135.4787000163924,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,before-torch_cpu,timed,137.67210001242347,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,before-torch_cpu,timed,139.9354999884963,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,before-torch_cpu,timed,201.38349998160265,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,before-torch_cpu,timed,143.44790001632646,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,before-torch_cpu,timed,150.12600002228282,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,before-torch_cpu,timed,134.44840000011027,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,before-torch_cpu,timed,141.98339998256415,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,before-torch_cpu,one,28.844600019510835,[253]
+Pythia-70M,1,before-torch_cpu,one,22.564000013517216,[253]
+Pythia-70M,1,before-torch_cpu,one,23.151200002757832,[253]
+Pythia-70M,1,before-torch_cpu,one,23.174400004791096,[253]
+Pythia-70M,1,before-torch_cpu,one,25.64340000390075,[253]
+Pythia-70M,1,before-torch_cpu,one,28.107099991757423,[253]
+Pythia-70M,1,before-torch_cpu,one,23.248900019098073,[253]
+Pythia-70M,1,before-torch_cpu,one,24.063199991360307,[253]
+Pythia-70M,1,before-torch_cpu,one,25.375800003530458,[253]
+Pythia-70M,1,before-torch_cpu,one,75.62019999022596,[253]
+Pythia-70M,1,before-torch_cpu,one,28.27629999956116,[253]
+Pythia-70M,1,before-torch_cpu,one,22.946599987335503,[253]
+Pythia-70M,1,before-torch_cpu,one,23.88049999717623,[253]
+Pythia-70M,1,before-torch_cpu,one,26.2393000011798,[253]
+Pythia-70M,1,before-torch_cpu,one,24.6910999994725,[253]
+Pythia-70M,1,reference-manual,first,241.1347000161186,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,reference-manual,warmup,688.1132999842521,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,reference-manual,timed,180.70269998861477,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,reference-manual,timed,185.73040000046603,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,reference-manual,timed,324.74439998622984,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,reference-manual,timed,187.4497000244446,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,reference-manual,timed,196.02949998807162,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,reference-manual,timed,193.91259999247268,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,reference-manual,timed,263.5323000140488,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,reference-manual,timed,187.31440001283772,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,reference-manual,timed,193.04700000793673,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,reference-manual,timed,181.78879999322817,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,reference-manual,timed,168.99440000997856,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,reference-manual,timed,206.18689997354522,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,reference-manual,timed,198.66049999836832,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,reference-manual,timed,155.63250001287088,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,reference-manual,timed,146.56140000442974,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,reference-manual,one,25.40050001698546,[253]
+Pythia-70M,1,reference-manual,one,28.023599996231496,[253]
+Pythia-70M,1,reference-manual,one,25.681500002974644,[253]
+Pythia-70M,1,reference-manual,one,24.076400004560128,[253]
+Pythia-70M,1,reference-manual,one,26.279699988663197,[253]
+Pythia-70M,1,reference-manual,one,26.89830001327209,[253]
+Pythia-70M,1,reference-manual,one,24.89979998790659,[253]
+Pythia-70M,1,reference-manual,one,25.04780000890605,[253]
+Pythia-70M,1,reference-manual,one,24.00649999617599,[253]
+Pythia-70M,1,reference-manual,one,26.285600004484877,[253]
+Pythia-70M,1,reference-manual,one,24.598799995146692,[253]
+Pythia-70M,1,reference-manual,one,24.86289999797009,[253]
+Pythia-70M,1,reference-manual,one,24.88659997470677,[253]
+Pythia-70M,1,reference-manual,one,26.79360000183806,[253]
+Pythia-70M,1,reference-manual,one,25.251999992178753,[253]
+Pythia-70M,1,after-torch_cpu,first,222.09999998449348,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,after-torch_cpu,warmup,152.47629999066703,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,after-torch_cpu,timed,138.9674000092782,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,after-torch_cpu,timed,179.99580001924187,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,after-torch_cpu,timed,156.24680000473745,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,after-torch_cpu,timed,137.66979999491014,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,after-torch_cpu,timed,150.6140999845229,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,after-torch_cpu,timed,148.79250002559274,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,after-torch_cpu,timed,141.38369998545386,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,after-torch_cpu,timed,171.80489999009296,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,after-torch_cpu,timed,142.9327999940142,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,after-torch_cpu,timed,162.91980000096373,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,after-torch_cpu,timed,147.13870000559837,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,after-torch_cpu,timed,138.97970001562499,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,after-torch_cpu,timed,148.41659998637624,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,after-torch_cpu,timed,143.22890000767075,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,after-torch_cpu,timed,168.8383000146132,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,after-torch_cpu,one,23.29520002240315,[253]
+Pythia-70M,1,after-torch_cpu,one,23.669400019571185,[253]
+Pythia-70M,1,after-torch_cpu,one,23.198400012915954,[253]
+Pythia-70M,1,after-torch_cpu,one,27.12839999003336,[253]
+Pythia-70M,1,after-torch_cpu,one,22.663700015982613,[253]
+Pythia-70M,1,after-torch_cpu,one,23.503300006268546,[253]
+Pythia-70M,1,after-torch_cpu,one,22.78570001362823,[253]
+Pythia-70M,1,after-torch_cpu,one,26.10859999549575,[253]
+Pythia-70M,1,after-torch_cpu,one,24.613000015961006,[253]
+Pythia-70M,1,after-torch_cpu,one,25.056300015421584,[253]
+Pythia-70M,1,after-torch_cpu,one,24.041299999225885,[253]
+Pythia-70M,1,after-torch_cpu,one,26.732900005299598,[253]
+Pythia-70M,1,after-torch_cpu,one,23.504599987063557,[253]
+Pythia-70M,1,after-torch_cpu,one,24.262300023110583,[253]
+Pythia-70M,1,after-torch_cpu,one,23.263600014615804,[253]
+Pythia-70M,1,after-torch_packed,first,150.9465000126511,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,after-torch_packed,warmup,170.99290000624023,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,after-torch_packed,timed,144.9787000019569,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,after-torch_packed,timed,120.93399997684173,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,after-torch_packed,timed,102.80500000226311,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,after-torch_packed,timed,109.72050001146272,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,after-torch_packed,timed,98.28679999918677,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,after-torch_packed,timed,99.45380000863224,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,after-torch_packed,timed,97.0501999836415,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,after-torch_packed,timed,105.35579998395406,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,after-torch_packed,timed,112.27080001845025,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,after-torch_packed,timed,98.98680000333115,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,after-torch_packed,timed,99.2250999843236,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,after-torch_packed,timed,96.40479998779483,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,after-torch_packed,timed,97.75889999582432,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,after-torch_packed,timed,98.6892000073567,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,after-torch_packed,timed,93.17469998495653,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,after-torch_packed,one,19.793899991782382,[253]
+Pythia-70M,1,after-torch_packed,one,19.75279999896884,[253]
+Pythia-70M,1,after-torch_packed,one,21.147599996766075,[253]
+Pythia-70M,1,after-torch_packed,one,22.24180000484921,[253]
+Pythia-70M,1,after-torch_packed,one,21.88789998763241,[253]
+Pythia-70M,1,after-torch_packed,one,20.230399997672066,[253]
+Pythia-70M,1,after-torch_packed,one,21.395300020230934,[253]
+Pythia-70M,1,after-torch_packed,one,20.00780001981184,[253]
+Pythia-70M,1,after-torch_packed,one,21.78120001917705,[253]
+Pythia-70M,1,after-torch_packed,one,20.45640000142157,[253]
+Pythia-70M,1,after-torch_packed,one,20.692499994765967,[253]
+Pythia-70M,1,after-torch_packed,one,20.636500004911795,[253]
+Pythia-70M,1,after-torch_packed,one,20.45650000218302,[253]
+Pythia-70M,1,after-torch_packed,one,23.940500017488375,[253]
+Pythia-70M,1,after-torch_packed,one,20.052600011695176,[253]
+Pythia-70M,1,before-torch_packed,first,171.58500000368804,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,before-torch_packed,warmup,149.9504999956116,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,before-torch_packed,timed,136.3052999950014,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,before-torch_packed,timed,130.71709999348968,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,before-torch_packed,timed,129.53320000087842,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,before-torch_packed,timed,128.7884000048507,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,before-torch_packed,timed,139.87290000659414,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,before-torch_packed,timed,176.99990002438426,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,before-torch_packed,timed,140.57849999517202,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,before-torch_packed,timed,122.44370000553317,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,before-torch_packed,timed,117.04799998551607,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,before-torch_packed,timed,117.83050000667572,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,before-torch_packed,timed,121.58580002142116,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,before-torch_packed,timed,128.04849998792633,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,before-torch_packed,timed,129.99919999856502,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,before-torch_packed,timed,149.30680001270957,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,before-torch_packed,timed,128.70860000839457,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,before-torch_packed,one,23.215599998366088,[253]
+Pythia-70M,1,before-torch_packed,one,25.213499990059063,[253]
+Pythia-70M,1,before-torch_packed,one,28.1564999895636,[253]
+Pythia-70M,1,before-torch_packed,one,40.91290000360459,[253]
+Pythia-70M,1,before-torch_packed,one,46.03749999660067,[253]
+Pythia-70M,1,before-torch_packed,one,28.413099993485957,[253]
+Pythia-70M,1,before-torch_packed,one,25.284800009103492,[253]
+Pythia-70M,1,before-torch_packed,one,23.848300013924018,[253]
+Pythia-70M,1,before-torch_packed,one,23.398599994834512,[253]
+Pythia-70M,1,before-torch_packed,one,23.89219999895431,[253]
+Pythia-70M,1,before-torch_packed,one,25.070700008654967,[253]
+Pythia-70M,1,before-torch_packed,one,27.121199993416667,[253]
+Pythia-70M,1,before-torch_packed,one,23.29240000108257,[253]
+Pythia-70M,1,before-torch_packed,one,23.498700000345707,[253]
+Pythia-70M,1,before-torch_packed,one,21.038399980170652,[253]
+Pythia-70M,1,control-llama_cpp,first,203.5844000056386,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,control-llama_cpp,warmup,124.50209999224171,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,control-llama_cpp,timed,141.46549999713898,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,control-llama_cpp,timed,135.3205999766942,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,control-llama_cpp,timed,124.82150000869296,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,control-llama_cpp,timed,125.75780000770465,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,control-llama_cpp,timed,132.24939999054186,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,control-llama_cpp,timed,134.6862000063993,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,control-llama_cpp,timed,125.84009999409318,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,control-llama_cpp,timed,142.2653000045102,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,control-llama_cpp,timed,139.20399997732602,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,control-llama_cpp,timed,128.47910000709817,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,control-llama_cpp,timed,131.0661000024993,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,control-llama_cpp,timed,142.27550002397038,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,control-llama_cpp,timed,141.64039999013767,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,control-llama_cpp,timed,131.0867000138387,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,control-llama_cpp,timed,128.20200002170168,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,control-llama_cpp,one,21.774099994217977,[253]
+Pythia-70M,1,control-llama_cpp,one,26.867100008530542,[253]
+Pythia-70M,1,control-llama_cpp,one,24.733099999139085,[253]
+Pythia-70M,1,control-llama_cpp,one,20.780399994691834,[253]
+Pythia-70M,1,control-llama_cpp,one,24.786199996015057,[253]
+Pythia-70M,1,control-llama_cpp,one,21.78529999218881,[253]
+Pythia-70M,1,control-llama_cpp,one,21.811700018588454,[253]
+Pythia-70M,1,control-llama_cpp,one,22.377699991920963,[253]
+Pythia-70M,1,control-llama_cpp,one,23.365499975625426,[253]
+Pythia-70M,1,control-llama_cpp,one,24.27590001025237,[253]
+Pythia-70M,1,control-llama_cpp,one,21.578599989879876,[253]
+Pythia-70M,1,control-llama_cpp,one,22.268800006713718,[253]
+Pythia-70M,1,control-llama_cpp,one,24.534700001822785,[253]
+Pythia-70M,1,control-llama_cpp,one,24.817600002279505,[253]
+Pythia-70M,1,control-llama_cpp,one,28.413099993485957,[253]
+Pythia-70M,1,after-native_packed,first,324.0998999972362,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,after-native_packed,warmup,290.0602000008803,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,after-native_packed,timed,232.5866000028327,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,after-native_packed,timed,303.934700001264,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,after-native_packed,timed,291.3201999908779,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,after-native_packed,timed,204.2809000122361,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,after-native_packed,timed,146.43079999950714,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,after-native_packed,timed,151.5108000021428,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,after-native_packed,timed,167.26640000706539,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,after-native_packed,timed,151.08740000869147,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,after-native_packed,timed,153.73200000612997,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,after-native_packed,timed,140.49119999981485,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,after-native_packed,timed,144.6286999853328,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,after-native_packed,timed,183.58000001171604,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,after-native_packed,timed,188.90809998265468,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,after-native_packed,timed,177.78749999706633,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,after-native_packed,timed,167.8615999990143,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,after-native_packed,one,49.3477999989409,[253]
+Pythia-70M,1,after-native_packed,one,42.364400025689974,[253]
+Pythia-70M,1,after-native_packed,one,41.09409998636693,[253]
+Pythia-70M,1,after-native_packed,one,41.6374999913387,[253]
+Pythia-70M,1,after-native_packed,one,40.1480000000447,[253]
+Pythia-70M,1,after-native_packed,one,43.007200001738966,[253]
+Pythia-70M,1,after-native_packed,one,40.75759998522699,[253]
+Pythia-70M,1,after-native_packed,one,42.52030001953244,[253]
+Pythia-70M,1,after-native_packed,one,42.01219999231398,[253]
+Pythia-70M,1,after-native_packed,one,41.767099988646805,[253]
+Pythia-70M,1,after-native_packed,one,50.997599988477305,[253]
+Pythia-70M,1,after-native_packed,one,41.509600006975234,[253]
+Pythia-70M,1,after-native_packed,one,42.611599987139925,[253]
+Pythia-70M,1,after-native_packed,one,42.066199996043,[253]
+Pythia-70M,1,after-native_packed,one,47.015000018291175,[253]
+Pythia-70M,1,before-native_packed,first,168.46169999917038,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,before-native_packed,warmup,174.27889999817125,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,before-native_packed,timed,146.9869000138715,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,before-native_packed,timed,144.74760001758114,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,before-native_packed,timed,146.24490001006052,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,before-native_packed,timed,141.69839999522083,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,before-native_packed,timed,139.60179997957312,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,before-native_packed,timed,147.59479998610914,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,before-native_packed,timed,138.44210002571344,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,before-native_packed,timed,143.52339998004027,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,before-native_packed,timed,142.42610000655986,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,before-native_packed,timed,141.6274999792222,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,before-native_packed,timed,139.49010000214912,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,before-native_packed,timed,145.74600002379157,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,before-native_packed,timed,141.8544999905862,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,before-native_packed,timed,141.13969999016263,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,before-native_packed,timed,145.93519998015836,"[253, 8467, 310, 4797, 15, 187, 187, 3]"
+Pythia-70M,1,before-native_packed,one,40.236699976958334,[253]
+Pythia-70M,1,before-native_packed,one,38.374499999918044,[253]
+Pythia-70M,1,before-native_packed,one,41.085800010478124,[253]
+Pythia-70M,1,before-native_packed,one,38.52349999942817,[253]
+Pythia-70M,1,before-native_packed,one,38.372800016077235,[253]
+Pythia-70M,1,before-native_packed,one,50.277999980608,[253]
+Pythia-70M,1,before-native_packed,one,38.72059998684563,[253]
+Pythia-70M,1,before-native_packed,one,42.057699989527464,[253]
+Pythia-70M,1,before-native_packed,one,38.64630000316538,[253]
+Pythia-70M,1,before-native_packed,one,46.1457000055816,[253]
+Pythia-70M,1,before-native_packed,one,38.356600009137765,[253]
+Pythia-70M,1,before-native_packed,one,39.59579998627305,[253]
+Pythia-70M,1,before-native_packed,one,38.05750000174157,[253]
+Pythia-70M,1,before-native_packed,one,40.29249999439344,[253]
+Pythia-70M,1,before-native_packed,one,38.562600006116554,[253]

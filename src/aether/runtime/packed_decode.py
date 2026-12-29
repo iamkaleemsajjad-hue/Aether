@@ -56,14 +56,15 @@ def _pack_exact(w: Any, torch: Any, pack: Any = None, *, half: bool = False) -> 
     """No tolerance. Also check the sign of zero and reject nonfinite weights."""
     if not _eligible(w, torch):
         return None
-    if pack is not None and not half:
+    if pack is not None:
         # Reject ordinary full-precision checkpoints before reserving a
         # vocabulary-sized destination. The full scan still checks every
         # bit, even for a matrix with an all-zero prefix.
-        prefix = torch.empty(1024, dtype=torch.bfloat16, device="cpu")
+        storage = torch.float16 if half else torch.bfloat16
+        prefix = torch.empty(1024, dtype=storage, device="cpu")
         if pack(w.data_ptr(), prefix.data_ptr(), prefix.numel()) != 1:
             return None
-        encoded = torch.empty_like(w, dtype=torch.bfloat16)
+        encoded = torch.empty_like(w, dtype=storage)
         if pack(w.data_ptr(), encoded.data_ptr(), w.numel()) != 1:
             return None
         return encoded
@@ -94,11 +95,16 @@ class PackedDecode:
         pack: Any = None,
         *,
         half_kernel: Any = None,
+        half_pack: Any = None,
     ) -> None:
         self.torch = torch
         self.kernel = kernel
         self.pack = pack
         self.half_kernel = half_kernel
+        self.half_pack = half_pack
+        # Only a specific, admitted weight/bias pair may use the extra add.
+        # Holding the pair also prevents Python object ID reuse.
+        self._biased: dict[int, tuple[Any, Any]] = {}
         self.half_matrices = 0
         self.embedding_bytes_saved = 0
         self.threads = torch.get_num_threads()
@@ -122,12 +128,21 @@ class PackedDecode:
             raise RuntimeError("packed FP32 GEMV refused a qualified matrix")
         return out
 
-    def qualify(self, weight: Any, generator: Any) -> Any:
+    def qualify(self, weight: Any, generator: Any, bias: Any = None) -> Any:
         """Keep the unmodified source whenever the storage or compute test fails."""
         torch = self.torch
+        if bias is not None and (
+            weight.ndim != 2
+            or bias.shape != (weight.shape[0],)
+            or bias.dtype != torch.float32
+            or bias.device.type != "cpu"
+            or not bias.is_contiguous()
+            or bias.requires_grad
+        ):
+            return weight
         packed = _pack_exact(weight, torch, self.pack)
         if packed is None and self.half_kernel is not None:
-            packed = _pack_exact(weight, torch, half=True)
+            packed = _pack_exact(weight, torch, self.half_pack, half=True)
         if packed is None:
             return weight
         # Unlike a constant vector, full-precision inputs exercise the FMA
@@ -143,6 +158,19 @@ class PackedDecode:
             ):
                 self.mismatches += 1
                 return weight
+            if bias is not None:
+                # An addmm implementation may accumulate the bias *inside*
+                # the dot. Prove both shapes independently with this bias.
+                result.add_(bias)
+                for value in (x, x.unsqueeze(0)):
+                    expected = torch.nn.functional.linear(value, weight, bias).view_as(result)
+                    if not torch.isfinite(expected).all().item() or not torch.equal(
+                        expected.view(torch.int32), result.view(torch.int32)
+                    ):
+                        self.mismatches += 1
+                        return weight
+        if bias is not None:
+            self._biased[id(packed)] = (packed, bias)
         self.packed += 1
         self.half_matrices += int(packed.dtype == torch.float16)
         self.saved_bytes += weight.numel() * 2
@@ -178,7 +206,11 @@ class PackedDecode:
         # Revalidate tensor layout before crossing the raw-pointer boundary.
         # In particular, a sliced view may have a nontrivial leading stride.
         if (
-            bias is None
+            (bias is None or (
+                x.ndim in (2, 3)
+                and id(weight) in self._biased
+                and self._biased[id(weight)][1] is bias
+            ))
             and x.ndim >= 1
             and weight.ndim == 2
             and x.numel() == x.shape[-1] == weight.shape[1]
@@ -199,7 +231,7 @@ class PackedDecode:
         ):
             result = self._gemv(x, weight)
             self.calls += 1
-            return result
+            return result if bias is None else result.add_(bias)
         # Preserve the original GEMM shape, bias handling and reduction
         # order for prefill and batched rows. Expand one matrix at a time.
         self.expansions += 1
@@ -211,9 +243,14 @@ class PackedDecode:
             "kernel": "aether_packed_gemv_f32"
             if not self.half_matrices
             else ("aether_packed_half_gemv_f32" if self.half_matrices == self.packed else "mixed"),
-            "packer": "aether_pack_exact_f32"
-            if self.pack is not None and not self.half_matrices
-            else "torch",
+            "packer": (
+                "aether_pack_exact_half_f32" if self.half_pack is not None
+                and self.half_matrices == self.packed and self.packed
+                else "aether_pack_exact_f32" if self.pack is not None and not self.half_matrices
+                else "mixed" if self.half_matrices and self.half_matrices < self.packed
+                else "torch"
+            ),
+            "biased_matrices": len(self._biased),
             "storage": "lossless_bfloat16"
             if not self.half_matrices
             else ("lossless_float16" if self.half_matrices == self.packed else "lossless_mixed"),
@@ -255,16 +292,21 @@ def prepare_owned_cpu_decoder(engine: Any) -> str | None:
     native = provider._packed_decode_f32()
     if native is None:
         return "native AVX2/FMA kernel unavailable"
-    plan = PackedDecode(torch, *native, half_kernel=provider._packed_half_gemv())
+    plan = PackedDecode(
+        torch, *native, half_kernel=provider._packed_half_gemv(),
+        half_pack=provider._exact_half_packer(),
+    )
     generator = torch.Generator(device="cpu").manual_seed(5127)
     with torch.no_grad():
         for layer, source in zip(engine.layers, engine.weights.layers, strict=True):
             for name in engine._PROBE_NAMES:
                 w = layer.get(name)
-                if w is not None and layer.get(name.removesuffix("_weight") + "_bias") is None:
-                    layer[name] = plan.qualify(w, generator)
+                if w is not None:
+                    bias = layer.get(name.removesuffix("_weight") + "_bias")
+                    layer[name] = plan.qualify(w, generator, bias)
                     if layer[name] is not w:
                         plan.workspace_elements = max(plan.workspace_elements, w.numel())
+                    del w
             if plan.packed:
                 # Tensors left in FP32 already have an owning Torch reference.
                 # Reclaim each converted layer before packing the next one.
@@ -288,7 +330,7 @@ def prepare_owned_cpu_decoder(engine: Any) -> str | None:
                 # never used as a GEMM operand and needs no new math kernel.
                 table = _pack_exact(engine.embedding, torch, plan.pack)
                 if table is None and plan.half_kernel is not None:
-                    table = _pack_exact(engine.embedding, torch, half=True)
+                    table = _pack_exact(engine.embedding, torch, plan.half_pack, half=True)
                 if table is not None:
                     engine.embedding = table
                     plan.embedding_bytes_saved = table.numel() * 2

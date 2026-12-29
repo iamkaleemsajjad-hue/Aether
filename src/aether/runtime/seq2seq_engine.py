@@ -13,7 +13,24 @@ from dataclasses import dataclass
 from typing import Any, Iterator
 
 import numpy as np
+
 from aether.runtime.stopping import stop_token_set
+
+
+def _cross_projection_slots(
+    source_length: int, num_heads: int, head_dim: int, layers: int, max_tokens: int
+) -> int:
+    """Budget request-local T5 cross-attention pairs in the FP32 CPU engines.
+
+    Keep at most one encoder attention score matrix's worth of storage and
+    at most 8 MiB per request. Count complete K/V pairs only. A one-token
+    request cannot reuse a projection. No decoder prefix or mask is cached.
+    """
+    if max_tokens < 2 or source_length < 1 or not layers:
+        return 0
+    pair_bytes = 2 * source_length * num_heads * head_dim * 4
+    score_bytes = num_heads * source_length * source_length * 4
+    return min(layers, min(8 * 1024**2, score_bytes) // pair_bytes)
 
 
 @dataclass
@@ -219,6 +236,14 @@ class Seq2SeqExecutionEngine:
         return self._norm(hidden, self.encoder_final_norm)
 
     def decode(self, decoder_ids: np.ndarray, encoder_hidden: np.ndarray) -> np.ndarray:
+        return self._decode_prefix(decoder_ids, encoder_hidden, [])
+
+    def _decode_prefix(
+        self,
+        decoder_ids: np.ndarray,
+        encoder_hidden: np.ndarray,
+        cross_cache: list[tuple[np.ndarray, np.ndarray] | None],
+    ) -> np.ndarray:
         ids = np.asarray(decoder_ids, dtype=np.int64).reshape(-1)
         if ids.size == 0 or ids.min() < 0 or ids.max() >= self.vocab_size:
             raise ValueError("decoder input IDs are empty or outside the compiled vocabulary")
@@ -228,7 +253,7 @@ class Seq2SeqExecutionEngine:
         bias = self._relative_bias(
             ids.size, self.decoder_layers[0].relative_bias, False,
         ) if self.decoder_layers else None
-        for layer in self.decoder_layers:
+        for index, layer in enumerate(self.decoder_layers):
             normed = self._norm(hidden, layer.self_norm)
             context = self._attention(
                 self._linear(normed, layer.self_q), self._linear(normed, layer.self_k), self._linear(normed, layer.self_v),
@@ -237,11 +262,21 @@ class Seq2SeqExecutionEngine:
             )
             hidden = hidden + self._linear(context, layer.self_o)
             normed = self._norm(hidden, layer.cross_norm)
+            query = self._linear(normed, layer.cross_q)
+            pair = cross_cache[index] if index < len(cross_cache) else None
+            if pair is None:
+                pair = (
+                    self._linear(encoder_hidden, layer.cross_k),
+                    self._linear(encoder_hidden, layer.cross_v),
+                )
+                if index < len(cross_cache):
+                    cross_cache[index] = pair
             cross = self._attention(
-                self._linear(normed, layer.cross_q), self._linear(encoder_hidden, layer.cross_k), self._linear(encoder_hidden, layer.cross_v),
+                query, *pair,
                 query_positions=positions, key_positions=encoder_positions,
                 relative_bias=None, bidirectional=True,
             )
+            del query, pair
             hidden = hidden + self._linear(cross, layer.cross_o)
             hidden = hidden + self._ffn(self._norm(hidden, layer.ffn_norm), layer)
         hidden = self._norm(hidden, self.final_norm)
@@ -267,8 +302,18 @@ class Seq2SeqExecutionEngine:
             raise ValueError("max_tokens must be positive")
         encoder_hidden = self.encode(prompt_ids)
         decoder_ids = [0]
+        slots = 0
+        if getattr(self.decode, "__func__", None) is Seq2SeqExecutionEngine.decode:
+            slots = _cross_projection_slots(
+                len(encoder_hidden), self.num_heads, self.head_dim, len(self.decoder_layers), max_tokens
+            )
+        cross_cache: list[tuple[np.ndarray, np.ndarray] | None] = [None] * slots
         for _ in range(int(max_tokens)):
-            logits = self.decode(np.asarray(decoder_ids, dtype=np.int64), encoder_hidden)[-1]
+            prefix = np.asarray(decoder_ids, dtype=np.int64)
+            if cross_cache:
+                logits = self._decode_prefix(prefix, encoder_hidden, cross_cache)[-1]
+            else:
+                logits = self.decode(prefix, encoder_hidden)[-1]
             if temperature <= 0:
                 token = int(np.argmax(logits))
             else:
@@ -281,6 +326,8 @@ class Seq2SeqExecutionEngine:
                 probabilities = np.exp(scaled - np.max(scaled))
                 probabilities /= np.maximum(probabilities.sum(), 1e-12)
                 token = int(np.random.default_rng().choice(scaled.size, p=probabilities))
+            # The selected row is a view of the full prefix vocabulary matrix.
+            del logits
             decoder_ids.append(token)
             yield token
             if token in stops:

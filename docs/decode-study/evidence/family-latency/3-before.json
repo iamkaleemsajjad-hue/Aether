@@ -1,0 +1,2362 @@
+{
+  "runtime": "fa567501510d677e484059abbe50b4e5bb61a85af59071f7d25769be204a00e0",
+  "index": "fff4c453b176236fbb0527485c2aa2f83640d6b4e0c34fb2266db0f71dfa0bb1",
+  "torch": "2.9.1+cpu",
+  "target": "cpu_avx2",
+  "core": 0,
+  "runner": "12289bc2d8940217084406f3626772c0d74c9f7c2616fb4ab80ba99588cc0212",
+  "families": {
+    "t5": {
+      "kind": "encoder_decoder",
+      "executor": "TorchSeq2SeqAEGEngine",
+      "observable": "8e8ffd049502975b4b59016d442846f925608a571195d69bd4fb2e84657c07c1",
+      "median_ms": 9.2003,
+      "samples": [
+        {
+          "iteration": -2,
+          "ms": 11.1611
+        },
+        {
+          "iteration": -1,
+          "ms": 9.3542
+        },
+        {
+          "iteration": 0,
+          "ms": 7.9453
+        },
+        {
+          "iteration": 1,
+          "ms": 9.1768
+        },
+        {
+          "iteration": 2,
+          "ms": 9.677
+        },
+        {
+          "iteration": 3,
+          "ms": 10.5081
+        },
+        {
+          "iteration": 4,
+          "ms": 10.8844
+        },
+        {
+          "iteration": 5,
+          "ms": 8.0931
+        },
+        {
+          "iteration": 6,
+          "ms": 8.5949
+        },
+        {
+          "iteration": 7,
+          "ms": 9.2821
+        },
+        {
+          "iteration": 8,
+          "ms": 8.8717
+        },
+        {
+          "iteration": 9,
+          "ms": 10.7168
+        },
+        {
+          "iteration": 10,
+          "ms": 9.2238
+        },
+        {
+          "iteration": 11,
+          "ms": 8.1036
+        }
+      ],
+      "status": "PASS"
+    },
+    "glm4": {
+      "kind": "decoder",
+      "executor": "TorchAEGEngine",
+      "observable": "ec0f31ba4609ddc3267eada49a7ba6799e8b60ccbaa71bbc78e447b0e915b6be",
+      "median_ms": 10.1723,
+      "samples": [
+        {
+          "iteration": -2,
+          "ms": 13.203
+        },
+        {
+          "iteration": -1,
+          "ms": 12.3291
+        },
+        {
+          "iteration": 0,
+          "ms": 11.416
+        },
+        {
+          "iteration": 1,
+          "ms": 10.091
+        },
+        {
+          "iteration": 2,
+          "ms": 10.1602
+        },
+        {
+          "iteration": 3,
+          "ms": 10.1844
+        },
+        {
+          "iteration": 4,
+          "ms": 10.3784
+        },
+        {
+          "iteration": 5,
+          "ms": 12.37
+        },
+        {
+          "iteration": 6,
+          "ms": 10.3932
+        },
+        {
+          "iteration": 7,
+          "ms": 9.6624
+        },
+        {
+          "iteration": 8,
+          "ms": 10.1534
+        },
+        {
+          "iteration": 9,
+          "ms": 10.0406
+        },
+        {
+          "iteration": 10,
+          "ms": 9.9914
+        },
+        {
+          "iteration": 11,
+          "ms": 10.4549
+        }
+      ],
+      "status": "PASS"
+    },
+    "electra": {
+      "kind": "encoder",
+      "executor": "TorchEncoderAEGEngine",
+      "observable": "6ff5ff45517f5eb1258cfdffa2fc39021aed778996c33ec46a9bff18cf5df33d",
+      "median_ms": 0.71145,
+      "samples": [
+        {
+          "iteration": -2,
+          "ms": 1.8608
+        },
+        {
+          "iteration": -1,
+          "ms": 0.76
+        },
+        {
+          "iteration": 0,
+          "ms": 0.7243
+        },
+        {
+          "iteration": 1,
+          "ms": 0.6921
+        },
+        {
+          "iteration": 2,
+          "ms": 0.7571
+        },
+        {
+          "iteration": 3,
+          "ms": 0.6701
+        },
+        {
+          "iteration": 4,
+          "ms": 0.6501
+        },
+        {
+          "iteration": 5,
+          "ms": 1.3076
+        },
+        {
+          "iteration": 6,
+          "ms": 0.6986
+        },
+        {
+          "iteration": 7,
+          "ms": 0.7468
+        },
+        {
+          "iteration": 8,
+          "ms": 0.6907
+        },
+        {
+          "iteration": 9,
+          "ms": 1.168
+        },
+        {
+          "iteration": 10,
+          "ms": 0.7878
+        },
+        {
+          "iteration": 11,
+          "ms": 0.6504
+        }
+      ],
+      "status": "PASS"
+    },
+    "albert": {
+      "kind": "encoder",
+      "executor": "TorchEncoderAEGEngine",
+      "observable": "77d7ad8c407741969ce609ba6bb65d6b98441701f4b01d3802cd04427ca84494",
+      "median_ms": 0.60835,
+      "samples": [
+        {
+          "iteration": -2,
+          "ms": 1.0422
+        },
+        {
+          "iteration": -1,
+          "ms": 1.1403
+        },
+        {
+          "iteration": 0,
+          "ms": 0.7203
+        },
+        {
+          "iteration": 1,
+          "ms": 0.6187
+        },
+        {
+          "iteration": 2,
+          "ms": 2.165
+        },
+        {
+          "iteration": 3,
+          "ms": 0.598
+        },
+        {
+          "iteration": 4,
+          "ms": 0.7468
+        },
+        {
+          "iteration": 5,
+          "ms": 0.6251
+        },
+        {
+          "iteration": 6,
+          "ms": 0.5638
+        },
+        {
+          "iteration": 7,
+          "ms": 0.5717
+        },
+        {
+          "iteration": 8,
+          "ms": 0.5545
+        },
+        {
+          "iteration": 9,
+          "ms": 0.529
+        },
+        {
+          "iteration": 10,
+          "ms": 0.7282
+        },
+        {
+          "iteration": 11,
+          "ms": 0.5686
+        }
+      ],
+      "status": "PASS"
+    },
+    "gemma2": {
+      "kind": "decoder",
+      "executor": "TorchAEGEngine",
+      "observable": "bce3231ae498947826c3189292ed0f9f5a5d4e4d1ab38371c047c20ad3f8e189",
+      "median_ms": 14.16545,
+      "samples": [
+        {
+          "iteration": -2,
+          "ms": 18.2369
+        },
+        {
+          "iteration": -1,
+          "ms": 17.098
+        },
+        {
+          "iteration": 0,
+          "ms": 14.7177
+        },
+        {
+          "iteration": 1,
+          "ms": 14.2951
+        },
+        {
+          "iteration": 2,
+          "ms": 15.6779
+        },
+        {
+          "iteration": 3,
+          "ms": 14.2812
+        },
+        {
+          "iteration": 4,
+          "ms": 14.0497
+        },
+        {
+          "iteration": 5,
+          "ms": 16.2123
+        },
+        {
+          "iteration": 6,
+          "ms": 15.713
+        },
+        {
+          "iteration": 7,
+          "ms": 13.7321
+        },
+        {
+          "iteration": 8,
+          "ms": 12.913
+        },
+        {
+          "iteration": 9,
+          "ms": 11.6469
+        },
+        {
+          "iteration": 10,
+          "ms": 11.6009
+        },
+        {
+          "iteration": 11,
+          "ms": 13.5573
+        }
+      ],
+      "status": "PASS"
+    },
+    "mpt": {
+      "kind": "decoder",
+      "executor": "TorchAEGEngine",
+      "observable": "b478dc8dd24b84d0033f621b786cae180ec8cb96847b87e6d4b71d99451107a1",
+      "median_ms": 7.36895,
+      "samples": [
+        {
+          "iteration": -2,
+          "ms": 9.8984
+        },
+        {
+          "iteration": -1,
+          "ms": 6.8872
+        },
+        {
+          "iteration": 0,
+          "ms": 8.2794
+        },
+        {
+          "iteration": 1,
+          "ms": 7.932
+        },
+        {
+          "iteration": 2,
+          "ms": 6.8819
+        },
+        {
+          "iteration": 3,
+          "ms": 7.4142
+        },
+        {
+          "iteration": 4,
+          "ms": 7.5187
+        },
+        {
+          "iteration": 5,
+          "ms": 7.0757
+        },
+        {
+          "iteration": 6,
+          "ms": 7.0457
+        },
+        {
+          "iteration": 7,
+          "ms": 7.9918
+        },
+        {
+          "iteration": 8,
+          "ms": 7.0447
+        },
+        {
+          "iteration": 9,
+          "ms": 7.4647
+        },
+        {
+          "iteration": 10,
+          "ms": 7.0356
+        },
+        {
+          "iteration": 11,
+          "ms": 7.3237
+        }
+      ],
+      "status": "PASS"
+    },
+    "gpt_neox": {
+      "kind": "decoder",
+      "executor": "TorchAEGEngine",
+      "observable": "db8203ea7dbd7c9bc7db7dab2684b2f7e782f8b1e4c73af81aec2e57dfe35c44",
+      "median_ms": 7.56645,
+      "samples": [
+        {
+          "iteration": -2,
+          "ms": 8.0836
+        },
+        {
+          "iteration": -1,
+          "ms": 8.2706
+        },
+        {
+          "iteration": 0,
+          "ms": 7.6295
+        },
+        {
+          "iteration": 1,
+          "ms": 6.6839
+        },
+        {
+          "iteration": 2,
+          "ms": 7.1242
+        },
+        {
+          "iteration": 3,
+          "ms": 8.6437
+        },
+        {
+          "iteration": 4,
+          "ms": 7.3203
+        },
+        {
+          "iteration": 5,
+          "ms": 8.4978
+        },
+        {
+          "iteration": 6,
+          "ms": 7.0255
+        },
+        {
+          "iteration": 7,
+          "ms": 8.1225
+        },
+        {
+          "iteration": 8,
+          "ms": 7.3009
+        },
+        {
+          "iteration": 9,
+          "ms": 8.4172
+        },
+        {
+          "iteration": 10,
+          "ms": 7.5034
+        },
+        {
+          "iteration": 11,
+          "ms": 8.6746
+        }
+      ],
+      "status": "PASS"
+    },
+    "qwen3_moe": {
+      "kind": "decoder",
+      "executor": "TorchAEGEngine",
+      "observable": "a7cac2fc127872b88d4f107f5ad32d8fc3d1cc732d986c41512f3468c887c3bf",
+      "median_ms": 12.79425,
+      "samples": [
+        {
+          "iteration": -2,
+          "ms": 14.3242
+        },
+        {
+          "iteration": -1,
+          "ms": 12.187
+        },
+        {
+          "iteration": 0,
+          "ms": 11.8008
+        },
+        {
+          "iteration": 1,
+          "ms": 12.1072
+        },
+        {
+          "iteration": 2,
+          "ms": 12.3203
+        },
+        {
+          "iteration": 3,
+          "ms": 13.0316
+        },
+        {
+          "iteration": 4,
+          "ms": 12.6934
+        },
+        {
+          "iteration": 5,
+          "ms": 11.7048
+        },
+        {
+          "iteration": 6,
+          "ms": 13.2925
+        },
+        {
+          "iteration": 7,
+          "ms": 12.8951
+        },
+        {
+          "iteration": 8,
+          "ms": 14.4023
+        },
+        {
+          "iteration": 9,
+          "ms": 12.6668
+        },
+        {
+          "iteration": 10,
+          "ms": 12.9824
+        },
+        {
+          "iteration": 11,
+          "ms": 12.9844
+        }
+      ],
+      "status": "PASS"
+    },
+    "rwkv": {
+      "kind": "ssm_hybrid",
+      "executor": "TorchRWKVAEGEngine",
+      "observable": "78e9837fc56a9e91a86ddc0b30f2f5be0d902e0a07b234e38de210909ce0384f",
+      "median_ms": 20.605150000000002,
+      "samples": [
+        {
+          "iteration": -2,
+          "ms": 21.2644
+        },
+        {
+          "iteration": -1,
+          "ms": 19.9922
+        },
+        {
+          "iteration": 0,
+          "ms": 20.6667
+        },
+        {
+          "iteration": 1,
+          "ms": 22.5231
+        },
+        {
+          "iteration": 2,
+          "ms": 22.8553
+        },
+        {
+          "iteration": 3,
+          "ms": 21.5426
+        },
+        {
+          "iteration": 4,
+          "ms": 19.8667
+        },
+        {
+          "iteration": 5,
+          "ms": 21.7687
+        },
+        {
+          "iteration": 6,
+          "ms": 20.8663
+        },
+        {
+          "iteration": 7,
+          "ms": 19.9485
+        },
+        {
+          "iteration": 8,
+          "ms": 20.5436
+        },
+        {
+          "iteration": 9,
+          "ms": 18.9886
+        },
+        {
+          "iteration": 10,
+          "ms": 19.0858
+        },
+        {
+          "iteration": 11,
+          "ms": 19.2343
+        }
+      ],
+      "status": "PASS"
+    },
+    "minimax": {
+      "status": "UNSUPPORTED"
+    },
+    "starcoder2": {
+      "kind": "decoder",
+      "executor": "TorchAEGEngine",
+      "observable": "d142bdd23961bf6d9eb3ac7e61a838741f12c88e930db38c22bd54b7d9c62aee",
+      "median_ms": 5.61815,
+      "samples": [
+        {
+          "iteration": -2,
+          "ms": 6.0406
+        },
+        {
+          "iteration": -1,
+          "ms": 5.9989
+        },
+        {
+          "iteration": 0,
+          "ms": 5.2287
+        },
+        {
+          "iteration": 1,
+          "ms": 5.0134
+        },
+        {
+          "iteration": 2,
+          "ms": 8.5455
+        },
+        {
+          "iteration": 3,
+          "ms": 5.7023
+        },
+        {
+          "iteration": 4,
+          "ms": 6.4478
+        },
+        {
+          "iteration": 5,
+          "ms": 5.8049
+        },
+        {
+          "iteration": 6,
+          "ms": 6.2179
+        },
+        {
+          "iteration": 7,
+          "ms": 5.534
+        },
+        {
+          "iteration": 8,
+          "ms": 5.1261
+        },
+        {
+          "iteration": 9,
+          "ms": 5.8956
+        },
+        {
+          "iteration": 10,
+          "ms": 5.3017
+        },
+        {
+          "iteration": 11,
+          "ms": 5.4193
+        }
+      ],
+      "status": "PASS"
+    },
+    "mixtral": {
+      "kind": "decoder",
+      "executor": "TorchAEGEngine",
+      "observable": "d7e41312436d40acda6a22c1f3546278a356ba77a191737c4c078f2e5e4e526c",
+      "median_ms": 9.9831,
+      "samples": [
+        {
+          "iteration": -2,
+          "ms": 12.1018
+        },
+        {
+          "iteration": -1,
+          "ms": 9.5316
+        },
+        {
+          "iteration": 0,
+          "ms": 9.9021
+        },
+        {
+          "iteration": 1,
+          "ms": 10.0921
+        },
+        {
+          "iteration": 2,
+          "ms": 9.9644
+        },
+        {
+          "iteration": 3,
+          "ms": 9.8006
+        },
+        {
+          "iteration": 4,
+          "ms": 10.4618
+        },
+        {
+          "iteration": 5,
+          "ms": 10.2187
+        },
+        {
+          "iteration": 6,
+          "ms": 10.0018
+        },
+        {
+          "iteration": 7,
+          "ms": 12.8936
+        },
+        {
+          "iteration": 8,
+          "ms": 10.4607
+        },
+        {
+          "iteration": 9,
+          "ms": 9.6965
+        },
+        {
+          "iteration": 10,
+          "ms": 9.8988
+        },
+        {
+          "iteration": 11,
+          "ms": 9.1697
+        }
+      ],
+      "status": "PASS"
+    },
+    "roberta": {
+      "kind": "encoder",
+      "executor": "TorchEncoderAEGEngine",
+      "observable": "e95c7a18a8e953eb2de97532458f97c254c5da0188449c4b68772a0d16056a35",
+      "median_ms": 0.5873,
+      "samples": [
+        {
+          "iteration": -2,
+          "ms": 1.2522
+        },
+        {
+          "iteration": -1,
+          "ms": 0.6781
+        },
+        {
+          "iteration": 0,
+          "ms": 0.5812
+        },
+        {
+          "iteration": 1,
+          "ms": 0.5965
+        },
+        {
+          "iteration": 2,
+          "ms": 0.5666
+        },
+        {
+          "iteration": 3,
+          "ms": 0.5774
+        },
+        {
+          "iteration": 4,
+          "ms": 0.5934
+        },
+        {
+          "iteration": 5,
+          "ms": 0.5636
+        },
+        {
+          "iteration": 6,
+          "ms": 0.5555
+        },
+        {
+          "iteration": 7,
+          "ms": 0.5948
+        },
+        {
+          "iteration": 8,
+          "ms": 0.56
+        },
+        {
+          "iteration": 9,
+          "ms": 0.6332
+        },
+        {
+          "iteration": 10,
+          "ms": 1.0918
+        },
+        {
+          "iteration": 11,
+          "ms": 0.7499
+        }
+      ],
+      "status": "PASS"
+    },
+    "gpt2": {
+      "kind": "decoder",
+      "executor": "TorchAEGEngine",
+      "observable": "9c5d8f0d0f2651734c3e19058f6bc1ccd71a68d0c881542f3627dd2846ad0b8d",
+      "median_ms": 4.9428,
+      "samples": [
+        {
+          "iteration": -2,
+          "ms": 7.4833
+        },
+        {
+          "iteration": -1,
+          "ms": 4.6764
+        },
+        {
+          "iteration": 0,
+          "ms": 4.9966
+        },
+        {
+          "iteration": 1,
+          "ms": 5.2876
+        },
+        {
+          "iteration": 2,
+          "ms": 4.9082
+        },
+        {
+          "iteration": 3,
+          "ms": 4.6893
+        },
+        {
+          "iteration": 4,
+          "ms": 4.6446
+        },
+        {
+          "iteration": 5,
+          "ms": 5.3709
+        },
+        {
+          "iteration": 6,
+          "ms": 4.793
+        },
+        {
+          "iteration": 7,
+          "ms": 4.6031
+        },
+        {
+          "iteration": 8,
+          "ms": 5.1873
+        },
+        {
+          "iteration": 9,
+          "ms": 4.9774
+        },
+        {
+          "iteration": 10,
+          "ms": 4.6107
+        },
+        {
+          "iteration": 11,
+          "ms": 5.4318
+        }
+      ],
+      "status": "PASS"
+    },
+    "olmoe": {
+      "kind": "decoder",
+      "executor": "TorchAEGEngine",
+      "observable": "4984a80cbe95e3b5e7dbe61abe287ed9a73691b1f5cde2fbb731550fc523eba1",
+      "median_ms": 21.81045,
+      "samples": [
+        {
+          "iteration": -2,
+          "ms": 23.1516
+        },
+        {
+          "iteration": -1,
+          "ms": 26.2208
+        },
+        {
+          "iteration": 0,
+          "ms": 21.9108
+        },
+        {
+          "iteration": 1,
+          "ms": 26.2883
+        },
+        {
+          "iteration": 2,
+          "ms": 22.1213
+        },
+        {
+          "iteration": 3,
+          "ms": 31.6355
+        },
+        {
+          "iteration": 4,
+          "ms": 21.7101
+        },
+        {
+          "iteration": 5,
+          "ms": 22.1212
+        },
+        {
+          "iteration": 6,
+          "ms": 21.0503
+        },
+        {
+          "iteration": 7,
+          "ms": 22.6878
+        },
+        {
+          "iteration": 8,
+          "ms": 20.0307
+        },
+        {
+          "iteration": 9,
+          "ms": 20.8604
+        },
+        {
+          "iteration": 10,
+          "ms": 21.6163
+        },
+        {
+          "iteration": 11,
+          "ms": 20.0945
+        }
+      ],
+      "status": "PASS"
+    },
+    "phi3": {
+      "kind": "decoder",
+      "executor": "TorchAEGEngine",
+      "observable": "be5a2da1fb3e59a3b2b77aaaa254485b372468e094a83517999a496966350520",
+      "median_ms": 11.66625,
+      "samples": [
+        {
+          "iteration": -2,
+          "ms": 12.657
+        },
+        {
+          "iteration": -1,
+          "ms": 10.1741
+        },
+        {
+          "iteration": 0,
+          "ms": 9.749
+        },
+        {
+          "iteration": 1,
+          "ms": 11.421
+        },
+        {
+          "iteration": 2,
+          "ms": 11.2894
+        },
+        {
+          "iteration": 3,
+          "ms": 10.0748
+        },
+        {
+          "iteration": 4,
+          "ms": 11.423
+        },
+        {
+          "iteration": 5,
+          "ms": 12.1155
+        },
+        {
+          "iteration": 6,
+          "ms": 10.7583
+        },
+        {
+          "iteration": 7,
+          "ms": 12.0593
+        },
+        {
+          "iteration": 8,
+          "ms": 14.3453
+        },
+        {
+          "iteration": 9,
+          "ms": 18.2309
+        },
+        {
+          "iteration": 10,
+          "ms": 14.0364
+        },
+        {
+          "iteration": 11,
+          "ms": 11.9095
+        }
+      ],
+      "status": "PASS"
+    },
+    "deberta": {
+      "kind": "encoder",
+      "executor": "TorchEncoderAEGEngine",
+      "observable": "6d484af1b80bfe02f251e76e6ab398c8bf911e6f22bf2d3a010ff397653d15b3",
+      "median_ms": 0.82235,
+      "samples": [
+        {
+          "iteration": -2,
+          "ms": 1.3575
+        },
+        {
+          "iteration": -1,
+          "ms": 1.0693
+        },
+        {
+          "iteration": 0,
+          "ms": 0.8315
+        },
+        {
+          "iteration": 1,
+          "ms": 0.8508
+        },
+        {
+          "iteration": 2,
+          "ms": 0.8967
+        },
+        {
+          "iteration": 3,
+          "ms": 0.8084
+        },
+        {
+          "iteration": 4,
+          "ms": 0.8132
+        },
+        {
+          "iteration": 5,
+          "ms": 0.9253
+        },
+        {
+          "iteration": 6,
+          "ms": 0.7807
+        },
+        {
+          "iteration": 7,
+          "ms": 0.809
+        },
+        {
+          "iteration": 8,
+          "ms": 0.7929
+        },
+        {
+          "iteration": 9,
+          "ms": 0.8559
+        },
+        {
+          "iteration": 10,
+          "ms": 0.8113
+        },
+        {
+          "iteration": 11,
+          "ms": 0.856
+        }
+      ],
+      "status": "PASS"
+    },
+    "qwen2": {
+      "kind": "decoder",
+      "executor": "TorchAEGEngine",
+      "observable": "9820fc2219deaf949f75d0d44986512a4cee5d490fff270666f5104c574a2edf",
+      "median_ms": 7.8741,
+      "samples": [
+        {
+          "iteration": -2,
+          "ms": 11.7238
+        },
+        {
+          "iteration": -1,
+          "ms": 9.961
+        },
+        {
+          "iteration": 0,
+          "ms": 9.9199
+        },
+        {
+          "iteration": 1,
+          "ms": 9.0084
+        },
+        {
+          "iteration": 2,
+          "ms": 9.0139
+        },
+        {
+          "iteration": 3,
+          "ms": 7.9957
+        },
+        {
+          "iteration": 4,
+          "ms": 7.7525
+        },
+        {
+          "iteration": 5,
+          "ms": 7.1233
+        },
+        {
+          "iteration": 6,
+          "ms": 7.4947
+        },
+        {
+          "iteration": 7,
+          "ms": 7.0715
+        },
+        {
+          "iteration": 8,
+          "ms": 8.622
+        },
+        {
+          "iteration": 9,
+          "ms": 7.2376
+        },
+        {
+          "iteration": 10,
+          "ms": 8.1064
+        },
+        {
+          "iteration": 11,
+          "ms": 7.1503
+        }
+      ],
+      "status": "PASS"
+    },
+    "stablelm": {
+      "kind": "decoder",
+      "executor": "TorchAEGEngine",
+      "observable": "9b4a4f9b2da2d0a38e3f8566afd3c39c6b202b48d20193093fc8d266c3247b20",
+      "median_ms": 9.63565,
+      "samples": [
+        {
+          "iteration": -2,
+          "ms": 11.1725
+        },
+        {
+          "iteration": -1,
+          "ms": 10.9008
+        },
+        {
+          "iteration": 0,
+          "ms": 9.1074
+        },
+        {
+          "iteration": 1,
+          "ms": 8.7381
+        },
+        {
+          "iteration": 2,
+          "ms": 10.9721
+        },
+        {
+          "iteration": 3,
+          "ms": 12.4517
+        },
+        {
+          "iteration": 4,
+          "ms": 9.6746
+        },
+        {
+          "iteration": 5,
+          "ms": 8.4864
+        },
+        {
+          "iteration": 6,
+          "ms": 9.2841
+        },
+        {
+          "iteration": 7,
+          "ms": 9.5967
+        },
+        {
+          "iteration": 8,
+          "ms": 10.4196
+        },
+        {
+          "iteration": 9,
+          "ms": 8.4193
+        },
+        {
+          "iteration": 10,
+          "ms": 11.4044
+        },
+        {
+          "iteration": 11,
+          "ms": 13.2567
+        }
+      ],
+      "status": "PASS"
+    },
+    "smollm3": {
+      "kind": "decoder",
+      "executor": "TorchAEGEngine",
+      "observable": "9c5d8f0d0f2651734c3e19058f6bc1ccd71a68d0c881542f3627dd2846ad0b8d",
+      "median_ms": 10.35125,
+      "samples": [
+        {
+          "iteration": -2,
+          "ms": 15.6088
+        },
+        {
+          "iteration": -1,
+          "ms": 12.1164
+        },
+        {
+          "iteration": 0,
+          "ms": 10.8262
+        },
+        {
+          "iteration": 1,
+          "ms": 11.4804
+        },
+        {
+          "iteration": 2,
+          "ms": 10.5414
+        },
+        {
+          "iteration": 3,
+          "ms": 8.8071
+        },
+        {
+          "iteration": 4,
+          "ms": 10.2122
+        },
+        {
+          "iteration": 5,
+          "ms": 10.4903
+        },
+        {
+          "iteration": 6,
+          "ms": 9.2991
+        },
+        {
+          "iteration": 7,
+          "ms": 9.5989
+        },
+        {
+          "iteration": 8,
+          "ms": 8.7337
+        },
+        {
+          "iteration": 9,
+          "ms": 9.8662
+        },
+        {
+          "iteration": 10,
+          "ms": 13.1784
+        },
+        {
+          "iteration": 11,
+          "ms": 11.3131
+        }
+      ],
+      "status": "PASS"
+    },
+    "nemotron": {
+      "kind": "decoder",
+      "executor": "TorchAEGEngine",
+      "observable": "6a2967301b839c011aedaa39693aa8a51cdc8be312ccb7aee72736776b8f0235",
+      "median_ms": 9.1968,
+      "samples": [
+        {
+          "iteration": -2,
+          "ms": 10.9052
+        },
+        {
+          "iteration": -1,
+          "ms": 9.3085
+        },
+        {
+          "iteration": 0,
+          "ms": 10.0311
+        },
+        {
+          "iteration": 1,
+          "ms": 12.1696
+        },
+        {
+          "iteration": 2,
+          "ms": 9.1016
+        },
+        {
+          "iteration": 3,
+          "ms": 15.7335
+        },
+        {
+          "iteration": 4,
+          "ms": 9.8665
+        },
+        {
+          "iteration": 5,
+          "ms": 11.5002
+        },
+        {
+          "iteration": 6,
+          "ms": 8.8649
+        },
+        {
+          "iteration": 7,
+          "ms": 7.5215
+        },
+        {
+          "iteration": 8,
+          "ms": 9.292
+        },
+        {
+          "iteration": 9,
+          "ms": 8.4989
+        },
+        {
+          "iteration": 10,
+          "ms": 7.9448
+        },
+        {
+          "iteration": 11,
+          "ms": 7.8685
+        }
+      ],
+      "status": "PASS"
+    },
+    "jamba": {
+      "kind": "ssm_hybrid",
+      "executor": "TorchHybridAEGEngine",
+      "observable": "48e870f776d7c8eae60e73c0620e841fa5c8f31b1370c470879f2696941de721",
+      "median_ms": 39.987750000000005,
+      "samples": [
+        {
+          "iteration": -2,
+          "ms": 36.2559
+        },
+        {
+          "iteration": -1,
+          "ms": 36.8839
+        },
+        {
+          "iteration": 0,
+          "ms": 36.9353
+        },
+        {
+          "iteration": 1,
+          "ms": 36.9341
+        },
+        {
+          "iteration": 2,
+          "ms": 41.0417
+        },
+        {
+          "iteration": 3,
+          "ms": 44.2768
+        },
+        {
+          "iteration": 4,
+          "ms": 39.7417
+        },
+        {
+          "iteration": 5,
+          "ms": 37.8868
+        },
+        {
+          "iteration": 6,
+          "ms": 38.9352
+        },
+        {
+          "iteration": 7,
+          "ms": 40.2338
+        },
+        {
+          "iteration": 8,
+          "ms": 43.3627
+        },
+        {
+          "iteration": 9,
+          "ms": 37.8873
+        },
+        {
+          "iteration": 10,
+          "ms": 40.5095
+        },
+        {
+          "iteration": 11,
+          "ms": 42.9792
+        }
+      ],
+      "status": "PASS"
+    },
+    "granite": {
+      "kind": "decoder",
+      "executor": "TorchAEGEngine",
+      "observable": "4aeaa83ab99ff5277b38bfe9a6cb668ca48470dad452f281287efa66d049077d",
+      "median_ms": 8.3183,
+      "samples": [
+        {
+          "iteration": -2,
+          "ms": 10.3731
+        },
+        {
+          "iteration": -1,
+          "ms": 9.2196
+        },
+        {
+          "iteration": 0,
+          "ms": 8.3566
+        },
+        {
+          "iteration": 1,
+          "ms": 9.8288
+        },
+        {
+          "iteration": 2,
+          "ms": 8.0649
+        },
+        {
+          "iteration": 3,
+          "ms": 8.4707
+        },
+        {
+          "iteration": 4,
+          "ms": 8.28
+        },
+        {
+          "iteration": 5,
+          "ms": 8.0748
+        },
+        {
+          "iteration": 6,
+          "ms": 7.9439
+        },
+        {
+          "iteration": 7,
+          "ms": 7.2884
+        },
+        {
+          "iteration": 8,
+          "ms": 8.6614
+        },
+        {
+          "iteration": 9,
+          "ms": 8.7002
+        },
+        {
+          "iteration": 10,
+          "ms": 8.7283
+        },
+        {
+          "iteration": 11,
+          "ms": 7.5346
+        }
+      ],
+      "status": "PASS"
+    },
+    "olmo2": {
+      "kind": "decoder",
+      "executor": "TorchAEGEngine",
+      "observable": "02d3dae17fce53ed30311935d0f2691323db014a1785ef9d3a3aab7959b5bb5f",
+      "median_ms": 8.98025,
+      "samples": [
+        {
+          "iteration": -2,
+          "ms": 10.9119
+        },
+        {
+          "iteration": -1,
+          "ms": 9.1991
+        },
+        {
+          "iteration": 0,
+          "ms": 8.5988
+        },
+        {
+          "iteration": 1,
+          "ms": 8.9771
+        },
+        {
+          "iteration": 2,
+          "ms": 8.3655
+        },
+        {
+          "iteration": 3,
+          "ms": 9.3286
+        },
+        {
+          "iteration": 4,
+          "ms": 8.2749
+        },
+        {
+          "iteration": 5,
+          "ms": 10.7865
+        },
+        {
+          "iteration": 6,
+          "ms": 9.0047
+        },
+        {
+          "iteration": 7,
+          "ms": 9.34
+        },
+        {
+          "iteration": 8,
+          "ms": 8.8092
+        },
+        {
+          "iteration": 9,
+          "ms": 8.6977
+        },
+        {
+          "iteration": 10,
+          "ms": 9.8605
+        },
+        {
+          "iteration": 11,
+          "ms": 8.9834
+        }
+      ],
+      "status": "PASS"
+    },
+    "cohere": {
+      "kind": "decoder",
+      "executor": "TorchAEGEngine",
+      "observable": "9c5d8f0d0f2651734c3e19058f6bc1ccd71a68d0c881542f3627dd2846ad0b8d",
+      "median_ms": 5.68135,
+      "samples": [
+        {
+          "iteration": -2,
+          "ms": 7.146
+        },
+        {
+          "iteration": -1,
+          "ms": 6.4349
+        },
+        {
+          "iteration": 0,
+          "ms": 6.0526
+        },
+        {
+          "iteration": 1,
+          "ms": 5.332
+        },
+        {
+          "iteration": 2,
+          "ms": 6.4884
+        },
+        {
+          "iteration": 3,
+          "ms": 5.4951
+        },
+        {
+          "iteration": 4,
+          "ms": 5.6616
+        },
+        {
+          "iteration": 5,
+          "ms": 5.7832
+        },
+        {
+          "iteration": 6,
+          "ms": 5.3945
+        },
+        {
+          "iteration": 7,
+          "ms": 5.3601
+        },
+        {
+          "iteration": 8,
+          "ms": 5.8006
+        },
+        {
+          "iteration": 9,
+          "ms": 5.3754
+        },
+        {
+          "iteration": 10,
+          "ms": 6.1382
+        },
+        {
+          "iteration": 11,
+          "ms": 5.7011
+        }
+      ],
+      "status": "PASS"
+    },
+    "mamba": {
+      "kind": "ssm_hybrid",
+      "executor": "TorchMambaAEGEngine",
+      "observable": "9c5d8f0d0f2651734c3e19058f6bc1ccd71a68d0c881542f3627dd2846ad0b8d",
+      "median_ms": 18.655900000000003,
+      "samples": [
+        {
+          "iteration": -2,
+          "ms": 17.6852
+        },
+        {
+          "iteration": -1,
+          "ms": 17.575
+        },
+        {
+          "iteration": 0,
+          "ms": 17.0926
+        },
+        {
+          "iteration": 1,
+          "ms": 18.6261
+        },
+        {
+          "iteration": 2,
+          "ms": 18.0861
+        },
+        {
+          "iteration": 3,
+          "ms": 18.6857
+        },
+        {
+          "iteration": 4,
+          "ms": 17.8778
+        },
+        {
+          "iteration": 5,
+          "ms": 18.2541
+        },
+        {
+          "iteration": 6,
+          "ms": 18.841
+        },
+        {
+          "iteration": 7,
+          "ms": 20.3263
+        },
+        {
+          "iteration": 8,
+          "ms": 19.5714
+        },
+        {
+          "iteration": 9,
+          "ms": 17.2436
+        },
+        {
+          "iteration": 10,
+          "ms": 19.9206
+        },
+        {
+          "iteration": 11,
+          "ms": 18.8717
+        }
+      ],
+      "status": "PASS"
+    },
+    "mistral": {
+      "kind": "decoder",
+      "executor": "TorchAEGEngine",
+      "observable": "4aeaa83ab99ff5277b38bfe9a6cb668ca48470dad452f281287efa66d049077d",
+      "median_ms": 6.39485,
+      "samples": [
+        {
+          "iteration": -2,
+          "ms": 8.5819
+        },
+        {
+          "iteration": -1,
+          "ms": 6.2683
+        },
+        {
+          "iteration": 0,
+          "ms": 6.4591
+        },
+        {
+          "iteration": 1,
+          "ms": 6.1926
+        },
+        {
+          "iteration": 2,
+          "ms": 6.3296
+        },
+        {
+          "iteration": 3,
+          "ms": 6.4489
+        },
+        {
+          "iteration": 4,
+          "ms": 6.1181
+        },
+        {
+          "iteration": 5,
+          "ms": 7.2161
+        },
+        {
+          "iteration": 6,
+          "ms": 6.1793
+        },
+        {
+          "iteration": 7,
+          "ms": 6.6566
+        },
+        {
+          "iteration": 8,
+          "ms": 7.3793
+        },
+        {
+          "iteration": 9,
+          "ms": 6.4586
+        },
+        {
+          "iteration": 10,
+          "ms": 6.3408
+        },
+        {
+          "iteration": 11,
+          "ms": 6.2271
+        }
+      ],
+      "status": "PASS"
+    },
+    "gpt_neo": {
+      "kind": "decoder",
+      "executor": "TorchAEGEngine",
+      "observable": "f5dd0b597ee0dbf06e6d341a890afc5bfebf701596487560be5113fbeddb8b7f",
+      "median_ms": 5.9112,
+      "samples": [
+        {
+          "iteration": -2,
+          "ms": 7.0908
+        },
+        {
+          "iteration": -1,
+          "ms": 6.4102
+        },
+        {
+          "iteration": 0,
+          "ms": 5.8659
+        },
+        {
+          "iteration": 1,
+          "ms": 6.3586
+        },
+        {
+          "iteration": 2,
+          "ms": 5.7048
+        },
+        {
+          "iteration": 3,
+          "ms": 5.5855
+        },
+        {
+          "iteration": 4,
+          "ms": 5.9565
+        },
+        {
+          "iteration": 5,
+          "ms": 5.2743
+        },
+        {
+          "iteration": 6,
+          "ms": 6.3191
+        },
+        {
+          "iteration": 7,
+          "ms": 5.4569
+        },
+        {
+          "iteration": 8,
+          "ms": 5.1004
+        },
+        {
+          "iteration": 9,
+          "ms": 6.3319
+        },
+        {
+          "iteration": 10,
+          "ms": 6.1604
+        },
+        {
+          "iteration": 11,
+          "ms": 6.4723
+        }
+      ],
+      "status": "PASS"
+    },
+    "mamba2": {
+      "kind": "ssm_hybrid",
+      "executor": "TorchMamba2AEGEngine",
+      "observable": "71355416c997d5555e03c322f1a1dd662112ea6b2e1ec6ce351c332b083dd0f7",
+      "median_ms": 24.31005,
+      "samples": [
+        {
+          "iteration": -2,
+          "ms": 21.8828
+        },
+        {
+          "iteration": -1,
+          "ms": 20.0024
+        },
+        {
+          "iteration": 0,
+          "ms": 19.9998
+        },
+        {
+          "iteration": 1,
+          "ms": 20.3096
+        },
+        {
+          "iteration": 2,
+          "ms": 20.1045
+        },
+        {
+          "iteration": 3,
+          "ms": 26.2009
+        },
+        {
+          "iteration": 4,
+          "ms": 28.2352
+        },
+        {
+          "iteration": 5,
+          "ms": 24.4968
+        },
+        {
+          "iteration": 6,
+          "ms": 24.5359
+        },
+        {
+          "iteration": 7,
+          "ms": 24.244
+        },
+        {
+          "iteration": 8,
+          "ms": 24.3761
+        },
+        {
+          "iteration": 9,
+          "ms": 24.8946
+        },
+        {
+          "iteration": 10,
+          "ms": 23.7034
+        },
+        {
+          "iteration": 11,
+          "ms": 23.7893
+        }
+      ],
+      "status": "PASS"
+    },
+    "bloom": {
+      "kind": "decoder",
+      "executor": "TorchAEGEngine",
+      "observable": "9c5d8f0d0f2651734c3e19058f6bc1ccd71a68d0c881542f3627dd2846ad0b8d",
+      "median_ms": 5.05715,
+      "samples": [
+        {
+          "iteration": -2,
+          "ms": 6.215
+        },
+        {
+          "iteration": -1,
+          "ms": 5.6103
+        },
+        {
+          "iteration": 0,
+          "ms": 5.0254
+        },
+        {
+          "iteration": 1,
+          "ms": 5.4641
+        },
+        {
+          "iteration": 2,
+          "ms": 5.4958
+        },
+        {
+          "iteration": 3,
+          "ms": 4.9516
+        },
+        {
+          "iteration": 4,
+          "ms": 4.9357
+        },
+        {
+          "iteration": 5,
+          "ms": 5.3822
+        },
+        {
+          "iteration": 6,
+          "ms": 5.0889
+        },
+        {
+          "iteration": 7,
+          "ms": 4.8679
+        },
+        {
+          "iteration": 8,
+          "ms": 5.5589
+        },
+        {
+          "iteration": 9,
+          "ms": 4.8842
+        },
+        {
+          "iteration": 10,
+          "ms": 4.9974
+        },
+        {
+          "iteration": 11,
+          "ms": 5.3775
+        }
+      ],
+      "status": "PASS"
+    },
+    "exaone4": {
+      "kind": "decoder",
+      "executor": "TorchAEGEngine",
+      "observable": "40689ab6b10b4449e0b68fcd18cd899c92e06321948e2417473bf0bdb197cbfe",
+      "median_ms": 7.8827,
+      "samples": [
+        {
+          "iteration": -2,
+          "ms": 10.2166
+        },
+        {
+          "iteration": -1,
+          "ms": 7.2604
+        },
+        {
+          "iteration": 0,
+          "ms": 7.3863
+        },
+        {
+          "iteration": 1,
+          "ms": 7.2776
+        },
+        {
+          "iteration": 2,
+          "ms": 9.1303
+        },
+        {
+          "iteration": 3,
+          "ms": 7.8043
+        },
+        {
+          "iteration": 4,
+          "ms": 7.8412
+        },
+        {
+          "iteration": 5,
+          "ms": 8.5614
+        },
+        {
+          "iteration": 6,
+          "ms": 7.9744
+        },
+        {
+          "iteration": 7,
+          "ms": 9.0471
+        },
+        {
+          "iteration": 8,
+          "ms": 7.898
+        },
+        {
+          "iteration": 9,
+          "ms": 7.976
+        },
+        {
+          "iteration": 10,
+          "ms": 7.7345
+        },
+        {
+          "iteration": 11,
+          "ms": 7.8674
+        }
+      ],
+      "status": "PASS"
+    },
+    "gemma3": {
+      "kind": "decoder",
+      "executor": "TorchAEGEngine",
+      "observable": "c8e1829ac1a1fa677d9712c3bfaf650370aec333d68d1883650ecb23d0efa5a0",
+      "median_ms": 8.9475,
+      "samples": [
+        {
+          "iteration": -2,
+          "ms": 12.0248
+        },
+        {
+          "iteration": -1,
+          "ms": 9.4732
+        },
+        {
+          "iteration": 0,
+          "ms": 8.3995
+        },
+        {
+          "iteration": 1,
+          "ms": 8.9224
+        },
+        {
+          "iteration": 2,
+          "ms": 8.3795
+        },
+        {
+          "iteration": 3,
+          "ms": 10.7806
+        },
+        {
+          "iteration": 4,
+          "ms": 9.6757
+        },
+        {
+          "iteration": 5,
+          "ms": 8.5168
+        },
+        {
+          "iteration": 6,
+          "ms": 8.9726
+        },
+        {
+          "iteration": 7,
+          "ms": 9.8179
+        },
+        {
+          "iteration": 8,
+          "ms": 9.3444
+        },
+        {
+          "iteration": 9,
+          "ms": 9.4425
+        },
+        {
+          "iteration": 10,
+          "ms": 8.9214
+        },
+        {
+          "iteration": 11,
+          "ms": 8.7483
+        }
+      ],
+      "status": "PASS"
+    },
+    "qwen3": {
+      "kind": "decoder",
+      "executor": "TorchAEGEngine",
+      "observable": "9ba87c152d578558ec2797b787779fcca3ab5c2c31cadddbfaf85d3f80625f99",
+      "median_ms": 7.48035,
+      "samples": [
+        {
+          "iteration": -2,
+          "ms": 8.6228
+        },
+        {
+          "iteration": -1,
+          "ms": 7.2082
+        },
+        {
+          "iteration": 0,
+          "ms": 7.2743
+        },
+        {
+          "iteration": 1,
+          "ms": 7.2678
+        },
+        {
+          "iteration": 2,
+          "ms": 6.7836
+        },
+        {
+          "iteration": 3,
+          "ms": 7.3035
+        },
+        {
+          "iteration": 4,
+          "ms": 7.872
+        },
+        {
+          "iteration": 5,
+          "ms": 7.0853
+        },
+        {
+          "iteration": 6,
+          "ms": 7.7645
+        },
+        {
+          "iteration": 7,
+          "ms": 7.6572
+        },
+        {
+          "iteration": 8,
+          "ms": 7.1076
+        },
+        {
+          "iteration": 9,
+          "ms": 11.0349
+        },
+        {
+          "iteration": 10,
+          "ms": 7.6956
+        },
+        {
+          "iteration": 11,
+          "ms": 8.0527
+        }
+      ],
+      "status": "PASS"
+    },
+    "falcon": {
+      "kind": "decoder",
+      "executor": "TorchAEGEngine",
+      "observable": "94520c9913423eb874b486967d54539f4321c104bf910f652f8a33384e8e845b",
+      "median_ms": 5.6846499999999995,
+      "samples": [
+        {
+          "iteration": -2,
+          "ms": 7.9436
+        },
+        {
+          "iteration": -1,
+          "ms": 5.4669
+        },
+        {
+          "iteration": 0,
+          "ms": 5.3744
+        },
+        {
+          "iteration": 1,
+          "ms": 10.5425
+        },
+        {
+          "iteration": 2,
+          "ms": 5.5207
+        },
+        {
+          "iteration": 3,
+          "ms": 6.1883
+        },
+        {
+          "iteration": 4,
+          "ms": 5.5294
+        },
+        {
+          "iteration": 5,
+          "ms": 5.8615
+        },
+        {
+          "iteration": 6,
+          "ms": 5.4016
+        },
+        {
+          "iteration": 7,
+          "ms": 5.3412
+        },
+        {
+          "iteration": 8,
+          "ms": 5.7722
+        },
+        {
+          "iteration": 9,
+          "ms": 5.6669
+        },
+        {
+          "iteration": 10,
+          "ms": 7.2931
+        },
+        {
+          "iteration": 11,
+          "ms": 5.7024
+        }
+      ],
+      "status": "PASS"
+    },
+    "bert": {
+      "kind": "encoder",
+      "executor": "TorchEncoderAEGEngine",
+      "observable": "f997fdb9fcbb40205b6b6b01f1035fa39beb0399f4ecf0e7436728ba015e0ab5",
+      "median_ms": 0.5712999999999999,
+      "samples": [
+        {
+          "iteration": -2,
+          "ms": 1.0038
+        },
+        {
+          "iteration": -1,
+          "ms": 0.6646
+        },
+        {
+          "iteration": 0,
+          "ms": 0.5727
+        },
+        {
+          "iteration": 1,
+          "ms": 0.6105
+        },
+        {
+          "iteration": 2,
+          "ms": 0.5776
+        },
+        {
+          "iteration": 3,
+          "ms": 0.5699
+        },
+        {
+          "iteration": 4,
+          "ms": 0.5529
+        },
+        {
+          "iteration": 5,
+          "ms": 0.5657
+        },
+        {
+          "iteration": 6,
+          "ms": 0.5476
+        },
+        {
+          "iteration": 7,
+          "ms": 0.6327
+        },
+        {
+          "iteration": 8,
+          "ms": 0.5988
+        },
+        {
+          "iteration": 9,
+          "ms": 0.573
+        },
+        {
+          "iteration": 10,
+          "ms": 0.5449
+        },
+        {
+          "iteration": 11,
+          "ms": 0.5663
+        }
+      ],
+      "status": "PASS"
+    },
+    "gptj": {
+      "kind": "decoder",
+      "executor": "TorchAEGEngine",
+      "observable": "739f2337097909e2bf3eb2b1b846a2a320de5dd5fe352c153f2bc9d1dd7fe220",
+      "median_ms": 7.08975,
+      "samples": [
+        {
+          "iteration": -2,
+          "ms": 9.9069
+        },
+        {
+          "iteration": -1,
+          "ms": 6.6335
+        },
+        {
+          "iteration": 0,
+          "ms": 7.2674
+        },
+        {
+          "iteration": 1,
+          "ms": 8.0544
+        },
+        {
+          "iteration": 2,
+          "ms": 7.4722
+        },
+        {
+          "iteration": 3,
+          "ms": 6.3638
+        },
+        {
+          "iteration": 4,
+          "ms": 6.5624
+        },
+        {
+          "iteration": 5,
+          "ms": 7.6014
+        },
+        {
+          "iteration": 6,
+          "ms": 7.1809
+        },
+        {
+          "iteration": 7,
+          "ms": 7.0052
+        },
+        {
+          "iteration": 8,
+          "ms": 6.2225
+        },
+        {
+          "iteration": 9,
+          "ms": 7.0715
+        },
+        {
+          "iteration": 10,
+          "ms": 6.3068
+        },
+        {
+          "iteration": 11,
+          "ms": 7.108
+        }
+      ],
+      "status": "PASS"
+    },
+    "vlm": {
+      "status": "UNSUPPORTED"
+    },
+    "whisper": {
+      "status": "UNSUPPORTED"
+    },
+    "llama": {
+      "kind": "decoder",
+      "executor": "TorchAEGEngine",
+      "observable": "4aeaa83ab99ff5277b38bfe9a6cb668ca48470dad452f281287efa66d049077d",
+      "median_ms": 6.6937,
+      "samples": [
+        {
+          "iteration": -2,
+          "ms": 8.2555
+        },
+        {
+          "iteration": -1,
+          "ms": 6.9342
+        },
+        {
+          "iteration": 0,
+          "ms": 6.1938
+        },
+        {
+          "iteration": 1,
+          "ms": 6.0682
+        },
+        {
+          "iteration": 2,
+          "ms": 7.2567
+        },
+        {
+          "iteration": 3,
+          "ms": 6.1648
+        },
+        {
+          "iteration": 4,
+          "ms": 6.4973
+        },
+        {
+          "iteration": 5,
+          "ms": 6.1177
+        },
+        {
+          "iteration": 6,
+          "ms": 8.9586
+        },
+        {
+          "iteration": 7,
+          "ms": 6.8901
+        },
+        {
+          "iteration": 8,
+          "ms": 7.7479
+        },
+        {
+          "iteration": 9,
+          "ms": 7.0329
+        },
+        {
+          "iteration": 10,
+          "ms": 7.5408
+        },
+        {
+          "iteration": 11,
+          "ms": 6.3793
+        }
+      ],
+      "status": "PASS"
+    },
+    "deepseek_mla": {
+      "status": "UNSUPPORTED"
+    }
+  }
+}

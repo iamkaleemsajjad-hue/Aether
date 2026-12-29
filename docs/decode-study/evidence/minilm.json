@@ -1,0 +1,208 @@
+{
+  "runtime": "391fbbb5a3e3402d942d1e9df4a9b17ac4dd41cf1f3fea2cbcae3262da8177bb",
+  "device": "cpu",
+  "manifest": "f1a33bb7142dddf3b98ee6ca7d1ba0326bb9dc9e5cb3ad0d5a5e0b81fbbd3b7e",
+  "source": "sha256:d5bb51729f77cdaccf1a4cced5840852a13af2fe50c866dd51887f5d68b07586",
+  "input_cycle": [
+    1996,
+    4248,
+    2829,
+    4419,
+    14523,
+    2058,
+    1996,
+    13971,
+    3899,
+    1012,
+    13366,
+    5587,
+    1006,
+    1037,
+    1010,
+    1038,
+    1007,
+    1024,
+    2709,
+    1037,
+    1009,
+    1038,
+    2045,
+    2024,
+    2093,
+    18108,
+    1998,
+    2048,
+    4589,
+    2015,
+    1012,
+    2045,
+    2024,
+    2274,
+    10962,
+    1999,
+    2561,
+    1012
+  ],
+  "metrics": [
+    {
+      "length": 32,
+      "engine": "EncoderExecutionEngine",
+      "hidden": {
+        "positions": 32,
+        "width": 384,
+        "max_abs": 1.7881393432617188e-06,
+        "mae": 2.2510705833799863e-07,
+        "max_scaled": 0.012553805783750316,
+        "min_cosine": 0.999999999999357
+      },
+      "pool": {
+        "positions": 1,
+        "width": 384,
+        "max_abs": 1.6577541828155518e-07,
+        "mae": 3.8036887417547405e-08,
+        "max_scaled": 0.0016123899931301496,
+        "min_cosine": 0.9999999999997816
+      }
+    },
+    {
+      "length": 32,
+      "engine": "TorchEncoderAEGEngine",
+      "hidden": {
+        "positions": 32,
+        "width": 384,
+        "max_abs": 1.6689300537109375e-06,
+        "mae": 1.8960287208093693e-07,
+        "max_scaled": 0.010230165272226697,
+        "min_cosine": 0.9999999999996123
+      },
+      "pool": {
+        "positions": 1,
+        "width": 384,
+        "max_abs": 1.1920928955078125e-07,
+        "mae": 3.0218264631306134e-08,
+        "max_scaled": 0.0010491436869555625,
+        "min_cosine": 0.9999999999998851
+      }
+    },
+    {
+      "length": 128,
+      "engine": "EncoderExecutionEngine",
+      "hidden": {
+        "positions": 128,
+        "width": 384,
+        "max_abs": 1.7881393432617188e-06,
+        "mae": 1.5301612185470692e-07,
+        "max_scaled": 0.010149157134208438,
+        "min_cosine": 0.999999999999544
+      },
+      "pool": {
+        "positions": 1,
+        "width": 384,
+        "max_abs": 1.1175870895385742e-07,
+        "mae": 2.966332128077435e-08,
+        "max_scaled": 0.0010714060489428424,
+        "min_cosine": 0.9999999999998657
+      }
+    },
+    {
+      "length": 128,
+      "engine": "TorchEncoderAEGEngine",
+      "hidden": {
+        "positions": 128,
+        "width": 384,
+        "max_abs": 1.430511474609375e-06,
+        "mae": 1.3628217843698423e-07,
+        "max_scaled": 0.008705257381535242,
+        "min_cosine": 0.999999999999658
+      },
+      "pool": {
+        "positions": 1,
+        "width": 384,
+        "max_abs": 1.1920928955078125e-07,
+        "mae": 2.641657677789529e-08,
+        "max_scaled": 0.001056425634310634,
+        "min_cosine": 0.9999999999998928
+      }
+    },
+    {
+      "length": 256,
+      "engine": "EncoderExecutionEngine",
+      "hidden": {
+        "positions": 256,
+        "width": 384,
+        "max_abs": 2.2649765014648438e-06,
+        "mae": 1.7112567822829527e-07,
+        "max_scaled": 0.014440736195526887,
+        "min_cosine": 0.9999999999992976
+      },
+      "pool": {
+        "positions": 1,
+        "width": 384,
+        "max_abs": 1.341104507446289e-07,
+        "mae": 3.017013720333731e-08,
+        "max_scaled": 0.0012412540036130697,
+        "min_cosine": 0.9999999999998583
+      }
+    },
+    {
+      "length": 256,
+      "engine": "TorchEncoderAEGEngine",
+      "hidden": {
+        "positions": 256,
+        "width": 384,
+        "max_abs": 2.86102294921875e-06,
+        "mae": 1.5229291835732947e-07,
+        "max_scaled": 0.013731891276092768,
+        "min_cosine": 0.9999999999990815
+      },
+      "pool": {
+        "positions": 1,
+        "width": 384,
+        "max_abs": 8.940696716308594e-08,
+        "mae": 2.4206807817487668e-08,
+        "max_scaled": 0.0007891719713052863,
+        "min_cosine": 0.9999999999999226
+      }
+    },
+    {
+      "length": 512,
+      "engine": "EncoderExecutionEngine",
+      "hidden": {
+        "positions": 512,
+        "width": 384,
+        "max_abs": 2.8014183044433594e-06,
+        "mae": 1.8609767446577512e-07,
+        "max_scaled": 0.016899085421496984,
+        "min_cosine": 0.9999999999982732
+      },
+      "pool": {
+        "positions": 1,
+        "width": 384,
+        "max_abs": 1.2665987014770508e-07,
+        "mae": 3.235906357682931e-08,
+        "max_scaled": 0.001241426829545031,
+        "min_cosine": 0.9999999999998267
+      }
+    },
+    {
+      "length": 512,
+      "engine": "TorchEncoderAEGEngine",
+      "hidden": {
+        "positions": 512,
+        "width": 384,
+        "max_abs": 2.5033950805664062e-06,
+        "mae": 1.4462075907831768e-07,
+        "max_scaled": 0.015720079579534283,
+        "min_cosine": 0.999999999999371
+      },
+      "pool": {
+        "positions": 1,
+        "width": 384,
+        "max_abs": 7.450580596923828e-08,
+        "mae": 1.920125214383006e-08,
+        "max_scaled": 0.0006958323272910196,
+        "min_cosine": 0.9999999999999383
+      }
+    }
+  ]
+}

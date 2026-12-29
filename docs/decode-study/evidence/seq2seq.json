@@ -1,0 +1,1499 @@
+{
+  "cores": [
+    0,
+    2
+  ],
+  "numpy": "1.26.4",
+  "torch": "2.9.1+cpu",
+  "synthetic": true,
+  "cases": [
+    {
+      "executor": "Seq2SeqExecutionEngine",
+      "width": 32,
+      "layers": 2,
+      "length": 32,
+      "tokens": [
+        4,
+        807,
+        33,
+        346,
+        929,
+        879,
+        879,
+        879,
+        4,
+        807,
+        484,
+        524
+      ],
+      "slots": 2,
+      "retained_bytes": 16384,
+      "median_ms_off_on": [
+        6.23235,
+        5.9061
+      ],
+      "samples": [
+        {
+          "iteration": -2,
+          "cache": false,
+          "ms": 6.4799
+        },
+        {
+          "iteration": -2,
+          "cache": true,
+          "ms": 5.1137
+        },
+        {
+          "iteration": -1,
+          "cache": true,
+          "ms": 9.9967
+        },
+        {
+          "iteration": -1,
+          "cache": false,
+          "ms": 5.8473
+        },
+        {
+          "iteration": 0,
+          "cache": false,
+          "ms": 5.688
+        },
+        {
+          "iteration": 0,
+          "cache": true,
+          "ms": 5.9032
+        },
+        {
+          "iteration": 1,
+          "cache": true,
+          "ms": 6.3969
+        },
+        {
+          "iteration": 1,
+          "cache": false,
+          "ms": 6.1611
+        },
+        {
+          "iteration": 2,
+          "cache": false,
+          "ms": 8.3279
+        },
+        {
+          "iteration": 2,
+          "cache": true,
+          "ms": 7.2677
+        },
+        {
+          "iteration": 3,
+          "cache": true,
+          "ms": 5.7045
+        },
+        {
+          "iteration": 3,
+          "cache": false,
+          "ms": 5.6476
+        },
+        {
+          "iteration": 4,
+          "cache": true,
+          "ms": 5.5545
+        },
+        {
+          "iteration": 4,
+          "cache": false,
+          "ms": 6.4689
+        },
+        {
+          "iteration": 5,
+          "cache": false,
+          "ms": 5.5646
+        },
+        {
+          "iteration": 5,
+          "cache": true,
+          "ms": 5.4951
+        },
+        {
+          "iteration": 6,
+          "cache": true,
+          "ms": 5.9961
+        },
+        {
+          "iteration": 6,
+          "cache": false,
+          "ms": 5.6286
+        },
+        {
+          "iteration": 7,
+          "cache": false,
+          "ms": 5.4643
+        },
+        {
+          "iteration": 7,
+          "cache": true,
+          "ms": 5.2228
+        },
+        {
+          "iteration": 8,
+          "cache": true,
+          "ms": 5.3235
+        },
+        {
+          "iteration": 8,
+          "cache": false,
+          "ms": 5.5255
+        },
+        {
+          "iteration": 9,
+          "cache": false,
+          "ms": 6.0666
+        },
+        {
+          "iteration": 9,
+          "cache": true,
+          "ms": 7.2821
+        },
+        {
+          "iteration": 10,
+          "cache": true,
+          "ms": 5.909
+        },
+        {
+          "iteration": 10,
+          "cache": false,
+          "ms": 6.3036
+        },
+        {
+          "iteration": 11,
+          "cache": false,
+          "ms": 12.2507
+        },
+        {
+          "iteration": 11,
+          "cache": true,
+          "ms": 9.0631
+        },
+        {
+          "iteration": 12,
+          "cache": false,
+          "ms": 6.3462
+        },
+        {
+          "iteration": 12,
+          "cache": true,
+          "ms": 9.6859
+        },
+        {
+          "iteration": 13,
+          "cache": true,
+          "ms": 13.794
+        },
+        {
+          "iteration": 13,
+          "cache": false,
+          "ms": 9.83
+        },
+        {
+          "iteration": 14,
+          "cache": true,
+          "ms": 6.4999
+        },
+        {
+          "iteration": 14,
+          "cache": false,
+          "ms": 7.9196
+        },
+        {
+          "iteration": 15,
+          "cache": false,
+          "ms": 6.9352
+        },
+        {
+          "iteration": 15,
+          "cache": true,
+          "ms": 5.7865
+        },
+        {
+          "iteration": 16,
+          "cache": true,
+          "ms": 5.393
+        },
+        {
+          "iteration": 16,
+          "cache": false,
+          "ms": 6.3945
+        },
+        {
+          "iteration": 17,
+          "cache": false,
+          "ms": 6.1271
+        },
+        {
+          "iteration": 17,
+          "cache": true,
+          "ms": 5.8399
+        },
+        {
+          "iteration": 18,
+          "cache": true,
+          "ms": 5.6114
+        },
+        {
+          "iteration": 18,
+          "cache": false,
+          "ms": 5.7173
+        },
+        {
+          "iteration": 19,
+          "cache": false,
+          "ms": 8.4564
+        },
+        {
+          "iteration": 19,
+          "cache": true,
+          "ms": 6.7037
+        }
+      ]
+    },
+    {
+      "executor": "TorchSeq2SeqAEGEngine",
+      "width": 32,
+      "layers": 2,
+      "length": 32,
+      "tokens": [
+        4,
+        807,
+        33,
+        346,
+        929,
+        879,
+        879,
+        879,
+        4,
+        807,
+        484,
+        524
+      ],
+      "slots": 2,
+      "retained_bytes": 16384,
+      "median_ms_off_on": [
+        7.11305,
+        7.2416
+      ],
+      "samples": [
+        {
+          "iteration": -2,
+          "cache": false,
+          "ms": 11.6835
+        },
+        {
+          "iteration": -2,
+          "cache": true,
+          "ms": 7.1405
+        },
+        {
+          "iteration": -1,
+          "cache": true,
+          "ms": 7.3487
+        },
+        {
+          "iteration": -1,
+          "cache": false,
+          "ms": 7.2688
+        },
+        {
+          "iteration": 0,
+          "cache": false,
+          "ms": 7.3145
+        },
+        {
+          "iteration": 0,
+          "cache": true,
+          "ms": 6.8487
+        },
+        {
+          "iteration": 1,
+          "cache": true,
+          "ms": 7.2869
+        },
+        {
+          "iteration": 1,
+          "cache": false,
+          "ms": 6.9947
+        },
+        {
+          "iteration": 2,
+          "cache": false,
+          "ms": 7.0727
+        },
+        {
+          "iteration": 2,
+          "cache": true,
+          "ms": 8.028
+        },
+        {
+          "iteration": 3,
+          "cache": true,
+          "ms": 23.5352
+        },
+        {
+          "iteration": 3,
+          "cache": false,
+          "ms": 7.0693
+        },
+        {
+          "iteration": 4,
+          "cache": true,
+          "ms": 8.0671
+        },
+        {
+          "iteration": 4,
+          "cache": false,
+          "ms": 7.0468
+        },
+        {
+          "iteration": 5,
+          "cache": false,
+          "ms": 7.1077
+        },
+        {
+          "iteration": 5,
+          "cache": true,
+          "ms": 7.0204
+        },
+        {
+          "iteration": 6,
+          "cache": true,
+          "ms": 6.9197
+        },
+        {
+          "iteration": 6,
+          "cache": false,
+          "ms": 7.2288
+        },
+        {
+          "iteration": 7,
+          "cache": false,
+          "ms": 7.0775
+        },
+        {
+          "iteration": 7,
+          "cache": true,
+          "ms": 6.8955
+        },
+        {
+          "iteration": 8,
+          "cache": true,
+          "ms": 9.9878
+        },
+        {
+          "iteration": 8,
+          "cache": false,
+          "ms": 9.4682
+        },
+        {
+          "iteration": 9,
+          "cache": false,
+          "ms": 7.6065
+        },
+        {
+          "iteration": 9,
+          "cache": true,
+          "ms": 7.5482
+        },
+        {
+          "iteration": 10,
+          "cache": true,
+          "ms": 7.0645
+        },
+        {
+          "iteration": 10,
+          "cache": false,
+          "ms": 7.1184
+        },
+        {
+          "iteration": 11,
+          "cache": false,
+          "ms": 7.8947
+        },
+        {
+          "iteration": 11,
+          "cache": true,
+          "ms": 6.9432
+        },
+        {
+          "iteration": 12,
+          "cache": false,
+          "ms": 7.1222
+        },
+        {
+          "iteration": 12,
+          "cache": true,
+          "ms": 7.1963
+        },
+        {
+          "iteration": 13,
+          "cache": true,
+          "ms": 7.4724
+        },
+        {
+          "iteration": 13,
+          "cache": false,
+          "ms": 7.1055
+        },
+        {
+          "iteration": 14,
+          "cache": true,
+          "ms": 7.7849
+        },
+        {
+          "iteration": 14,
+          "cache": false,
+          "ms": 6.8915
+        },
+        {
+          "iteration": 15,
+          "cache": false,
+          "ms": 6.8478
+        },
+        {
+          "iteration": 15,
+          "cache": true,
+          "ms": 6.6327
+        },
+        {
+          "iteration": 16,
+          "cache": true,
+          "ms": 8.4841
+        },
+        {
+          "iteration": 16,
+          "cache": false,
+          "ms": 7.2928
+        },
+        {
+          "iteration": 17,
+          "cache": false,
+          "ms": 9.8438
+        },
+        {
+          "iteration": 17,
+          "cache": true,
+          "ms": 7.0961
+        },
+        {
+          "iteration": 18,
+          "cache": true,
+          "ms": 7.4798
+        },
+        {
+          "iteration": 18,
+          "cache": false,
+          "ms": 6.851
+        },
+        {
+          "iteration": 19,
+          "cache": false,
+          "ms": 7.1196
+        },
+        {
+          "iteration": 19,
+          "cache": true,
+          "ms": 6.7919
+        }
+      ]
+    },
+    {
+      "executor": "Seq2SeqExecutionEngine",
+      "width": 128,
+      "layers": 3,
+      "length": 128,
+      "tokens": [
+        902,
+        401,
+        526,
+        902,
+        401,
+        526,
+        902,
+        13,
+        526,
+        844,
+        35,
+        567
+      ],
+      "slots": 2,
+      "retained_bytes": 262144,
+      "median_ms_off_on": [
+        44.7997,
+        39.54415
+      ],
+      "samples": [
+        {
+          "iteration": -2,
+          "cache": false,
+          "ms": 50.2523
+        },
+        {
+          "iteration": -2,
+          "cache": true,
+          "ms": 47.3162
+        },
+        {
+          "iteration": -1,
+          "cache": true,
+          "ms": 45.7972
+        },
+        {
+          "iteration": -1,
+          "cache": false,
+          "ms": 47.4614
+        },
+        {
+          "iteration": 0,
+          "cache": false,
+          "ms": 44.7693
+        },
+        {
+          "iteration": 0,
+          "cache": true,
+          "ms": 39.5379
+        },
+        {
+          "iteration": 1,
+          "cache": true,
+          "ms": 42.6634
+        },
+        {
+          "iteration": 1,
+          "cache": false,
+          "ms": 43.4529
+        },
+        {
+          "iteration": 2,
+          "cache": false,
+          "ms": 43.1912
+        },
+        {
+          "iteration": 2,
+          "cache": true,
+          "ms": 36.2176
+        },
+        {
+          "iteration": 3,
+          "cache": true,
+          "ms": 40.7085
+        },
+        {
+          "iteration": 3,
+          "cache": false,
+          "ms": 47.3367
+        },
+        {
+          "iteration": 4,
+          "cache": true,
+          "ms": 39.9422
+        },
+        {
+          "iteration": 4,
+          "cache": false,
+          "ms": 43.1198
+        },
+        {
+          "iteration": 5,
+          "cache": false,
+          "ms": 42.3166
+        },
+        {
+          "iteration": 5,
+          "cache": true,
+          "ms": 38.6351
+        },
+        {
+          "iteration": 6,
+          "cache": true,
+          "ms": 37.595
+        },
+        {
+          "iteration": 6,
+          "cache": false,
+          "ms": 43.9695
+        },
+        {
+          "iteration": 7,
+          "cache": false,
+          "ms": 43.073
+        },
+        {
+          "iteration": 7,
+          "cache": true,
+          "ms": 37.4494
+        },
+        {
+          "iteration": 8,
+          "cache": true,
+          "ms": 39.2741
+        },
+        {
+          "iteration": 8,
+          "cache": false,
+          "ms": 47.4723
+        },
+        {
+          "iteration": 9,
+          "cache": false,
+          "ms": 43.1849
+        },
+        {
+          "iteration": 9,
+          "cache": true,
+          "ms": 43.8516
+        },
+        {
+          "iteration": 10,
+          "cache": true,
+          "ms": 39.6741
+        },
+        {
+          "iteration": 10,
+          "cache": false,
+          "ms": 44.8864
+        },
+        {
+          "iteration": 11,
+          "cache": false,
+          "ms": 40.8385
+        },
+        {
+          "iteration": 11,
+          "cache": true,
+          "ms": 37.3678
+        },
+        {
+          "iteration": 12,
+          "cache": false,
+          "ms": 45.1517
+        },
+        {
+          "iteration": 12,
+          "cache": true,
+          "ms": 35.8904
+        },
+        {
+          "iteration": 13,
+          "cache": true,
+          "ms": 43.8903
+        },
+        {
+          "iteration": 13,
+          "cache": false,
+          "ms": 44.8301
+        },
+        {
+          "iteration": 14,
+          "cache": true,
+          "ms": 39.5504
+        },
+        {
+          "iteration": 14,
+          "cache": false,
+          "ms": 41.4331
+        },
+        {
+          "iteration": 15,
+          "cache": false,
+          "ms": 45.7757
+        },
+        {
+          "iteration": 15,
+          "cache": true,
+          "ms": 39.2275
+        },
+        {
+          "iteration": 16,
+          "cache": true,
+          "ms": 36.5661
+        },
+        {
+          "iteration": 16,
+          "cache": false,
+          "ms": 46.9399
+        },
+        {
+          "iteration": 17,
+          "cache": false,
+          "ms": 45.7939
+        },
+        {
+          "iteration": 17,
+          "cache": true,
+          "ms": 47.3627
+        },
+        {
+          "iteration": 18,
+          "cache": true,
+          "ms": 48.9428
+        },
+        {
+          "iteration": 18,
+          "cache": false,
+          "ms": 50.9503
+        },
+        {
+          "iteration": 19,
+          "cache": false,
+          "ms": 58.1388
+        },
+        {
+          "iteration": 19,
+          "cache": true,
+          "ms": 40.8988
+        }
+      ]
+    },
+    {
+      "executor": "TorchSeq2SeqAEGEngine",
+      "width": 128,
+      "layers": 3,
+      "length": 128,
+      "tokens": [
+        902,
+        401,
+        526,
+        902,
+        401,
+        526,
+        902,
+        13,
+        526,
+        844,
+        35,
+        567
+      ],
+      "slots": 2,
+      "retained_bytes": 262144,
+      "median_ms_off_on": [
+        23.3016,
+        21.96175
+      ],
+      "samples": [
+        {
+          "iteration": -2,
+          "cache": false,
+          "ms": 17.8455
+        },
+        {
+          "iteration": -2,
+          "cache": true,
+          "ms": 14.4797
+        },
+        {
+          "iteration": -1,
+          "cache": true,
+          "ms": 16.6225
+        },
+        {
+          "iteration": -1,
+          "cache": false,
+          "ms": 18.9903
+        },
+        {
+          "iteration": 0,
+          "cache": false,
+          "ms": 14.6983
+        },
+        {
+          "iteration": 0,
+          "cache": true,
+          "ms": 14.2056
+        },
+        {
+          "iteration": 1,
+          "cache": true,
+          "ms": 22.1926
+        },
+        {
+          "iteration": 1,
+          "cache": false,
+          "ms": 18.1927
+        },
+        {
+          "iteration": 2,
+          "cache": false,
+          "ms": 27.627
+        },
+        {
+          "iteration": 2,
+          "cache": true,
+          "ms": 33.5887
+        },
+        {
+          "iteration": 3,
+          "cache": true,
+          "ms": 29.1842
+        },
+        {
+          "iteration": 3,
+          "cache": false,
+          "ms": 22.0609
+        },
+        {
+          "iteration": 4,
+          "cache": true,
+          "ms": 17.9201
+        },
+        {
+          "iteration": 4,
+          "cache": false,
+          "ms": 22.5311
+        },
+        {
+          "iteration": 5,
+          "cache": false,
+          "ms": 24.0559
+        },
+        {
+          "iteration": 5,
+          "cache": true,
+          "ms": 20.4094
+        },
+        {
+          "iteration": 6,
+          "cache": true,
+          "ms": 19.8837
+        },
+        {
+          "iteration": 6,
+          "cache": false,
+          "ms": 60.6663
+        },
+        {
+          "iteration": 7,
+          "cache": false,
+          "ms": 21.4376
+        },
+        {
+          "iteration": 7,
+          "cache": true,
+          "ms": 21.3733
+        },
+        {
+          "iteration": 8,
+          "cache": true,
+          "ms": 17.5725
+        },
+        {
+          "iteration": 8,
+          "cache": false,
+          "ms": 38.6111
+        },
+        {
+          "iteration": 9,
+          "cache": false,
+          "ms": 16.7683
+        },
+        {
+          "iteration": 9,
+          "cache": true,
+          "ms": 18.1322
+        },
+        {
+          "iteration": 10,
+          "cache": true,
+          "ms": 21.7309
+        },
+        {
+          "iteration": 10,
+          "cache": false,
+          "ms": 15.2339
+        },
+        {
+          "iteration": 11,
+          "cache": false,
+          "ms": 35.987
+        },
+        {
+          "iteration": 11,
+          "cache": true,
+          "ms": 25.441
+        },
+        {
+          "iteration": 12,
+          "cache": false,
+          "ms": 22.3333
+        },
+        {
+          "iteration": 12,
+          "cache": true,
+          "ms": 23.0417
+        },
+        {
+          "iteration": 13,
+          "cache": true,
+          "ms": 18.5162
+        },
+        {
+          "iteration": 13,
+          "cache": false,
+          "ms": 23.1948
+        },
+        {
+          "iteration": 14,
+          "cache": true,
+          "ms": 21.5881
+        },
+        {
+          "iteration": 14,
+          "cache": false,
+          "ms": 37.4693
+        },
+        {
+          "iteration": 15,
+          "cache": false,
+          "ms": 23.1184
+        },
+        {
+          "iteration": 15,
+          "cache": true,
+          "ms": 25.766
+        },
+        {
+          "iteration": 16,
+          "cache": true,
+          "ms": 29.5272
+        },
+        {
+          "iteration": 16,
+          "cache": false,
+          "ms": 33.5295
+        },
+        {
+          "iteration": 17,
+          "cache": false,
+          "ms": 36.0631
+        },
+        {
+          "iteration": 17,
+          "cache": true,
+          "ms": 32.0454
+        },
+        {
+          "iteration": 18,
+          "cache": true,
+          "ms": 23.0316
+        },
+        {
+          "iteration": 18,
+          "cache": false,
+          "ms": 28.0594
+        },
+        {
+          "iteration": 19,
+          "cache": false,
+          "ms": 23.4084
+        },
+        {
+          "iteration": 19,
+          "cache": true,
+          "ms": 27.443
+        }
+      ]
+    },
+    {
+      "executor": "Seq2SeqExecutionEngine",
+      "width": 256,
+      "layers": 4,
+      "length": 256,
+      "tokens": [
+        469,
+        163,
+        163,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        432,
+        432,
+        432
+      ],
+      "slots": 2,
+      "retained_bytes": 1048576,
+      "median_ms_off_on": [
+        227.55610000000001,
+        205.625
+      ],
+      "samples": [
+        {
+          "iteration": -2,
+          "cache": false,
+          "ms": 248.414
+        },
+        {
+          "iteration": -2,
+          "cache": true,
+          "ms": 197.6836
+        },
+        {
+          "iteration": -1,
+          "cache": true,
+          "ms": 202.019
+        },
+        {
+          "iteration": -1,
+          "cache": false,
+          "ms": 227.1413
+        },
+        {
+          "iteration": 0,
+          "cache": false,
+          "ms": 227.5961
+        },
+        {
+          "iteration": 0,
+          "cache": true,
+          "ms": 203.1017
+        },
+        {
+          "iteration": 1,
+          "cache": true,
+          "ms": 219.699
+        },
+        {
+          "iteration": 1,
+          "cache": false,
+          "ms": 219.9611
+        },
+        {
+          "iteration": 2,
+          "cache": false,
+          "ms": 227.0001
+        },
+        {
+          "iteration": 2,
+          "cache": true,
+          "ms": 218.2707
+        },
+        {
+          "iteration": 3,
+          "cache": true,
+          "ms": 226.9371
+        },
+        {
+          "iteration": 3,
+          "cache": false,
+          "ms": 275.5876
+        },
+        {
+          "iteration": 4,
+          "cache": true,
+          "ms": 244.4066
+        },
+        {
+          "iteration": 4,
+          "cache": false,
+          "ms": 236.1644
+        },
+        {
+          "iteration": 5,
+          "cache": false,
+          "ms": 225.3256
+        },
+        {
+          "iteration": 5,
+          "cache": true,
+          "ms": 211.3231
+        },
+        {
+          "iteration": 6,
+          "cache": true,
+          "ms": 213.8372
+        },
+        {
+          "iteration": 6,
+          "cache": false,
+          "ms": 254.2578
+        },
+        {
+          "iteration": 7,
+          "cache": false,
+          "ms": 226.212
+        },
+        {
+          "iteration": 7,
+          "cache": true,
+          "ms": 202.447
+        },
+        {
+          "iteration": 8,
+          "cache": true,
+          "ms": 207.0883
+        },
+        {
+          "iteration": 8,
+          "cache": false,
+          "ms": 227.9434
+        },
+        {
+          "iteration": 9,
+          "cache": false,
+          "ms": 218.4074
+        },
+        {
+          "iteration": 9,
+          "cache": true,
+          "ms": 200.2237
+        },
+        {
+          "iteration": 10,
+          "cache": true,
+          "ms": 195.0449
+        },
+        {
+          "iteration": 10,
+          "cache": false,
+          "ms": 231.1335
+        },
+        {
+          "iteration": 11,
+          "cache": false,
+          "ms": 243.0967
+        },
+        {
+          "iteration": 11,
+          "cache": true,
+          "ms": 192.736
+        },
+        {
+          "iteration": 12,
+          "cache": false,
+          "ms": 224.6846
+        },
+        {
+          "iteration": 12,
+          "cache": true,
+          "ms": 200.5579
+        },
+        {
+          "iteration": 13,
+          "cache": true,
+          "ms": 199.3284
+        },
+        {
+          "iteration": 13,
+          "cache": false,
+          "ms": 215.1529
+        },
+        {
+          "iteration": 14,
+          "cache": true,
+          "ms": 207.5213
+        },
+        {
+          "iteration": 14,
+          "cache": false,
+          "ms": 245.5522
+        },
+        {
+          "iteration": 15,
+          "cache": false,
+          "ms": 232.4241
+        },
+        {
+          "iteration": 15,
+          "cache": true,
+          "ms": 211.3809
+        },
+        {
+          "iteration": 16,
+          "cache": true,
+          "ms": 201.9854
+        },
+        {
+          "iteration": 16,
+          "cache": false,
+          "ms": 235.0621
+        },
+        {
+          "iteration": 17,
+          "cache": false,
+          "ms": 227.5161
+        },
+        {
+          "iteration": 17,
+          "cache": true,
+          "ms": 206.4933
+        },
+        {
+          "iteration": 18,
+          "cache": true,
+          "ms": 202.6721
+        },
+        {
+          "iteration": 18,
+          "cache": false,
+          "ms": 224.478
+        },
+        {
+          "iteration": 19,
+          "cache": false,
+          "ms": 225.0306
+        },
+        {
+          "iteration": 19,
+          "cache": true,
+          "ms": 204.7567
+        }
+      ]
+    },
+    {
+      "executor": "TorchSeq2SeqAEGEngine",
+      "width": 256,
+      "layers": 4,
+      "length": 256,
+      "tokens": [
+        469,
+        163,
+        163,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        432,
+        432,
+        432
+      ],
+      "slots": 2,
+      "retained_bytes": 1048576,
+      "median_ms_off_on": [
+        68.50725,
+        58.4149
+      ],
+      "samples": [
+        {
+          "iteration": -2,
+          "cache": false,
+          "ms": 100.9796
+        },
+        {
+          "iteration": -2,
+          "cache": true,
+          "ms": 60.8195
+        },
+        {
+          "iteration": -1,
+          "cache": true,
+          "ms": 62.638
+        },
+        {
+          "iteration": -1,
+          "cache": false,
+          "ms": 69.8451
+        },
+        {
+          "iteration": 0,
+          "cache": false,
+          "ms": 61.5568
+        },
+        {
+          "iteration": 0,
+          "cache": true,
+          "ms": 55.8953
+        },
+        {
+          "iteration": 1,
+          "cache": true,
+          "ms": 61.1578
+        },
+        {
+          "iteration": 1,
+          "cache": false,
+          "ms": 64.049
+        },
+        {
+          "iteration": 2,
+          "cache": false,
+          "ms": 70.6262
+        },
+        {
+          "iteration": 2,
+          "cache": true,
+          "ms": 59.1191
+        },
+        {
+          "iteration": 3,
+          "cache": true,
+          "ms": 54.5473
+        },
+        {
+          "iteration": 3,
+          "cache": false,
+          "ms": 66.8031
+        },
+        {
+          "iteration": 4,
+          "cache": true,
+          "ms": 58.5314
+        },
+        {
+          "iteration": 4,
+          "cache": false,
+          "ms": 71.3377
+        },
+        {
+          "iteration": 5,
+          "cache": false,
+          "ms": 62.4767
+        },
+        {
+          "iteration": 5,
+          "cache": true,
+          "ms": 64.1659
+        },
+        {
+          "iteration": 6,
+          "cache": true,
+          "ms": 58.2984
+        },
+        {
+          "iteration": 6,
+          "cache": false,
+          "ms": 73.7877
+        },
+        {
+          "iteration": 7,
+          "cache": false,
+          "ms": 108.1616
+        },
+        {
+          "iteration": 7,
+          "cache": true,
+          "ms": 81.534
+        },
+        {
+          "iteration": 8,
+          "cache": true,
+          "ms": 61.5257
+        },
+        {
+          "iteration": 8,
+          "cache": false,
+          "ms": 102.9899
+        },
+        {
+          "iteration": 9,
+          "cache": false,
+          "ms": 112.4442
+        },
+        {
+          "iteration": 9,
+          "cache": true,
+          "ms": 80.9131
+        },
+        {
+          "iteration": 10,
+          "cache": true,
+          "ms": 97.0502
+        },
+        {
+          "iteration": 10,
+          "cache": false,
+          "ms": 87.6275
+        },
+        {
+          "iteration": 11,
+          "cache": false,
+          "ms": 75.9279
+        },
+        {
+          "iteration": 11,
+          "cache": true,
+          "ms": 85.8991
+        },
+        {
+          "iteration": 12,
+          "cache": false,
+          "ms": 115.0939
+        },
+        {
+          "iteration": 12,
+          "cache": true,
+          "ms": 53.9536
+        },
+        {
+          "iteration": 13,
+          "cache": true,
+          "ms": 56.0179
+        },
+        {
+          "iteration": 13,
+          "cache": false,
+          "ms": 69.3771
+        },
+        {
+          "iteration": 14,
+          "cache": true,
+          "ms": 54.4351
+        },
+        {
+          "iteration": 14,
+          "cache": false,
+          "ms": 61.4501
+        },
+        {
+          "iteration": 15,
+          "cache": false,
+          "ms": 64.9862
+        },
+        {
+          "iteration": 15,
+          "cache": true,
+          "ms": 57.1129
+        },
+        {
+          "iteration": 16,
+          "cache": true,
+          "ms": 54.6144
+        },
+        {
+          "iteration": 16,
+          "cache": false,
+          "ms": 63.2984
+        },
+        {
+          "iteration": 17,
+          "cache": false,
+          "ms": 64.2914
+        },
+        {
+          "iteration": 17,
+          "cache": true,
+          "ms": 65.6472
+        },
+        {
+          "iteration": 18,
+          "cache": true,
+          "ms": 55.4736
+        },
+        {
+          "iteration": 18,
+          "cache": false,
+          "ms": 67.6374
+        },
+        {
+          "iteration": 19,
+          "cache": false,
+          "ms": 59.9627
+        },
+        {
+          "iteration": 19,
+          "cache": true,
+          "ms": 57.9851
+        }
+      ]
+    }
+  ]
+}

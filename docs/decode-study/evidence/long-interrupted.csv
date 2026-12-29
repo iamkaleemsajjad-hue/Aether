@@ -1,0 +1,3 @@
+model,block,arm,worker_status,comparison,unqualified_median_tps
+Pythia-70M,0,after-torch_packed,measured,incomplete,71.86121443908468
+Pythia-70M,0,control-llama_cpp,incomplete,incomplete,63.206580436700214

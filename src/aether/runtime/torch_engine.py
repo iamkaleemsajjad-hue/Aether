@@ -186,6 +186,25 @@ def _torch_layer_norm(torch: Any, value: Any, weight: Any, eps: float) -> Any:
     return centered.div_(scale) * weight
 
 
+def _greedy_token_ids(torch: Any, logits: Any, *, batched: bool = False) -> Any:
+    """Reduce large contiguous FP32 vocabularies with the CPU row max kernel.
+
+    Both reductions return the first maximal index. Keep the native argmax
+    route on accelerators, on small or strided rows and for other dtypes.
+    State and seq2seq executors historically use a single flat reduction.
+    """
+    if (
+        logits.device.type == "cpu"
+        and logits.dtype == torch.float32
+        and logits.ndim in ((1, 2) if batched else (1,))
+        and logits.shape[-1] >= 2048
+        and logits.is_contiguous()
+        and not logits.requires_grad
+    ):
+        return logits.max(dim=-1).indices
+    return torch.argmax(logits, dim=-1) if batched else torch.argmax(logits)
+
+
 def _cache_last_logits(logits: Any) -> Any:
     """A detached view of one row would retain the entire prefill allocation."""
     last = logits[..., -1, :].detach()
@@ -1238,6 +1257,11 @@ class TorchAEGEngine:
     def _pass_projection(self, rows: int) -> Any:
         """Bypass per-matrix dispatch when all choices are the same linear op."""
         if self._packed_decode is not None:
+            # Preparation reserves expansion space for every packed layer
+            # matrix. With none, only the separate vocabulary path needs
+            # packed dispatch. Bind all block projections directly to BLAS.
+            if self._packed_decode.workspace_elements == 0:
+                return self.torch.nn.functional.linear
             return self._packed_decode.for_rows(rows)
         dispatch = self._matmul
         # Keep instrumentation, subclass overrides and mixed strategies live.
@@ -1449,6 +1473,19 @@ class TorchAEGEngine:
         return self.torch.cat(
             (prefix * cos + self._rotate(prefix) * sin, x[..., rotary:]), dim=-1
         )
+
+    def _signed_half_rope(self, x: Any, cos: Any, signed_sin: Any) -> Any:
+        """Apply a half swap with the sign already folded into the sine.
+
+        Keep two separately rounded products. Both the roll and the first
+        product own their storage. The source may alias V or other QKV rows.
+        """
+        width = self.rotary_dim
+        full = width == x.shape[-1]
+        z = x if full else x[..., :width]
+        other = z.roll(width // 2, -1)
+        result = (z * cos).add_(other.mul_(signed_sin))
+        return result if full else self.torch.cat((result, x[..., width:]), dim=-1)
 
     @staticmethod
     def _has_qk_norm(layer: dict[str, Any]) -> bool:
@@ -2023,6 +2060,27 @@ class TorchAEGEngine:
             else rope_global
         )
         with torch.inference_mode():
+            rotate = self._rope
+            if (
+                seq_len == 1 and rope_global is not None and not self.rope_interleaved
+                and self.device.type == "cpu" and self.compute_dtype == torch.float32
+                and self.num_layers >= 3 and not torch.is_autocast_enabled("cpu")
+                and getattr(rotate, "__func__", None) is TorchAEGEngine._rope
+                and getattr(self._rotate, "__func__", None) is TorchAEGEngine._rotate
+            ):
+                # Negate one half of each position once per pass instead of
+                # one half of every head in every layer. The original table
+                # may be shared between requests or workers.
+                def signed(table: tuple[Any, Any]) -> tuple[Any, Any]:
+                    cos, sin = table
+                    factors = sin.clone()
+                    factors[..., : self.rotary_dim // 2].neg_()
+                    return cos, factors
+
+                same = rope_local is rope_global
+                rope_global = signed(rope_global)
+                rope_local = rope_global if same else signed(rope_local)
+                rotate = self._signed_half_rope
             # Resolve once per pass. Packed prefill scratch belongs to this
             # invocation, so two concurrent requests never share a buffer.
             matmul = self._pass_projection(rows)
@@ -2075,7 +2133,7 @@ class TorchAEGEngine:
                     qk_fused = qk_fused.reshape(*lead, self.num_heads + self.num_kv_heads, self.head_dim)
                     if layer["q_norm"] is not None:
                         qk_fused = self._decode_head_norm(qk_fused, layer)
-                    rotated = self._rope(qk_fused, cos, sin)
+                    rotated = rotate(qk_fused, cos, sin)
                     # Index the head axis explicitly: it is second-from-last in both
                     # ranks, whereas ``[:, :n]`` would slice the sequence in a batch.
                     q, k = rotated.split_with_sizes((self.num_heads, self.num_kv_heads), -2)
@@ -2099,7 +2157,7 @@ class TorchAEGEngine:
                         # Normalized Q and K are separate tensors but still share
                         # the rotation, so one concatenation still beats rotating
                         # each of them independently.
-                        rotated = self._rope(torch.cat((q, k), dim=-2), cos, sin)
+                        rotated = rotate(torch.cat((q, k), dim=-2), cos, sin)
                         q, k = rotated.split_with_sizes((self.num_heads, self.num_kv_heads), -2)
                 v = v.reshape(*lead, self.num_kv_heads, self.head_dim)
                 k_all = self._append_kv(cache.keys[index], k, past, total, reserve)
@@ -2391,7 +2449,7 @@ class TorchAEGEngine:
                 logits.device.type in {"cpu", "cuda"}
                 and logits.dtype in (torch.float16, torch.bfloat16)
             ):
-                return torch.argmax(logits, dim=-1)
+                return _greedy_token_ids(torch, logits, batched=True)
             return torch.argmax(logits.float(), dim=-1)
         batched = logits.dim() == 2
         values = logits.float() / float(temperature)
@@ -3673,7 +3731,7 @@ class TorchHybridAEGEngine:
 
     def _sample(self, logits: Any, temperature: float, top_k: int, top_p: float) -> int:
         if temperature <= 0:
-            return int(self.torch.argmax(logits).item())
+            return int(_greedy_token_ids(self.torch, logits).item())
         values = logits.float() / float(temperature)
         if top_k > 0:
             k = min(int(top_k), int(values.numel()))
